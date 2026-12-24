@@ -59,7 +59,7 @@ try {
   a.equal((await req('/api/start', { code: 'ersterCode-0123456789', password: 'geheim-zwei-2' })).s, 403, 'Code gilt nur einmal');
   a.equal((await req('/api/admin/op', { op: 'cfg', set: { web: true } }, { admin: true, origin: 'https://boese.test' })).s, 403, 'fremde Seite');
   a.equal((await req('/api/login', { password: 'falschfalsch' })).s, 401); a.equal((await req('/api/login', { password: 'geheim-geheim' })).s, 200);
-  a.equal((await req('/api/state')).j.neu, true); await gut(op('branche', { branche: 'friseur' })); await gut(op('cfg', { set: { sprachen: { std: 'de', an: ['tr', 'quatsch'] } } }));
+  const leer = (await req('/api/state')).j; a.equal(leer.neu, true); a.deepEqual([leer.look.design, leer.look.farbe], ['shadcn', '#2546c7'], 'Standard-Aussehen'); await gut(op('branche', { branche: 'friseur' })); await gut(op('cfg', { set: { sprachen: { std: 'de', an: ['tr', 'quatsch'] } } }));
   a.deepEqual((await req('/api/state')).j.sprachen.map(x => x.code + x.flagge), ['deat', 'trtr']);
   await gut(op('cfg', { set: { salon: { name: 'Salon Test', phone: '05572 1', email: 'salon@test.at' }, web: true, setup: 9 } }));
   a.equal((await op('cfg', { set: { open: { 1: [600, 540] } } })).s, 400); a.equal((await op('cfg', { set: { quatsch: 1 } })).s, 400);
@@ -156,7 +156,7 @@ try {
   a.deepEqual([he.dur, he.puf, he.adr, he.felder[0].wert, he.prod[0].n, he.phone], [60, 30, 'Marktplatz 1, Dornbirn', 'Kein Strom', 2, '06641234590']); a.equal((await req('/api/book', { ...hk({ adr: 'Marktplatz 1', felder: { anliegen: 'x' } }), s: 555, phone: '01511234567' }, { from: '10.8.0.2' })).s, 409, 'Anfahrt gesperrt');
   a.match((await req(new URL((await verwaltung()).abo).pathname)).j, /LOCATION:Marktplatz 1/); await gut(op('cfg', { set: { plaetze: 2 } })); a.equal((await op('add', { d: tag3, s: 480, svc: 'montage', name: 'Zweiter' })).s, 200); a.equal((await op('add', { d: tag3, s: 480, svc: 'montage', name: 'Dritter' })).s, 409);
   // Slotlänge und Sicherheit: 15 Minuten mit -20 % werden als 12 verplant, gebuchte Termine bleiben gleich
-  await gut(op('branche', { branche: 'arzt' })); await gut(op('cfg', { set: { sicher: -20 } })); a.equal((await req('/api/state')).j.services.find(x => x.id === 'kontrolle').plan, 12); a((await verwaltung()).rows.find(x => x.token === hb.token).plan === 90);
+  await gut(op('branche', { branche: 'arzt' })); a.equal((await req('/api/state')).j.look.farbe, '#1d70b8', 'eine andere Vorlage lässt die eigene Farbe stehen'); await gut(op('cfg', { set: { sicher: -20 } })); a.equal((await req('/api/state')).j.services.find(x => x.id === 'kontrolle').plan, 12); a((await verwaltung()).rows.find(x => x.token === hb.token).plan === 90);
   const tag4 = [15, 16, 17, 18].map(i => T.add(tag, i)).find(d => T.hours(d) && T.wd(d) < 6 && T.wd(d) > 0), ak = (n, s) => req('/api/book', { ...kunde(n, tag4, s, { felder: { neu: 1 } }), svc: 'kontrolle' }, { from: `10.8.1.${n}` });
   a.equal((await ak(91, 480)).s, 200); a.equal((await ak(92, 490)).s, 409); a.equal((await ak(93, 492)).s, 200); a.equal((await op('cfg', { set: { sicher: -60 } })).s, 400); await gut(op('branche', { branche: 'handwerk' }));
   a.equal((await op('logo', { daten: 'data:image/svg+xml;base64,AAAA' })).s, 400); await gut(op('logo', { daten: 'data:image/png;base64,iVBORw0KGgo=' })); a.equal((await fetch(U + '/api/logo')).headers.get('content-type'), 'image/png');
