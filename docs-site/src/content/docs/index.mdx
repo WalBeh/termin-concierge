@@ -1,0 +1,42 @@
+---
+title: Dokumentation
+description: Hilfe zu Termin-Concierge, von der Einrichtung bis zu den Sonderfällen beim Absagen.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<p class="status-line">Hilfe für den Betrieb, Stand Version 2.6</p>
+
+Termin-Concierge macht die Terminverwaltung für kleine Betriebe einfach. Kunden buchen selbst auf deiner Seite, du verwaltest alles unter `/admin`. Hier steht, was die App kann und was in Sonderfällen passiert, zum Beispiel wenn jemand absagt oder nicht antwortet.
+
+<a class="back-link" href="/">← Zurück zu Termin-Concierge</a>
+
+## Hier beginnen
+
+| Du willst … | Seite |
+| --- | --- |
+| verstehen, wie eine Buchung abläuft | [Überblick](/docs/erste-schritte/ueberblick/) |
+| die App zum ersten Mal einrichten | [Einrichten](/docs/erste-schritte/einrichten/) |
+| wissen, was täglich zu tun ist | [Alltag](/docs/erste-schritte/alltag/) |
+| einen Termin absagen und gleich neu ausmachen | [Du sagst ab](/docs/absagen/betrieb/) |
+| wissen, was in einem Sonderfall passiert | [Sonderfälle](/docs/absagen/sonderfaelle/) |
+| eine Fehlermeldung verstehen | [Fehlersuche](/docs/betrieb/fehlersuche/) |
+
+## Nach Thema
+
+<CardGrid>
+  <LinkCard title="So buchen Kunden" description="Kundenseite, Bestätigung, eigener Termin und Grenzen." href="/docs/buchen/kundenseite/" />
+  <LinkCard title="Verwaltung" description="Kalender, Termine eintragen, Zu erledigen." href="/docs/verwaltung/kalender/" />
+  <LinkCard title="Absagen und Verschieben" description="Wer absagt, was mit der Zeit und der Anzahlung passiert." href="/docs/absagen/kunde/" />
+  <LinkCard title="Einstellungen" description="Leistungen, Zeitplanung, Öffnungszeiten, Aussehen, Sprachen." href="/docs/einstellungen/angebot/" />
+  <LinkCard title="Verbindungen" description="E-Mail, WhatsApp, Anzahlung und Apple-Kalender." href="/docs/verbindungen/email/" />
+  <LinkCard title="Architektur und Betrieb" description="Aufbau, Installation, Updates, Sicherheit." href="/docs/betrieb/architektur/" />
+</CardGrid>
+
+## Nach Rolle
+
+<div class="role-grid">
+  <p><strong>Inhaber</strong> Beginne mit dem <a href="/docs/erste-schritte/ueberblick/">Überblick</a>, dann <a href="/docs/erste-schritte/alltag/">Alltag</a>.</p>
+  <p><strong>Am Telefon</strong> <a href="/docs/verwaltung/eintragen/">Termine eintragen</a> und <a href="/docs/absagen/betrieb/">absagen</a>.</p>
+  <p><strong>Technik</strong> <a href="/docs/betrieb/architektur/">Architektur</a> und <a href="/docs/betrieb/installation/">Installation</a>.</p>
+</div>

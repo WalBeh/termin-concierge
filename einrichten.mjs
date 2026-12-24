@@ -36,6 +36,7 @@ function grundlage() {
   if (+process.versions.node.split('.')[0] < 22) stopp(`Node.js ${process.versions.node} ist zu alt. Gebraucht wird Version 22 oder neuer (nodejs.org).`);
   if (!existsSync(WRANGLER)) stopp('Wrangler fehlt noch. Bitte zuerst in diesem Ordner ausführen: npm ci --omit=dev');
   if (!existsSync(join(HIER, 'public', 'index.html'))) stopp('Der Ordner „public“ fehlt. Bitte das ZIP noch einmal vollständig entpacken.');
+  if (!existsSync(join(HIER, 'public', 'docs', 'index.html'))) sag('Hinweis: Die Dokumentation fehlt, der Link „Hilfe“ in der Verwaltung geht dann ins Leere. Bitte das ZIP vollständig entpacken oder vorher „npm run doku“ ausführen.\n');
 }
 function konten() {
   const r = wrangler(['whoami', '--json'], { ok: true }), j = jsonAus(r.aus);

@@ -1,0 +1,54 @@
+---
+title: Überblick
+description: Die zwei Seiten der App, der Weg einer Buchung und die Zustände eines Termins.
+---
+
+Die App hat zwei Seiten:
+
+- **Kundenseite** (`/`): Kunden wählen Leistung und Zeit und buchen ohne Konto.
+- **Verwaltung** (`/admin`): Du siehst den Kalender, trägst Termine ein und stellst alles ein. Sie ist mit deinem Passwort geschützt.
+
+Beide Seiten zeigen immer denselben Stand. Bucht jemand, während du zuschaust, erscheint der Termin von selbst.
+
+## Der Weg einer Buchung
+
+<ol class="flow-diagram">
+  <li>Leistung wählen</li>
+  <li>Zeit wählen, 10 Minuten reserviert</li>
+  <li>Angaben ausfüllen</li>
+  <li>Bestätigen</li>
+  <li>Termin steht</li>
+</ol>
+
+Wer bestätigt, hängt davon ab, was du eingerichtet hast:
+
+| Eingerichtet | Ergebnis der Buchung |
+| --- | --- |
+| nichts weiter | Der Kunde stellt eine **Anfrage**. Du bestätigst sie. |
+| E-Mail, und der Kunde wählt E-Mail | Der Kunde bestätigt selbst über einen Link, 30 Minuten Zeit. |
+| automatisches WhatsApp | Der Kunde bestätigt selbst über einen Link, 30 Minuten Zeit. |
+| Anzahlung | Der Termin steht, sobald bezahlt oder ein Gutschein eingelöst ist. |
+
+Mehr dazu unter [Bestätigung](/docs/buchen/bestaetigung/).
+
+## Zustände eines Termins
+
+| Im Kalender | Bedeutung | Zeit belegt? |
+| --- | --- | --- |
+| Jemand bucht gerade online | Zeit ist gewählt, das Formular ist offen. Höchstens 10 Minuten. | ja |
+| Anfrage | Wartet auf dich. Läuft nicht von selbst ab. | ja |
+| wartet auf Kunde | Der Kunde muss den Link antippen. Höchstens 30 Minuten. | ja |
+| Zahlung läuft | Der Kunde ist auf der Zahlungsseite. | ja |
+| online, von dir | Der Termin steht. | ja |
+| noch schreiben | Der Termin steht, aber eine Nachricht an den Kunden ist offen. | ja |
+| Vorschlag offen | Du hast abgesagt und eine neue Zeit vorgeschlagen. Die neue Zeit ist reserviert. | ja |
+| erledigt | Der Kunde war da. | ja |
+| nicht gekommen | Vermerkt, die restliche Zeit ist wieder buchbar. | nein |
+
+Abgesagte Termine verschwinden aus dem Kalender.
+
+## Gut zu wissen
+
+- Alle Uhrzeiten gelten in der Zeitzone Wien, egal wo dein Gerät oder der Kunde ist. In Deutschland und der Schweiz ist es dieselbe Zeit.
+- Dieselbe Zeit kann nie doppelt vergeben werden, auch wenn zwei Kunden gleichzeitig tippen.
+- Es gibt keine Kundenkartei. Stammkunden erkennt die App nur an den vorhandenen Terminen.
