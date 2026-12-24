@@ -1,0 +1,13 @@
+{
+  "themeSelect.auto": "Auto",
+  "pagefind.clear_search": "Leeren",
+  "pagefind.load_more": "Mehr Ergebnisse",
+  "pagefind.search_label": "Dokumentation durchsuchen",
+  "pagefind.filters_label": "Filter",
+  "pagefind.zero_results": "Nichts gefunden zu „[SEARCH_TERM]“",
+  "pagefind.many_results": "[COUNT] Ergebnisse zu „[SEARCH_TERM]“",
+  "pagefind.one_result": "Ein Ergebnis zu „[SEARCH_TERM]“",
+  "pagefind.alt_search": "Nichts gefunden zu „[SEARCH_TERM]“. Stattdessen Ergebnisse zu „[DIFFERENT_TERM]“",
+  "pagefind.search_suggestion": "Nichts gefunden zu „[SEARCH_TERM]“. Versuch es mit:",
+  "pagefind.searching": "Suche nach „[SEARCH_TERM]“ …"
+}

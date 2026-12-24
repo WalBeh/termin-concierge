@@ -1,0 +1,33 @@
+---
+title: Daten und Löschfristen
+description: Welche Daten die App speichert und wann sie verschwinden.
+---
+
+## Was gespeichert wird
+
+Je Termin: Name, Handynummer, Leistung, Zeit und Sprache. Dazu, wenn angegeben, E-Mail, Adresse, Antworten auf deine Fragen, Produkte und deine Notiz. Die Daten liegen in der EU.
+
+## Wann gelöscht wird
+
+| Daten | Frist |
+| --- | --- |
+| nicht bestätigte Buchung | nach 30 Minuten |
+| Termin mit Kundendaten | 30 Tage nach dem Termin |
+| nicht gekommen, mit Anzahlung | 180 Tage nach dem Termin |
+| Zahlungsbelege ohne Namen | nach etwa acht Jahren |
+| gemerkte Termine im Browser des Kunden | nach 60 Tagen oder mit „Vergessen“ |
+
+Die Löschung läuft täglich um 10 Uhr. Gelöschtes lässt sich nicht zurückholen. Schreib dir also heraus, was du länger brauchst.
+
+## Wer noch beteiligt ist
+
+- **Cloudflare:** Betrieb und Speicher
+- **Resend:** nur wenn E-Mail an ist
+- **Meta:** wenn du per WhatsApp schreibst
+- **Stripe:** nur mit Anzahlung. Kartendaten sieht die App nie.
+
+Die IP-Adresse speichert die App nicht. Gegen Missbrauch zählt sie Anfragen mit einer verschlüsselten Kennung.
+
+:::note
+Diese Seite beschreibt die Technik und ist keine Rechtsberatung. Lass Impressum und Datenschutz vor dem Start prüfen.
+:::

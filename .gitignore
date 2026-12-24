@@ -4,3 +4,5 @@ node_modules/
 # Angaben zur Installation (Konto, Name, Adresse) gehören nicht ins Repo
 .*.json
 wrangler.*.json
+docs-site/dist/
+docs-site/.astro/

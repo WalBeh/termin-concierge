@@ -1,0 +1,48 @@
+---
+title: Kalender
+description: Tagesansicht, Monatsübersicht und was du in einem Termin tun kannst.
+---
+
+## Der Tag
+
+- **Farbig:** Termine, die stehen.
+- **Gelb:** wartet auf dich, auf den Kunden oder auf die Zahlung.
+- **Grau:** eigene Zeiten, erledigte Termine, Pausen.
+- **Gestrichelt:** frei. Antippen trägt dort etwas ein.
+- **Rote Linie:** jetzt.
+
+Gehen bei dir mehrere Termine gleichzeitig, hat jeder Platz eine eigene Spalte.
+
+Der Termin belegt im Kalender so viel Zeit, wie du [verplanst](/docs/einstellungen/zeitplanung/), samt Pause danach. Angezeigt wird die Dauer, die auch der Kunde sieht.
+
+## Die Übersicht
+
+Der Monat zeigt je Tag die Zahl der Termine und einen Balken von früh bis spät. Am Handy öffnest du ihn mit dem Kalenderknopf neben der Woche. Du siehst vier Wochen zurück und ein halbes Jahr voraus.
+
+## Einen Termin öffnen
+
+Vor dem Beginn:
+
+- **Verschieben:** neue Zeit wählen. Der Kunde wird informiert, nicht gefragt.
+- **Absagen:** mit oder ohne neuen Vorschlag. Siehe [Du sagst ab](/docs/absagen/betrieb/).
+
+Nach dem Beginn:
+
+- **Fertig**
+- **Fertig, wieder in 5 Wochen:** öffnet gleich den nächsten Termin.
+- **Nicht gekommen:** Die restliche Zeit wird frei. Eine Anzahlung bleibt bei dir.
+
+Immer:
+
+- **Anrufen** über die Nummer oben
+- **Eigene Notiz**, die nur du siehst
+- **Nachrichten auf:** die Sprache, in der dieser Kunde Nachrichten bekommt
+- der Stand jeder Nachricht: automatisch verschickt, geöffnet oder noch offen
+
+:::note
+„WhatsApp oder SMS geöffnet“ heißt nur, dass du die Nachricht geöffnet hast. Ob du dort auf Senden getippt hast, kann die App nicht wissen.
+:::
+
+## Rückgängig
+
+Nach vielen Schritten erscheint sieben Sekunden lang „Rückgängig“. Das geht nicht mehr, wenn schon eine Nachricht automatisch verschickt wurde, die Zeit inzwischen vergeben ist oder der Kunde schon reagiert hat.

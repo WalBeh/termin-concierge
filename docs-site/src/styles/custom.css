@@ -1,0 +1,281 @@
+/* Aussehen der Dokumentation. Ohne @layer, damit diese Regeln die Vorgaben von Starlight schlagen.
+   Farben wie in der App: neutrale Flächen, dazu die Standardfarbe #334155 nur als Signal. */
+
+:root {
+  --sl-font: 'Geist Variable';
+  --sl-font-mono: 'Geist Mono Variable';
+
+  --sl-text-base: 0.90625rem;
+  --sl-text-body: 0.90625rem;
+  --sl-text-h1: 1.95rem;
+  --sl-text-h2: 1.3rem;
+  --sl-text-h3: 1.02rem;
+  --sl-text-h4: 0.95rem;
+  --sl-text-h5: 0.90625rem;
+  --sl-line-height: 1.65;
+  --sl-line-height-headings: 1.2;
+
+  --sl-nav-height: 3.5rem;
+  --sl-sidebar-width: 15.5rem;
+  --sl-content-width: 42rem;
+
+  /* Dunkel */
+  --sl-color-white: #fafafa;
+  --sl-color-gray-1: #ededee;
+  --sl-color-gray-2: #c4c4c8;
+  --sl-color-gray-3: #a1a1a8;
+  --sl-color-gray-4: #63636b;
+  --sl-color-gray-5: #303034;
+  --sl-color-gray-6: #1b1b1d;
+  --sl-color-black: #0a0a0a;
+  --sl-color-accent-low: #1e293b;
+  --sl-color-accent: #858d99;
+  --sl-color-accent-high: #cbd5e1;
+  --sl-color-bg-nav: #0a0a0a;
+  --sl-color-bg-sidebar: #0a0a0a;
+  --sl-color-hairline: #262629;
+  --sl-color-hairline-light: #262629;
+  --sl-color-hairline-shade: #262629;
+  --doku-flaeche: #161617;
+  --doku-aktiv: #232326;
+}
+
+:root[data-theme='light'] {
+  --sl-color-white: #0a0a0a;
+  --sl-color-gray-1: #1f1f22;
+  --sl-color-gray-2: #3a3a40;
+  --sl-color-gray-3: #5c5c64;
+  --sl-color-gray-4: #85858d;
+  --sl-color-gray-5: #d4d4d8;
+  --sl-color-gray-6: #f1f1f3;
+  --sl-color-gray-7: #f8f8f9;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #e2e8f0;
+  --sl-color-accent: #334155;
+  --sl-color-accent-high: #1e293b;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #ffffff;
+  --sl-color-hairline: #e4e4e7;
+  --sl-color-hairline-light: #e4e4e7;
+  --sl-color-hairline-shade: #e4e4e7;
+  --doku-flaeche: #f8f8f9;
+  --doku-aktiv: #f1f1f3;
+}
+
+/* Kopf */
+.page > header.header {
+  background-color: color-mix(in srgb, var(--sl-color-bg-nav) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--sl-color-hairline);
+}
+.site-title {
+  font-size: 0.95rem;
+  color: var(--sl-color-white);
+  letter-spacing: -0.01em;
+}
+.social-icons {
+  display: none;
+}
+site-search button[data-open-modal] {
+  font-size: var(--sl-text-sm);
+}
+@media (min-width: 50rem) {
+  site-search button[data-open-modal] {
+    height: 2.1rem;
+    border-color: var(--sl-color-hairline);
+    background-color: var(--doku-flaeche);
+    color: var(--sl-color-gray-3);
+    box-shadow: none;
+  }
+}
+starlight-theme-select select,
+starlight-lang-select select {
+  appearance: none;
+  background-image: none;
+}
+
+/* Navigation links und Inhaltsverzeichnis rechts */
+.sidebar-pane {
+  border-inline-end-color: var(--sl-color-hairline);
+}
+.sidebar-content .large {
+  font-size: 0.8125rem;
+}
+.sidebar-content ul ul li {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+.sidebar-content a {
+  padding-block: 0.32em;
+  border-radius: 0.45rem;
+  font-size: 0.84375rem;
+  color: var(--sl-color-gray-3);
+}
+.sidebar-content a:hover {
+  color: var(--sl-color-white);
+}
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background-color: var(--doku-aktiv);
+  color: var(--sl-color-white);
+  font-weight: 550;
+}
+.right-sidebar {
+  border-inline-start-color: transparent;
+}
+.right-sidebar h2 {
+  font-size: 0.8125rem;
+}
+.right-sidebar a {
+  border-radius: 0.45rem;
+  font-size: 0.8125rem;
+}
+.right-sidebar a[aria-current='true'] {
+  background-color: var(--doku-aktiv);
+  color: var(--sl-color-white);
+}
+
+/* Inhalt */
+.sl-markdown-content {
+  font-size: var(--sl-text-body);
+}
+.content-panel + .content-panel {
+  border-top: 0;
+  padding-top: 0;
+}
+.sl-markdown-content :is(h2, h3) {
+  letter-spacing: -0.01em;
+}
+.sl-markdown-content h2:not(:where(.not-content *)) {
+  margin-top: 2.25rem;
+}
+.sl-markdown-content a:not(:where(.not-content *)) {
+  text-underline-offset: 0.2em;
+}
+.sl-markdown-content table:not(:where(.not-content *)) {
+  display: table;
+  width: 100%;
+  border: 0;
+  border-collapse: collapse;
+}
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+  border: 0;
+  border-bottom: 1px solid var(--sl-color-hairline);
+  padding: 0.55rem 1rem 0.55rem 0;
+  background: none;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.sl-markdown-content th:not(:where(.not-content *)) {
+  font-size: 0.8125rem;
+  color: var(--sl-color-gray-3);
+}
+.sl-markdown-content :is(th, td):last-child:not(:where(.not-content *)) {
+  padding-inline-end: 0;
+}
+.starlight-aside {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.6rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--doku-flaeche);
+  color: var(--sl-color-gray-1);
+}
+.starlight-aside__title {
+  font-size: 0.90625rem;
+}
+.sl-markdown-content details:not(:where(.not-content *)) {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.6rem;
+  padding: 0.7rem 1rem;
+  background-color: var(--doku-flaeche);
+}
+.sl-markdown-content details + details:not(:where(.not-content *)) {
+  margin-top: 0.5rem;
+}
+.sl-markdown-content summary:not(:where(.not-content *)) {
+  margin-inline-start: 0;
+  font-weight: 550;
+}
+.sl-link-card,
+.pagination-links a {
+  border-color: var(--sl-color-hairline);
+  border-radius: 0.6rem;
+  box-shadow: none;
+}
+.sl-link-card {
+  padding: 0.85rem 1rem;
+}
+.sl-link-card .title {
+  font-size: 0.90625rem;
+}
+.sl-link-card .description {
+  font-size: 0.84375rem;
+}
+.pagination-links .link-title {
+  font-size: 1rem;
+}
+
+/* Kleine Helfer für die Seiten */
+.status-line {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--sl-color-gray-3);
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.84375rem;
+  text-decoration: none;
+  color: var(--sl-color-gray-1);
+}
+.back-link:hover {
+  background-color: var(--doku-aktiv);
+}
+.role-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+.role-grid > * {
+  margin: 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.6rem;
+  padding: 0.85rem 1rem;
+}
+.role-grid strong {
+  display: block;
+}
+.flow-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.6rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.flow-diagram > li {
+  position: relative;
+  margin: 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.8rem;
+  background-color: var(--doku-flaeche);
+  font-size: 0.84375rem;
+}
+.flow-diagram > li:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  inset-inline-end: -1.3rem;
+  color: var(--sl-color-gray-3);
+}
+@media (min-width: 40rem) {
+  .role-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

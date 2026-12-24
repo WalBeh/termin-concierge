@@ -1,6 +1,6 @@
 {
   "name": "termin-concierge",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,7 +8,8 @@
   },
   "scripts": {
     "bauen": "vite build --config oberflaeche/vite.config.js",
-    "test": "node test/logic.test.js && node test/server.test.mjs",
+    "doku": "npm --prefix docs-site ci --no-audit --no-fund && npm --prefix docs-site run build && node docs-site/uebernehmen.mjs",
+    "test": "node test/logic.test.js && node test/doku.test.mjs && node test/server.test.mjs",
     "einrichten": "node einrichten.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,43 @@
+---
+title: Bestätigung
+description: Wann ein Termin steht, wer ihn bestätigt und was ohne Bestätigung passiert.
+---
+
+## Anfrage
+
+Ohne weitere Einrichtung stellt der Kunde eine Anfrage. Sie steht unter „Zu erledigen“.
+
+- **Bestätigen und schreiben:** Der Termin steht, und WhatsApp öffnet sich mit fertigem Text. Dort tippst du noch auf Senden.
+- **Nur bestätigen:** Der Termin steht, die Nachricht bleibt in deiner Liste.
+- **Ablehnen:** Die Zeit wird frei. Die Nachricht an den Kunden steht in deiner Liste.
+
+Die Zeit bleibt reserviert, bis du antwortest. Eine Anfrage läuft nicht ab. Der Kunde sieht auf seiner Seite sofort, wenn du bestätigt hast.
+
+:::caution
+Es können höchstens 8 Anfragen gleichzeitig offen sein. Danach bittet die Seite neue Kunden, es später zu versuchen oder anzurufen. Beantworte Anfragen also zügig.
+:::
+
+## Bestätigung durch den Kunden
+
+Mit [E-Mail](/docs/verbindungen/email/) oder [automatischem WhatsApp](/docs/verbindungen/whatsapp/) bekommt der Kunde einen Link. Tippt er ihn innerhalb von 30 Minuten an und bestätigt, steht der Termin. Du musst nichts tun und siehst ihn unter „Neuigkeiten“.
+
+Bestätigt er nicht, wird die Zeit wieder frei. Die Buchung verschwindet, du bekommst dazu keinen Hinweis. Öffnet der Kunde den Link später, liest er, dass es den Termin nicht mehr gibt.
+
+## Anzahlung
+
+Mit [Anzahlung](/docs/verbindungen/anzahlung/) führt die Buchung zur Zahlungsseite von Stripe. Nach der Zahlung steht der Termin sofort. Mit einem gültigen Gutscheincode steht er ohne Zahlung.
+
+## Welche Nachrichten es gibt
+
+| Nachricht | Wann |
+| --- | --- |
+| Termin bestätigen | nach der Buchung, nur automatisch |
+| Bestätigung | der Termin steht |
+| Erinnerung | am Tag davor |
+| Neue Zeit | du hast den Termin verschoben |
+| Vorschlag | du hast abgesagt und eine neue Zeit vorgeschlagen |
+| Absage | du hast abgesagt |
+| Absage der Anfrage | du hast eine Anfrage abgelehnt |
+| Absage bestätigt | der Kunde hat selbst abgesagt, nur automatisch |
+
+Automatisch heißt: per E-Mail oder automatischem WhatsApp. Alles andere steht in deiner Liste zum Selberschicken. Fehlt die Handynummer, gibt es keine Nachricht.
