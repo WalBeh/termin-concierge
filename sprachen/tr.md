@@ -88,6 +88,7 @@ flagge: tr
 - ort.hier: yerimizde
 - ort.kunde: Biz sana geliyoruz
 - ort.online: çevrim içi
+- ort.spaeter: Randevun kesinleşince tam adresi burada görürsün.
 - grund.frueh: En erken boş randevu
 - grund.bald: Yakında boş
 - grund.nah: İsteğine en yakın
@@ -152,7 +153,7 @@ flagge: tr
 - buchung.weniger: Bir eksik
 - buchung.mehr: Bir fazla
 - buchung.via: Onay ve hatırlatma şekli
-- buchung.whatsapp: {betrieb} bana randevularımla ilgili onay, hatırlatma ve değişiklikleri WhatsApp’tan gönderebilir.
+- buchung.whatsapp: {betrieb} bana randevularımla ilgili onay, hatırlatma ve değişiklikleri WhatsApp veya SMS ile gönderebilir.
 - buchung.frueher: Daha erken bir yer açılırsa bana haber ver.
 - buchung.merken: Randevularımı bu cihazda hatırla. Böylece onaylanıp onaylanmadığını burada her zaman görür, uygun öneriler alırsın.
 - buchung.preis: Fiyat
@@ -180,7 +181,7 @@ flagge: tr
 - termin.steht.text: Her şey tamam, seni bekliyoruz.
 - termin.anfrage: Teşekkürler, isteğin bize ulaştı
 - termin.anfrage.text: {betrieb} onayladığında randevun kesinleşir.
-- termin.anfrage.mehr: Başka bir şey yapmana gerek yok, sana WhatsApp’tan yazarız. O zamana kadar saati senin için tutuyoruz.
+- termin.anfrage.mehr: Başka bir şey yapmana gerek yok, sana WhatsApp veya SMS ile yazarız. O zamana kadar saati senin için tutuyoruz.
 - termin.offen: Bir dokunuş daha, randevun hazır
 - termin.bestaetigen: Randevuyu onayla
 - termin.fast: Neredeyse tamam!
@@ -238,8 +239,8 @@ flagge: tr
 - fehler.email: Lütfen e-posta adresini kontrol et.
 - fehler.adresse: Lütfen geleceğimiz adresi yaz.
 - fehler.feld: Lütfen bu alanı doldur.
-- fehler.whatsapp: Lütfen WhatsApp mesajlarına izin ver, yoksa sana cevap veremeyiz.
-- fehler.whatsapp.mail: Lütfen WhatsApp mesajlarına izin ver veya e-postayı seç.
+- fehler.whatsapp: Lütfen mesajlara izin ver, yoksa sana cevap veremeyiz.
+- fehler.whatsapp.mail: Lütfen mesajlara izin ver veya e-postayı seç.
 - fehler.hinweise: Lütfen iki bilgiyi de onayla.
 - fehler.code: Bu kod geçerli değil veya daha önce kullanılmış.
 - fehler.vergeben: Bu saat az önce doldu.
@@ -248,6 +249,7 @@ flagge: tr
 - fehler.andrang: Şu anda onay bekleyen çok sayıda randevu var. Lütfen daha sonra tekrar dene veya kısaca ara.
 - fehler.versuche: Çok fazla deneme. Lütfen bir saat bekle.
 - fehler.aus: İnternetten randevu şu anda kapalı.
+- fehler.gesperrt: Bu şu anda internetten yapılamıyor.
 - fehler.roboter: Robot koruması çalışmadı. Lütfen tekrar dene.
 - fehler.weg: Bu randevu artık yok. Onay süresi dolmuş olabilir.
 - fehler.vorbei: Bu randevu geçmişte kaldı.
@@ -260,6 +262,7 @@ flagge: tr
 - nachricht.bestaetigen.betreff: Lütfen {betrieb} randevunu onayla
 - nachricht.bestaetigen.text: Merhaba {name}, neredeyse tamam! Lütfen {betrieb} randevunu onayla: {wann}, {leistung}. Saat 30 dakika senin için ayrıldı.
 - nachricht.bestaetigen.knopf: Randevuyu onayla
+- nachricht.kontakt.text: Merhaba {name}, ben {betrieb}. Konu: {wann}.
 - nachricht.steht.betreff: {betrieb} randevun hazır
 - nachricht.steht.text: Merhaba {name}, {betrieb} randevun hazır: {wann}, {leistung}. Görüşmek üzere!
 - nachricht.steht.knopf: Gör, ertele veya iptal et

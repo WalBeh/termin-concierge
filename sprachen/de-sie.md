@@ -88,6 +88,7 @@ flagge: at
 - ort.hier: vor Ort
 - ort.kunde: Wir kommen zu Ihnen
 - ort.online: online
+- ort.spaeter: Die genaue Adresse sehen Sie hier, sobald der Termin steht.
 - grund.frueh: Frühester freier Termin
 - grund.bald: Bald frei
 - grund.nah: Am nächsten an Ihrem Wunsch
@@ -152,7 +153,7 @@ flagge: at
 - buchung.weniger: Eins weniger
 - buchung.mehr: Eins mehr
 - buchung.via: Bestätigung und Erinnerung per
-- buchung.whatsapp: {betrieb} darf mir Bestätigung, Erinnerung und Änderungen zu meinen Terminen per WhatsApp schicken.
+- buchung.whatsapp: {betrieb} darf mir Bestätigung, Erinnerung und Änderungen zu meinen Terminen per WhatsApp oder SMS schicken.
 - buchung.frueher: Sagen Sie mir Bescheid, wenn vorher etwas frei wird.
 - buchung.merken: Meine Termine auf diesem Gerät merken. Dann sehen Sie hier jederzeit, ob sie bestätigt sind, und bekommen passende Vorschläge.
 - buchung.preis: Preis
@@ -180,7 +181,7 @@ flagge: at
 - termin.steht.text: Alles erledigt, wir freuen uns auf Sie.
 - termin.anfrage: Danke, Ihre Anfrage ist bei uns
 - termin.anfrage.text: Der Termin steht, sobald {betrieb} ihn bestätigt.
-- termin.anfrage.mehr: Sie müssen nichts weiter tun, wir melden uns per WhatsApp. Bis dahin halten wir die Zeit für Sie frei.
+- termin.anfrage.mehr: Sie müssen nichts weiter tun, wir melden uns per WhatsApp oder SMS. Bis dahin halten wir die Zeit für Sie frei.
 - termin.offen: Noch ein Tipp, dann steht Ihr Termin
 - termin.bestaetigen: Termin bestätigen
 - termin.fast: Fast geschafft!
@@ -238,8 +239,8 @@ flagge: at
 - fehler.email: Bitte prüfen Sie Ihre E-Mail-Adresse.
 - fehler.adresse: Bitte geben Sie die Adresse ein, zu der wir kommen sollen.
 - fehler.feld: Bitte füllen Sie dieses Feld aus.
-- fehler.whatsapp: Bitte erlauben Sie WhatsApp-Nachrichten, sonst können wir Ihnen nicht antworten.
-- fehler.whatsapp.mail: Bitte erlauben Sie WhatsApp-Nachrichten oder wählen Sie E-Mail.
+- fehler.whatsapp: Bitte erlauben Sie Nachrichten, sonst können wir Ihnen nicht antworten.
+- fehler.whatsapp.mail: Bitte erlauben Sie Nachrichten oder wählen Sie E-Mail.
 - fehler.hinweise: Bitte bestätigen Sie noch beide Hinweise.
 - fehler.code: Dieser Code ist nicht gültig oder schon eingelöst.
 - fehler.vergeben: Diese Zeit wurde gerade vergeben.
@@ -248,6 +249,7 @@ flagge: at
 - fehler.andrang: Gerade warten schon viele Buchungen auf ihre Bestätigung. Bitte versuchen Sie es später noch einmal oder rufen Sie kurz an.
 - fehler.versuche: Zu viele Versuche. Bitte warten Sie eine Stunde.
 - fehler.aus: Online-Buchung ist gerade ausgeschaltet.
+- fehler.gesperrt: Online geht das gerade nicht.
 - fehler.roboter: Der Schutz vor Robotern hat nicht geklappt. Bitte versuchen Sie es noch einmal.
 - fehler.weg: Diesen Termin gibt es nicht mehr. Vielleicht ist die Frist zum Bestätigen abgelaufen.
 - fehler.vorbei: Dieser Termin ist schon vorbei.
@@ -260,6 +262,7 @@ flagge: at
 - nachricht.bestaetigen.betreff: Bitte bestätigen Sie Ihren Termin bei {betrieb}
 - nachricht.bestaetigen.text: Guten Tag {name}, bitte bestätigen Sie Ihren Termin bei {betrieb}: {wann}, {leistung}. Die Zeit ist 30 Minuten für Sie reserviert.
 - nachricht.bestaetigen.knopf: Termin bestätigen
+- nachricht.kontakt.text: Guten Tag {name}, hier ist {betrieb}. Es geht um {wann}.
 - nachricht.steht.betreff: Ihr Termin bei {betrieb} steht
 - nachricht.steht.text: Guten Tag {name}, alles erledigt: Ihr Termin bei {betrieb} ist {wann}, {leistung}. Wir freuen uns auf Sie!
 - nachricht.steht.knopf: Ansehen, verschieben oder absagen

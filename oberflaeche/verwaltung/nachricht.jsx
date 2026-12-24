@@ -1,5 +1,5 @@
 // Öffnet WhatsApp oder SMS mit fertigem Text in der Sprache des Kunden. Senden tippt der Betrieb dort selbst.
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, MessageSquareText, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { jetzt } from '@/lib/server';
@@ -20,9 +20,15 @@ export function WhatsApp({ b, kind, vorher, children, extra, onFertig, ...p }) {
   const [m, auf] = useBrief(b, kind, extra, vorher, onFertig, 'WhatsApp');
   return <Button variant="whatsapp" asChild {...p}><a href={N.waLink(b.phone, m)} target="_blank" rel="noopener" onClick={auf}><MessageCircle />{children || 'WhatsApp öffnen'}</a></Button>;
 }
-export function Sms({ b, kind, vorher, onFertig }) {
+export function Sms({ b, kind, vorher, onFertig, children, ...p }) {
   const [m, auf] = useBrief(b, kind, undefined, vorher, onFertig, 'SMS');
-  return <Button variant="ghost" size="sm" asChild><a href={N.smsLink(b.phone, m)} onClick={auf}>Lieber SMS</a></Button>;
+  return <Button variant="ghost" size="sm" asChild {...p}><a href={N.smsLink(b.phone, m)} onClick={auf}>{children || 'Lieber SMS'}</a></Button>;
+}
+// Selbst ein Gespräch anfangen. Es wird nichts vermerkt, und der Stand des Termins ändert sich nicht. Ans Festnetz geht nur ein Anruf.
+export function KontaktAufnehmen({ b }) {
+  const { kontakt } = useApp(), text = kontakt(b);
+  return <section className="grid gap-2" aria-label="Kontakt aufnehmen"><div className="flex flex-wrap items-baseline justify-between gap-x-3"><b className="font-medium">Kontakt aufnehmen</b><span className="text-muted-foreground tabular-nums">{b.phone}</span></div>
+    <div className="grid grid-flow-col auto-cols-fr gap-2">{T.mobil(b.phone) && <><Button variant="outline" className="px-2" asChild><a href={N.weg.wa(b.phone, text)} target="_blank" rel="noopener"><MessageCircle />WhatsApp</a></Button><Button variant="outline" className="px-2" asChild><a href={N.weg.sms(b.phone, text)}><MessageSquareText />SMS</a></Button></>}<Button variant="outline" className="px-2" asChild><a href={'tel:' + b.phone.replace(/\s/g, '')}><Phone />Anrufen</a></Button></div></section>;
 }
 // Eine Zeit ist frei geworden: Wer wollte früher kommen?
 export function Frueher({ d, s }) {

@@ -23,6 +23,7 @@ const START = {
   salon: { name: 'Mein Betrieb', slogan: '', taetigkeit: '', kammer: '', owner: '', street: '', city: '', phone: '', whatsapp: '', email: '', uid: '' },
   look: { design: 'shadcn', farbe: F.STANDARD, icon: 'calendar-days', logo: 0 }, sprachen: { std: 'de', an: ['de'] },
   mail: { from: '', ok: false, aus: false }, dep: { on: false, amount: 20 }, wa: { on: false, phoneId: '', wabaId: '' }, bot: { site: '' }, base: '',
+  concierge: { an: false, phone: '', adr: true, weg: 'wa' }, sperrliste: [], adrSpaet: false, aboNeutral: false,
 };
 // Einstellungen aus Version 1 (nur Friseur, Deutsch und Türkisch, eine Dauer für alles) in die heutige Form bringen
 const ICONS = Object.fromEntries(B.BRANCHEN[0].services.map(s => [s.id, s.icon]));
@@ -70,7 +71,7 @@ export class Salon extends DurableObject {
   del(k) { this.sql.exec('DELETE FROM werte WHERE k = ?', k); }
   cfg() {
     let c = this.get('cfg'); if (c && !c.v) { c = ausV1(c); this.set('cfg', c); }
-    const r = { ...START, ...c }; for (const k of ['salon', 'mail', 'dep', 'wa', 'bot', 'prof', 'look', 'sprachen', 'produkte']) r[k] = { ...START[k], ...c?.[k] };
+    const r = { ...START, ...c }; for (const k of ['salon', 'mail', 'dep', 'wa', 'bot', 'prof', 'look', 'sprachen', 'produkte', 'concierge']) r[k] = { ...START[k], ...c?.[k] };
     // Bis Version 2.7 gab es statt der Profile nur eine Tageszeit für alle Wochen
     const { part, ...prof } = r.prof; r.prof = prof; if (!c?.profile) r.std = { am: 'vormittag', pm: 'nachmittag' }[part] || 'offen'; return r;
   }
@@ -153,6 +154,7 @@ export class Salon extends DurableObject {
       const c = this.begin();
       if (p === '/api/live') return await this.live(req);
       if (p === '/api/state' && !post) return json(this.pub(c));
+      if (p === '/api/impressum' && !post) return json({ ...this.pub(c), salon: c.salon });
       let body = {};
       if (post) {
         const raw = await req.text(); must(raw.length < (p === '/api/admin/op' ? 700000 : 20000), 'Zu viele Daten.', 413);
@@ -200,11 +202,18 @@ export class Salon extends DurableObject {
     return {
       t: 'state', ts: Date.now(), web: c.web, neu: c.setup < 9, open: c.open, cancel: c.cancel, frei: c.frei, land: c.land, plaetze: c.plaetze, part: immer(1, 0) ? 'am' : immer(0, 1) ? 'pm' : 'all', halb, full,
       away: c.away.filter(a => a.to >= now.d).map(({ from, to }) => ({ from, to })), // ohne Notiz
-      services: T.SERVICES.filter(s => T.angeboten(s, now)).map(({ words, ...s }) => s), felder: c.felder, produkte: c.produkte.an ? c.produkte.liste : [], look: c.look, busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
+      services: T.SERVICES.filter(s => T.angeboten(s, now)).map(({ words, ...s }) => { if (c.adrSpaet && s.ort === 'hier') delete s.wo; return s; }), adrSpaet: c.adrSpaet, concierge: c.concierge.an && c.concierge.adr, felder: c.felder, produkte: c.produkte.an ? c.produkte.liste : [], look: c.look, busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
       sprachen: this.sprachen(c).filter(x => c.sprachen.an.includes(x.code)).map(({ code, name, flagge }) => ({ code, name, flagge })), sprache: c.sprachen.std, sv: this.get('sv', 0), dep: this.depOn(c) ? c.dep.amount : 0,
-      mail: this.mailOn(c), wa: this.waOn(c), bot: this.has('bot') ? c.bot.site : '', salon: { ...c.salon },
+      mail: this.mailOn(c), wa: this.waOn(c), bot: this.has('bot') ? c.bot.site : '', salon: { ...c.salon, ...(c.adrSpaet ? { street: '', owner: '' } : {}) },
     };
   }
+  // Zeigt der Betrieb seine Adresse erst, wenn der Termin steht, fehlt sie bis dahin überall: Seite, Kalenderdatei und E-Mail. Danach steht sie am Termin.
+  sicht(b, c) {
+    if (!c.adrSpaet || (b.ort || 'hier') !== 'hier') return { b, salon: c.adrSpaet ? { ...c.salon, street: '' } : c.salon };
+    if (!['ok', 'done', 'vor'].includes(b.st)) { const { adr, ...r } = b; return { b: r, salon: { ...c.salon, street: '' } }; }
+    return { b: { ...b, adr: b.adr || (c.salon.street ? [c.salon.name, c.salon.street, c.salon.city].filter(Boolean).join(', ') : undefined) }, salon: { ...c.salon, street: '' } };
+  }
+  gesperrt(phone, c) { return !!phone && c.sperrliste.some(x => x.phone === T.phoneKey(phone)); }
   // aus: vom Betrieb abgeschaltet, Schlüssel und Absender bleiben gespeichert
   mailOn(c) { return !!(c.mail.ok && !c.mail.aus && this.has('resend')); }
   // Nur an, solange Meta genau die heutigen Texte freigegeben hat
@@ -260,6 +269,7 @@ export class Salon extends DurableObject {
     kunde(T.phoneOk(phone), 'fehler.telefon', 400, { field: 'phone' });
     kunde(!email || isMail(email), 'fehler.email', 400, { field: 'email' });
     kunde(via === 'wa' || (email && this.mailOn(c)), 'fehler.email', 400, { field: 'email' });
+    kunde(!this.gesperrt(phone, c), 'fehler.gesperrt', 403);
     if (this.has('bot') && c.bot.site) kunde(await D.turnstile(this.env, await this.secret('bot'), str(x.bot, 3000), req.headers.get('CF-Connecting-IP')).catch(() => false), 'fehler.roboter', 403, { bot: true });
     // Ab hier bis zum Eintragen ohne Wartezeit
     c = this.begin();
@@ -348,16 +358,17 @@ export class Salon extends DurableObject {
   late(b, c) { return b.st !== 'vor' && !b.kulant && T.toMs(b.d, b.s) - Date.now() < c.cancel * HOUR; }
   view(b, c) {
     const { von, bis, pause } = this.regel(b);
-    return { regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
+    return { regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: this.sicht(b, c).b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
       halb: T.haelften(c, this.active(), b.d, b.id), until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
   }
   async mine(token, what, x, post) {
     let c = this.cfg(), b = this.rows('token = ?', token)[0];
     kunde(b, 'fehler.weg', 404);
     if (b.st === 'pay' && b.sid && !what) { await this.checkPay(b).catch(() => {}); b = this.byId(b.id) || b; }
-    if (what === 'termin.ics') return new Response(terminDatei(kennung(this.env), b, c.salon, `${c.base}/#t=${b.token}`, this.titel(b, c)), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="termin.ics"', 'Cache-Control': 'no-store' } });
+    if (what === 'termin.ics') return new Response(terminDatei(kennung(this.env), this.sicht(b, c).b, this.sicht(b, c).salon, `${c.base}/#t=${b.token}`, this.titel(b, c)), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="termin.ics"', 'Cache-Control': 'no-store' } });
     if (!what) return json(this.view(b, c));
     must(post, 'Nicht erlaubt.', 405);
+    kunde(!['move', 'waehlen'].includes(what) || !this.gesperrt(b.phone, c), 'fehler.gesperrt', 403);
     if (what === 'zusagen' || what === 'waehlen') { b = this.antwort(b, x, what, c); this.vergiss(b.id); await this.changed(); return json(this.view(b, c)); }
     kunde(T.toMs(b.d, b.s) > Date.now(), 'fehler.vorbei', 409);
     if (what === 'confirm') {
@@ -468,13 +479,14 @@ export class Salon extends DurableObject {
   }
   brief(c, x, b, tx, aus) { return brief({ ...x, gruss: tx['nachricht.gruss'], box: terminBox(b, { tx, salon: c.salon, farbe: F.toene(c.look.farbe).hell.farbe, aus }), salon: c.salon, look: c.look, base: c.base }); }
   async deliver(r, x) {
-    const c = this.cfg(), b = this.byId(r.termin);
+    let c = this.cfg(), b = this.byId(r.termin);
     if (r.art === 'refund') {
       const s = await D.stripe(this.env, await this.secret('stripe'), 'POST', '/refunds', { payment_intent: x.pi }, 're-' + x.pi);
       this.sql.exec('INSERT OR IGNORE INTO zahlungen (sid, zeit, betrag, art, termin) VALUES (?, ?, ?, ?, ?)', s.id, Date.now(), -x.amount, 'zurück', r.termin);
       if (b?.err) { this.save({ ...b, err: '' }); this.push(); } return;
     }
     if (!b || (x.kind === 'bestaetigen' && b.st !== 'verify') || (['steht', 'erinnerung', 'verschoben', 'laenger'].includes(x.kind) && b.st !== 'ok') || (x.kind === 'laenger' && x.dur !== b.dur) || (x.kind === 'vorschlag' && b.st !== 'vor') || (x.kind === 'absage' && b.st !== 'off')) return; // inzwischen überholt
+    { const x = this.sicht(b, c); b = x.b; c = { ...c, salon: x.salon }; } // ab hier wird nichts mehr gespeichert
     const tx = this.texte(b.lang, c), m = N.message(x.kind, b, { tx, betrieb: c.salon.name, base: c.base, extra: x.extra });
     if (r.art === 'mail') {
       if (c.mail.aus) throw new D.DienstFehler('E-Mail ist ausgeschaltet.', 400); // stand noch im Ausgang, landet in der Liste zum Selberschicken
@@ -602,7 +614,7 @@ export class Salon extends DurableObject {
     const t = p.match(/^\/kalender\/([\w-]{20,60})\.ics$/)?.[1], want = this.get('abo');
     if (!t || !want || !await K.same(t, want)) return new Response('Nicht gefunden', { status: 404 });
     const c = this.begin();
-    return new Response(aboDatei(kennung(this.env), this.rows('d >= ?', T.add(this.now().d, -KEEP_DAYS)).filter(b => ['ok', 'done', 'req', 'vor'].includes(b.st)), c.away, c.salon.name), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } });
+    return new Response(aboDatei(kennung(this.env), this.rows('d >= ?', T.add(this.now().d, -KEEP_DAYS)).filter(b => ['ok', 'done', 'req', 'vor'].includes(b.st)), c.away, c.salon.name, c.aboNeutral), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
 
   /* ---------- Was der Betrieb tun kann ---------- */
@@ -688,6 +700,17 @@ export class Salon extends DurableObject {
       case 'seen': need(); this.save({ ...b, news: '', err: '' }); break;
       case 'lang': need(); must(c.sprachen.an.includes(x.lang), 'Diese Sprache ist nicht aktiv.'); this.save({ ...b, lang: x.lang }); break;
       case 'notiz': need(); this.save({ ...b, notiz: str(x.notiz, 300) }); break;
+      // Beginn oder Ende an den Concierge gemeldet. Die App öffnet WhatsApp oder SMS nur, gesendet wird dort von Hand.
+      case 'concierge': {
+        need('ok', 'done', 'no'); must(b.src !== 'priv', 'Das ist deine eigene Zeit.'); must(['beginn', 'ende'].includes(x.was), 'Ungültig.'); must(x.was === 'beginn' || b.concierge?.beginn, 'Der Beginn ist noch nicht gemeldet.', 409);
+        undo = this.snap(b); b = this.save({ ...b, concierge: { ...(x.was === 'ende' ? b.concierge : {}), [x.was]: Date.now() } }); break;
+      }
+      // Gesperrte Nummern können online weder buchen noch verschieben. Bestehende Termine bleiben, bis der Betrieb sie absagt.
+      case 'sperren': {
+        const phone = T.phoneKey(String(b ? b.phone || '' : x.phone || '')); must(T.phoneOk(phone), 'Bitte prüf die Handynummer.'); must(c.sperrliste.length < 500, 'Mehr als 500 Sperren gehen nicht.');
+        this.setCfg({ ...c, sperrliste: [{ phone, name: b ? b.name : str(x.name, 60), grund: str(x.grund, 120), seit: now.d }, ...c.sperrliste.filter(s => s.phone !== phone)] }); break;
+      }
+      case 'entsperren': this.setCfg({ ...c, sperrliste: c.sperrliste.filter(s => s.phone !== x.phone) }); break;
       case 'undo': {
         const u = this.back; must(u && u.id === x.undo, 'Das lässt sich nicht mehr rückgängig machen.', 409);
         for (const r of u.rows) {
@@ -826,7 +849,11 @@ export class Salon extends DurableObject {
         n.produkte = { an: v.an === true, liste: v.liste.map(p => { const name = str(p?.name, 60); must(name.length >= 2, 'Jedes Produkt braucht einen Namen.'); return { id: kennung(p.id, 'p'), name, icon: symbol(p.icon), price: geld(p.price, `Bitte prüf den Preis bei „${name}“.`) }; }) }; einmal(n.produkte.liste);
       }
       else if (k === 'cancel') n.cancel = pick(v, [0, 12, 24, 48, 72], 'Bitte prüf die Absagefrist.');
-      else if (k === 'web' || k === 'frei') n[k] = v === true;
+      else if (['web', 'frei', 'adrSpaet', 'aboNeutral'].includes(k)) n[k] = v === true;
+      else if (k === 'concierge') {
+        const phone = str(v?.phone ?? n.concierge.phone, 30), an = (v?.an ?? n.concierge.an) === true; must(!phone || T.phoneOk(phone), 'Bitte prüf die Handynummer.'); must(!an || phone, 'Trag zuerst die Handynummer ein.');
+        n.concierge = { an, phone, weg: pick(v?.weg ?? n.concierge.weg, ['wa', 'sms'], 'Ungültig.'), adr: (v?.adr ?? n.concierge.adr) === true };
+      }
       else if (k === 'setup') n.setup = Math.max(n.setup, pick(v, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'Ungültig.'));
       else if (k === 'prof') n.prof = { max: pick(v?.max, [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20], 'Ungültig.') };
       else if (k === 'std') n.std = String(v);

@@ -15,12 +15,20 @@ export const kurz = b => `${T.diff(now().d, b.d) < 2 && b.d >= now().d ? T.dayNa
 export const kommt = b => { const n = now(); return b.d > n.d || (b.d === n.d && b.s > n.m); };
 export const KIND = { steht: 'Bestätigung', erinnerung: 'Erinnerung', verschoben: 'Neue Zeit mitteilen', laenger: 'Neue Dauer mitteilen', vorschlag: 'Vorschlag mitteilen', absage: 'Absage mitteilen', abgelehnt: 'Absage der Anfrage' };
 const NEWS = { neu: 'Neu online gebucht', abgesagt: 'Hat abgesagt', verschoben: 'Hat verschoben', zugesagt: 'Hat zugesagt', gewaehlt: 'Hat eine andere Zeit gewählt', ohne: 'Möchte keinen neuen Termin', still: 'Keine Antwort' };
+// Beginn melden: ab 15 Minuten vorher bis zum Ende. Ende melden: sobald der Beginn gemeldet ist, der Termin aber vorbei, fertig oder vermerkt ist.
+export function conciergeFaellig(b) {
+  if (b.src === 'priv' || !['ok', 'done', 'no'].includes(b.st)) return null;
+  const c = b.concierge || {}, t = jetzt(), a = T.toMs(b.d, b.s), e = a + b.dur * 6e4;
+  if (c.beginn) return !c.ende && (b.st !== 'ok' || t >= e) ? 'ende' : null;
+  return b.st === 'ok' && t >= a - 9e5 && t < e ? 'beginn' : null;
+}
 // Diese Kunden rechnen noch mit ihrem alten Termin. Das steht ganz oben und bleibt, bis es erledigt ist.
 export const EILIG = ['vorschlag', 'absage'];
 // Alles, worum sich der Betrieb kümmern sollte: Anfragen zuerst, dann Nachrichten, dann Neuigkeiten
-export function aufgaben(rows) {
+export function aufgaben(rows, cfg) {
   const r = [];
   for (const b of rows) {
+    const melden = cfg?.concierge.an && conciergeFaellig(b); if (melden) r.push({ art: 'concierge', was: melden, b, p: -2 });
     if (b.st === 'req' && kommt(b)) r.push({ art: 'anfrage', b, p: 0 });
     for (const k in KIND) if (b.msg?.[k] === 'offen' && (EILIG.includes(k) || kommt(b))) r.push({ art: EILIG.includes(k) ? 'eilig' : 'nachricht', kind: k, b, p: EILIG.includes(k) ? -1 : 1 });
     if (NEWS[b.news] || b.err) r.push({ art: 'news', b, text: NEWS[b.news] || 'Hinweis', p: 2 });
