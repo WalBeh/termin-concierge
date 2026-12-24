@@ -38,11 +38,13 @@ export function MeinTermin({ token, c, onHome, onWieder }) {
   useEffect(() => { laden(); }, [token]);
   useEffect(() => { if (b && ['req', 'pay', 'vor'].includes(b.st)) { const i = setInterval(laden, 8000); return () => clearInterval(i); } }, [b?.st]);
   useEffect(() => { if (b?.lang) c.setLangEinmal(b.lang); }, [b?.token]);
+  // Merkt sich dieser Browser den Termin schon, dann ab jetzt samt Schlüssel, damit die Startseite den Status zeigen kann
+  useEffect(() => { const l = b && !b.past && letzter(); if (l && l.d === b.d && l.s === b.s) api('/last', { d: b.d, s: b.s, svc: b.svc, t: b.token }).catch(() => {}); }, [b?.token]);
   async function tu(was, body, danach) {
     setLaeuft(true);
     try {
       const r = await api(`/t/${token}/${was}`, body || {}), l = letzter(), meiner = l && [b, b.alt].some(x => x && l.d === x.d && l.s === x.s);
-      if (meiner && r.st === 'off') await api('/last', {}).catch(() => {}); if (meiner && ['move', 'zusagen', 'waehlen'].includes(was)) await api('/last', { d: r.d, s: r.s, svc: r.svc }).catch(() => {});
+      if (meiner && r.st === 'off') await api('/last', {}).catch(() => {}); if (meiner && ['move', 'zusagen', 'waehlen'].includes(was)) await api('/last', { d: r.d, s: r.s, svc: r.svc, t: r.token }).catch(() => {});
       setB(r.gone ? { ...b, st: 'off', end: { by: 'kunde', how: 'frei' } } : r); setBlatt(null); setNeu(['zusagen', 'waehlen'].includes(was)); danach?.(r); scrollTo(0, 0);
     } catch (e) { toast.error(c.fehler(e)); laden(); } finally { setLaeuft(false); }
   }

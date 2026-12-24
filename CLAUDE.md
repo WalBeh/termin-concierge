@@ -67,6 +67,7 @@ Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen
   - „Am Telefon geklärt“ trägt die neue Zeit sofort fest ein. Bei Festnetznummern und sehr kurzfristigen Terminen ist das der einzige Weg.
   - Eine Anzahlung bleibt bis zur Antwort beim Termin und zieht mit um. Antwortet der Kunde nicht, geht sie zurück.
   - Wer automatisches WhatsApp nutzt, reicht nach dem Update einmal „Nachrichten einreichen“ ein. Bis zur Freigabe stehen nur Absagen und Vorschläge in der Liste zum Selberschicken, alles andere läuft weiter.
+- **Kommende Termine auf der Kundenseite:** Kreuzt ein Kunde beim Buchen „Meine Termine auf diesem Gerät merken“ an, zeigt die Startseite in diesem Browser seine nächsten Termine (bis zu fünf) mit Status: angefragt, bestätigt, neue Zeit vorgeschlagen, abgesagt. Vergangene verschwinden von selbst.
 - **Sprachen:** Standardsprache wählen, weitere einschalten, Texte ändern. Neue Sprache: Auftrag kopieren, in eine beliebige KI einfügen, Antwort zurückkopieren. Die App selbst braucht keinen KI-Schlüssel.
 
 - **E-Mail:** braucht ein Resend-Konto und eine eigene, bei Resend bestätigte Domain. Resend zeigt dafür DNS-Einträge an, die **zusätzlich** eingetragen werden. Hat die Domain schon E-Mail, bestehende MX- und SPF-Einträge nicht ersetzen, sondern bei Resend eine Unterdomain wie `mail.beispiel.at` nehmen.

@@ -229,6 +229,16 @@ try {
   await gut(op('cfg', { set: { salon: { ...(await verwaltung()).cfg.salon, name: 'Salon Test' }, services: (await verwaltung()).cfg.services } })); await gut(op('waTemplates')); const alle = post.filter(p => p.path.endsWith('/message_templates') && p.method === 'POST').map(p => JSON.parse(p.body)); vorlagen = alle.filter(x => !x.name.includes('_vorschlag_')).map(x => ({ name: x.name, language: x.language, status: 'APPROVED' }));
   await gut(op('waCheck')); await gut(op('cfg', { set: { wa: { on: true } } })); let on = (await verwaltung()).on; a.equal(on.wa, true); a(!on.waFrei.includes('vorschlag') && on.waFrei.includes('steht')); k = await neu(F, 660); await gut(op('vorschlag', { id: k.id, d: G, s: 660 })); a.equal((await z(k.id)).msg.vorschlag, 'offen'); await gut(op('cfg', { set: { wa: { on: false } } })); }
 
+  // Eigene kommende Termine auf der Startseite: Schlüssel nur im Browser, Stand immer vom Server
+  { let glas = ''; const ruf = async (p, body) => { const r = await fetch(U + p, { method: body ? 'POST' : 'GET', headers: { ...(body ? { 'Content-Type': 'application/json', Origin: U } : {}), Cookie: glas, 'CF-Connecting-IP': '10.30.0.1' }, body: body && JSON.stringify(body) }); const n = r.headers.getSetCookie().find(x => x.startsWith('meine_termine=')); if (n) { a.match(n, /HttpOnly/); glas = n.split(';')[0]; } return r.json(); };
+    let d1 = T.add(T.wien(Date.now()).d, 33); while (!T.hours(d1) || T.wd(d1) > 5) d1 = T.add(d1, 1); const mein = async () => (await ruf('/api/mein')).termine;
+    a.deepEqual(await mein(), []); const x = await gut(req('/api/book', kunde(81, d1, 600), { from: '10.30.0.2' })), y = await gut(req('/api/book', kunde(82, d1, 780), { from: '10.30.0.3' }));
+    await ruf('/api/last', { d: d1, s: 780, svc: 'herren', t: y.token }); await ruf('/api/last', { d: d1, s: 600, svc: 'herren', t: x.token }); await ruf('/api/last', { d: d1, s: 600, svc: 'herren', t: 'erfunden-0123456789-0123456789' });
+    let m = await mein(); a.deepEqual(m.map(b => [b.token, b.s, b.st]), [[x.token, 600, 'req'], [y.token, 780, 'req']]); a.deepEqual(Object.keys(m[0]).filter(k => ['name', 'phone', 'email', 'notiz'].includes(k)), []);
+    const [bx, by] = await Promise.all([x, y].map(async q => (await verwaltung()).rows.find(r => r.token === q.token))); await gut(op('confirm', { id: bx.id })); a.equal((await mein())[0].st, 'ok');
+    await gut(op('vorschlag', { id: bx.id, d: d1, s: 900 })); m = await mein(); a.deepEqual([m[1].st, m[1].s, m[1].alt.s], ['vor', 900, 600]); await gut(op('cancel', { id: by.id })); a.equal((await mein())[0].st, 'off', 'vom Betrieb abgesagt bleibt sichtbar');
+    await gut(req('/api/t/' + x.token + '/cancel', {})); a.deepEqual((await mein()).map(b => b.token), [y.token], 'selbst abgesagt verschwindet'); await ruf('/api/last', { alles: true }); a.deepEqual(await mein(), []); }
+
   // Zu viele Passwortversuche
   let gesperrt = 0; for (let i = 0; i < 10; i++) if ((await req('/api/login', { password: 'falschfalsch' }, { from: '10.9.0.1' })).s === 429) gesperrt++; a(gesperrt >= 2);
   console.log('Servertests ok');
