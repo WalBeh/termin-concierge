@@ -36,7 +36,7 @@ function App() {
   // Ohne Verbindung gibt es noch keine Texte, deshalb steht dieser eine Hinweis fest hier
   if (!st || !texte) return <main className="mx-auto max-w-4xl px-4 py-6">{fehler && !st ? <Alert variant="warnung"><AlertTitle>{fehler.status === 503 ? 'Hier entsteht gerade eine Terminbuchung.' : 'Die Seite lädt gerade nicht. · The page can’t load right now.'}</AlertTitle><AlertDescription><Button variant="outline" className="mt-2" onClick={laden}>Noch einmal · Try again</Button></AlertDescription></Alert> : <div className="grid gap-4"><Skeleton className="h-12 w-56" /><Skeleton className="h-44" /><Skeleton className="h-80" /></div>}</main>;
   const c = { st, bs, t, lang, now: T.wien(jetzt()), setLangEinmal: setWahl, geld: n => geld(n, st.land, T.LOC(lang)), fehler: e => (e.daten?.key && t(e.daten.key, e.daten)) || t(e.status === 0 ? 'fehler.netz' : 'fehler.allgemein'),
-    online: dur => x => T.online([], { part: st.part, max: 0 }, x, dur) && !st.full.includes(T.weekOf(x.d)) };
+    online: dur => x => T.erlaubt(st.halb[x.d], x.s, dur) && !st.full.includes(T.weekOf(x.d)) };
   // Ohne Wahl zuerst etwas, das schon ab heute zu haben ist
   const da = angebot(c.now), leistung = da.some(s => s.id === svc) ? svc : (da.find(s => T.spanne(s, c.now)[0] === c.now.d) || da[0])?.id, zuWann = () => setTimeout(() => document.getElementById('wann')?.scrollIntoView({ behavior: 'smooth' }));
   const heim = () => { if (location.hash) history.pushState(null, '', '/'); setToken(null); setZeit(null); setGesendet(null); scrollTo(0, 0); };

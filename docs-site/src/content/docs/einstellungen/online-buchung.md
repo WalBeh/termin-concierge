@@ -9,12 +9,7 @@ Ist die Online-Buchung aus, zeigt die Kundenseite deine Telefonnummer. Vorhanden
 
 ## Begrenzen
 
-| Einstellung | Wirkung |
-| --- | --- |
-| Nur vormittags | Der Termin muss bis 12 Uhr zu Ende sein. |
-| Nur nachmittags | Der Termin beginnt um 12 Uhr oder später. |
-| Höchstens so viele pro Woche | Zählt online gebuchte Termine von Montag bis Sonntag. |
+- **Buchungsprofile** legen je Tag fest, wie viel am Vormittag und am Nachmittag online geht, auch nur für einzelne Tage oder Wochen. Siehe [Buchungsprofile](/docs/verwaltung/buchungsprofile/).
+- **Online gebucht pro Woche** gilt zusätzlich. Hier zählen nur online gebuchte Termine von Montag bis Sonntag. Ist die Woche voll, zeigt die Kundenseite dort keine freien Zeiten.
 
-- Was du selbst einträgst, zählt nicht mit und ist nie begrenzt.
-- Ist die Woche voll, zeigt die Kundenseite dort keine freien Zeiten.
-- Oben in der Verwaltung steht, dass eine Grenze gilt. „Zurücksetzen“ hebt sie auf.
+Was du selbst einträgst, ist nie begrenzt.

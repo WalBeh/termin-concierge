@@ -240,14 +240,25 @@
     if (w.to != null && c.s + dur > w.to) return false;
     return true;
   }
-  // Buchungsprofil: begrenzt nur, was Kunden selbst buchen (Web, später WhatsApp), nie die eigenen Einträge des Betriebs
+  // Buchungsprofile: begrenzen nur, was Kunden selbst buchen, nie die eigenen Einträge des Betriebs.
+  // vm und nm sagen je Tageshälfte, wie viel online geht: null = offen, 0 = zu, sonst höchstens so viele Termine.
+  const MITTAG = 720, PROFILE = [
+    { id: 'offen', name: 'Alles offen', farbe: 'gruen', vm: null, nm: null }, { id: 'vormittag', name: 'Nur vormittags', farbe: 'gelb', vm: null, nm: 0 },
+    { id: 'nachmittag', name: 'Nur nachmittags', farbe: 'blau', vm: 0, nm: null }, { id: 'ruhig', name: 'Ruhiger Nachmittag', farbe: 'lila', vm: null, nm: 2 },
+  ];
+  // Eigenes Profil des Tages, sonst das Standardprofil
+  const ausnahme = (c, d) => c.tage[d] !== c.std && c.profile.find(p => p.id === c.tage[d]) || null;
+  const profil = (c, d) => ausnahme(c, d) || c.profile.find(p => p.id === c.std) || c.profile[0];
+  // Alle Kundentermine zählen, auch selbst eingetragene. Ein Termin gehört zu der Hälfte, in der er beginnt.
+  const zahlHaelfte = (bs, d, nm, skip) => bs.filter(b => b.d === d && b.src !== 'priv' && active(b) && b.id !== skip && (b.s >= MITTAG) === !!nm).length;
+  // Stand der beiden Hälften für Kunden: 0 = offen, 1 = Höchstzahl erreicht, 2 = zu
+  const haelften = (c, bs, d, skip) => { const p = profil(c, d); return [p.vm, p.nm].map((n, i) => n == null ? 0 : n === 0 ? 2 : zahlHaelfte(bs, d, i, skip) >= n ? 1 : 0); };
+  // In eine geschlossene Hälfte darf ein Termin auch nicht hineinreichen
+  const erlaubt = (h, s, dur) => !h || (s < MITTAG ? !h[0] && (h[1] !== 2 || s + dur <= MITTAG) : !h[1]);
   const weekOf = d => add(d, -((wd(d) + 6) % 7));
   const onlineCount = (bs, d, skip) => bs.filter(b => b.src === 'web' && active(b) && b.id !== skip && weekOf(b.d) === weekOf(d)).length;
-  function online(bs, prof, x, dur, skip) {
-    if (prof.part === 'am' && x.s + dur > 720) return false;
-    if (prof.part === 'pm' && x.s < 720) return false;
-    return !prof.max || onlineCount(bs, x.d, skip) < prof.max;
-  }
+  // c: Einstellungen mit profile, std, tage und prof.max (höchstens so viele online gebuchte Termine pro Woche)
+  const online = (c, bs, x, dur, skip) => erlaubt(haelften(c, bs, x.d, skip), x.s, dur) && (!c.prof.max || onlineCount(bs, x.d, skip) < c.prof.max);
   // s: die Leistung, wenn nur ihre Tage zählen sollen
   function candidates(bs, dur, now, lead, wish = {}, skip, s) {
     const r = [], [von, bis] = spanne(s, now);
@@ -324,11 +335,11 @@
   // Absage mit Folgetermin: Bis wann ein Vorschlag gilt, 48 Stunden, höchstens bis 3 Stunden davor. null = zu knapp, das geht nur am Telefon.
   function frist(ms, d, s) { let e = Math.min(ms + 48 * 36e5, toMs(d, s) - 3 * 36e5); e -= e % 9e5; return e > ms + 9e5 ? e : null; }
   // Bis zu n Folgetermine an verschiedenen Tagen nach dem alten Termin, bald und möglichst zur selben Uhrzeit
-  function folge(bs, alt, dur, ms, skip, n = 3, s) {
+  function folge(bs, alt, dur, ms, skip, n = 3, ok = () => true, s) {
     const now = wien(ms), r = [], [von, bis] = spanne(s, now), ab = add(alt.d < now.d ? now.d : alt.d, 1); let tage = 0;
     for (let d = ab > von ? ab : von; d <= bis; d = add(d, 1)) {
       if (!hours(d) || !passt(s, d)) continue;
-      const x = daySlots(bs, d, dur, now, 0, skip).filter(x => frist(ms, x.d, x.s)).sort((a, b) => Math.abs(a.s - alt.s) - Math.abs(b.s - alt.s) || waste(bs, d, a.s, dur, skip).bad - waste(bs, d, b.s, dur, skip).bad)[0];
+      const x = daySlots(bs, d, dur, now, 0, skip).filter(x => frist(ms, x.d, x.s) && ok(x)).sort((a, b) => Math.abs(a.s - alt.s) - Math.abs(b.s - alt.s) || waste(bs, d, a.s, dur, skip).bad - waste(bs, d, b.s, dur, skip).bad)[0];
       if (x) r.push({ ...x, w: Math.abs(x.s - alt.s) + 30 * tage }); tage++;
     }
     return r.sort((a, b) => a.w - b.w).slice(0, n).sort((a, b) => a.d < b.d ? -1 : 1).map(({ d, s }) => ({ d, s }));
@@ -368,5 +379,5 @@
   const mobil = p => { const k = phoneKey(p || ''); return phoneOk(p || '') && (!/^\+(43|49|41)/.test(k) || /^\+(436|491[567]|417[4-9])/.test(k)); };
 
   configure(DEFAULTS);
-  root.Termin = { passt, spanne, buchbar, angeboten, zeitraum, frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
+  root.Termin = { passt, spanne, buchbar, angeboten, zeitraum, frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
 })(globalThis);

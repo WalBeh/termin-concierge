@@ -19,7 +19,7 @@ const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 const HOLD = 10 * MIN, VERIFY = 30 * MIN, KEEP_DAYS = 30, KEEP_PAID_DAYS = 180, SESSION = 90 * DAY;
 const MAX_OPEN = 2, MAX_REQ = 8, MAX_VERIFY = 10, MAX_HOLDS = 15, MAX_SOCKETS = 300;
 const START = {
-  ...T.DEFAULTS, v: 2, branche: '', services: B.BRANCHEN.find(b => b.id === 'leer').services, felder: [], produkte: { an: false, liste: [] }, prof: { part: 'all', max: 0 }, web: false, setup: 0,
+  ...T.DEFAULTS, v: 2, branche: '', services: B.BRANCHEN.find(b => b.id === 'leer').services, felder: [], produkte: { an: false, liste: [] }, prof: { max: 0 }, profile: T.PROFILE, std: 'offen', tage: {}, web: false, setup: 0,
   salon: { name: 'Mein Betrieb', slogan: '', taetigkeit: '', kammer: '', owner: '', street: '', city: '', phone: '', whatsapp: '', email: '', uid: '' },
   look: { design: 'shadcn', farbe: '#334155', icon: 'calendar-days', logo: 0 }, sprachen: { std: 'de', an: ['de'] },
   mail: { from: '', ok: false, aus: false }, dep: { on: false, amount: 20 }, wa: { on: false, phoneId: '', wabaId: '' }, bot: { site: '' }, base: '',
@@ -70,7 +70,9 @@ export class Salon extends DurableObject {
   del(k) { this.sql.exec('DELETE FROM werte WHERE k = ?', k); }
   cfg() {
     let c = this.get('cfg'); if (c && !c.v) { c = ausV1(c); this.set('cfg', c); }
-    const r = { ...START, ...c }; for (const k of ['salon', 'mail', 'dep', 'wa', 'bot', 'prof', 'look', 'sprachen', 'produkte']) r[k] = { ...START[k], ...c?.[k] }; return r;
+    const r = { ...START, ...c }; for (const k of ['salon', 'mail', 'dep', 'wa', 'bot', 'prof', 'look', 'sprachen', 'produkte']) r[k] = { ...START[k], ...c?.[k] };
+    // Bis Version 2.7 gab es statt der Profile nur eine Tageszeit für alle Wochen
+    const { part, ...prof } = r.prof; r.prof = prof; if (!c?.profile) r.std = { am: 'vormittag', pm: 'nachmittag' }[part] || 'offen'; return r;
   }
   setCfg(c) { this.set('cfg', c); T.configure(c); }
   row(r) { return r && { ...JSON.parse(r.data), id: r.id, token: r.token, d: r.d, s: r.s, st: r.st, until: r.until }; }
@@ -190,9 +192,13 @@ export class Salon extends DurableObject {
   /* ---------- Was Kunden sehen dürfen ---------- */
   pub(c = this.cfg()) {
     const now = this.now(), rows = this.active(now), full = [];
+    // Je Tag nur, welche Hälfte online zu ist, ohne Namen und Zahlen. Tage ohne Einschränkung fehlen.
+    const halb = {}, offen = [], weit = T.SERVICES.map(s => T.spanne(s, now)[1]).sort().at(-1), nah = T.add(now.d, T.HORIZON); // so weit voraus, wie eine Leistung buchbar ist
+    for (let d = now.d; d <= weit || d <= nah; d = T.add(d, 1)) { const h = T.haelften(c, rows, d); if (h[0] || h[1]) halb[d] = h; if (d <= nah && T.hours(d)) offen.push(h); }
+    const immer = (zu, auf) => offen.length && offen.every(h => h[zu] === 2) && offen.some(h => h[auf] !== 2);
     if (c.prof.max) for (const w of new Set(rows.filter(b => b.src === 'web').map(b => T.weekOf(b.d)))) if (T.onlineCount(rows, w) >= c.prof.max) full.push(w);
     return {
-      t: 'state', ts: Date.now(), web: c.web, neu: c.setup < 9, open: c.open, cancel: c.cancel, frei: c.frei, land: c.land, plaetze: c.plaetze, part: c.prof.part, full,
+      t: 'state', ts: Date.now(), web: c.web, neu: c.setup < 9, open: c.open, cancel: c.cancel, frei: c.frei, land: c.land, plaetze: c.plaetze, part: immer(1, 0) ? 'am' : immer(0, 1) ? 'pm' : 'all', halb, full,
       away: c.away.filter(a => a.to >= now.d).map(({ from, to }) => ({ from, to })), // ohne Notiz
       services: T.SERVICES.filter(s => T.angeboten(s, now)).map(({ words, ...s }) => s), felder: c.felder, produkte: c.produkte.an ? c.produkte.liste : [], look: c.look, busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
       sprachen: this.sprachen(c).filter(x => c.sprachen.an.includes(x.code)).map(({ code, name, flagge }) => ({ code, name, flagge })), sprache: c.sprachen.std, sv: this.get('sv', 0), dep: this.depOn(c) ? c.dep.amount : 0,
@@ -229,7 +235,7 @@ export class Salon extends DurableObject {
   // regel: die Leistung mit ihrem Zeitraum und ihrer Pause
   slot(b, dur, c, now, rows, skip, regel) {
     kunde(isDay(b.d) && isMin(b.s, 1), 'fehler.allgemein');
-    const ok = T.buchbar(regel, b.d, now) && T.isFree(rows, b.d, b.s, dur, now, T.WEB_LEAD, skip) && T.online(rows, c.prof, b, dur, skip);
+    const ok = T.buchbar(regel, b.d, now) && T.isFree(rows, b.d, b.s, dur, now, T.WEB_LEAD, skip) && T.online(c, rows, b, dur, skip);
     kunde(ok, 'fehler.vergeben', 409, { taken: true });
   }
   unhold(hid) { if (typeof hid === 'string') { const b = this.byId(hid); if (b?.st === 'hold') { this.drop(b.id); this.push(); } } }
@@ -343,7 +349,7 @@ export class Salon extends DurableObject {
   view(b, c) {
     const { von, bis, pause } = this.regel(b);
     return { regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
-      until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
+      halb: T.haelften(c, this.active(), b.d, b.id), until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
   }
   async mine(token, what, x, post) {
     let c = this.cfg(), b = this.rows('token = ?', token)[0];
@@ -379,10 +385,10 @@ export class Salon extends DurableObject {
     const gleich = x.d === b.d && x.s === b.s;
     if (what === 'zusagen' && gleich && b.st === 'ok') return b; // zweimal getippt
     if (what === 'zusagen' && b.st === 'vor') { kunde(gleich, 'fehler.vorschlag', 409); return this.fest(b, b.d, b.s, 'zugesagt'); }
-    // Andere Zeit, auch noch nach der Frist. Die Wochengrenze für Online-Buchungen zählt hier nicht, denn abgesagt hat der Betrieb.
+    // Andere Zeit, auch noch nach der Frist. Die Wochengrenze für Online-Buchungen zählt hier nicht, denn abgesagt hat der Betrieb. Das Buchungsprofil des Tages gilt.
     kunde(b.st === 'vor' || (b.st === 'off' && b.end?.wahl), 'fehler.geaendert', 409);
     kunde(this.limit('wahl:' + b.id, 20, DAY), 'fehler.versuche', 429);
-    this.slot(x, T.span(b), { ...c, prof: { ...c.prof, max: 0 } }, this.now(), this.active(), b.id, this.regel(b));
+    this.slot(x, T.span(b), { ...c, prof: { max: 0 } }, this.now(), this.active(), b.id, this.regel(b));
     return this.fest(b, x.d, x.s, 'gewaehlt');
   }
   // Der neue Termin steht. Nach einer Rückzahlung läuft er ohne Anzahlung weiter.
@@ -519,7 +525,8 @@ export class Salon extends DurableObject {
     this.sql.exec('DELETE FROM termine WHERE d < ?', T.add(n.d, -KEEP_PAID_DAYS));
     this.sql.exec('DELETE FROM bremse WHERE bis < ?', Date.now()); this.sql.exec('DELETE FROM sitzungen WHERE bis < ?', Date.now());
     this.sql.exec('DELETE FROM zahlungen WHERE zeit < ?', Date.now() - 2920 * DAY);
-    const c = this.cfg(), away = c.away.filter(a => a.to >= T.add(n.d, -KEEP_DAYS)); if (away.length !== c.away.length) this.setCfg({ ...c, away });
+    const c = this.cfg(), away = c.away.filter(a => a.to >= T.add(n.d, -KEEP_DAYS)), tage = Object.fromEntries(Object.entries(c.tage).filter(([d]) => d >= n.d));
+    if (away.length !== c.away.length || Object.keys(tage).length !== Object.keys(c.tage).length) this.setCfg({ ...c, away, tage });
   }
 
   /* ---------- Anzahlung über Stripe ---------- */
@@ -688,6 +695,7 @@ export class Salon extends DurableObject {
           must(r.src === 'priv' || !T.active(r) || r.d < now.d || !T.busy(this.active(now), r.d, r.id).some(([a, e]) => a < r.s + T.span(r) && e > r.s), 'Die alte Zeit ist inzwischen vergeben.', 409);
           this.save(r);
         }
+        if (u.tage) this.setCfg({ ...c, tage: u.tage });
         this.back = null; break;
       }
       case 'away': {
@@ -695,6 +703,13 @@ export class Salon extends DurableObject {
         this.setCfg({ ...c, away: [...c.away, { id: 'a' + K.random(6), from: x.from, to: x.to, note: str(x.note, 40) || 'Geschlossen' }].sort((a, b) => a.from < b.from ? -1 : 1) }); break;
       }
       case 'awayDel': this.setCfg({ ...c, away: c.away.filter(a => a.id !== x.away) }); break;
+      // Buchungsprofil für einen Tag oder eine Woche. Ohne profil gilt dort wieder der Standard.
+      case 'profil': {
+        must(isDay(x.from) && isDay(x.to) && x.from <= x.to && x.to >= now.d && T.diff(x.from, x.to) < 62 && T.diff(now.d, x.to) < 400, 'Bitte prüf die Tage.');
+        must(!x.profil || c.profile.some(p => p.id === x.profil), 'Dieses Profil gibt es nicht mehr.', 409);
+        const tage = { ...c.tage }; for (let d = x.from < now.d ? now.d : x.from; d <= x.to; d = T.add(d, 1)) if (x.profil && x.profil !== c.std) tage[d] = x.profil; else delete tage[d];
+        undo = this.snap(); this.back.tage = c.tage; this.setCfg({ ...c, tage }); break;
+      }
       case 'cfg': { const n = this.patch(c, x.set || {}); this.veraltet(c, n); this.setCfg(n); this.set('sv', this.get('sv', 0) + 1); break; }
       case 'branche': {
         const v = B.BRANCHEN.find(v => v.id === x.branche); must(v, 'Diese Vorlage gibt es nicht.');
@@ -764,6 +779,7 @@ export class Salon extends DurableObject {
       case 'testTag': { // nur in der lokalen Testumgebung: tut so, als wäre es an diesem Tag 10 Uhr
         must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const n = { d: x.d, m: 600 }; this.remind(n); this.clean(n); break;
       }
+      case 'testAlt': { must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const { profile, std, tage, ...alt } = c; this.set('cfg', { ...alt, prof: { part: x.part, max: x.max } }); break; } // Einstellungen wie vor 2.8
       case 'testFrist': must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); need('vor'); this.save({ ...b, until: Date.now() - 1 }); this.begin(); break;
       case 'logout': this.sql.exec('DELETE FROM sitzungen WHERE hash = ?', session); return json({ ok: true }, 200, { 'Set-Cookie': 'sitzung=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
       default: throw new Nein('Das kennt die App nicht.');
@@ -812,7 +828,12 @@ export class Salon extends DurableObject {
       else if (k === 'cancel') n.cancel = pick(v, [0, 12, 24, 48, 72], 'Bitte prüf die Absagefrist.');
       else if (k === 'web' || k === 'frei') n[k] = v === true;
       else if (k === 'setup') n.setup = Math.max(n.setup, pick(v, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'Ungültig.'));
-      else if (k === 'prof') n.prof = { part: pick(v?.part, ['all', 'am', 'pm'], 'Ungültig.'), max: pick(v?.max, [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20], 'Ungültig.') };
+      else if (k === 'prof') n.prof = { max: pick(v?.max, [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20], 'Ungültig.') };
+      else if (k === 'std') n.std = String(v);
+      else if (k === 'profile') {
+        const hoechst = x => { must(x === null || (Number.isInteger(x) && x >= 0 && x <= 20), 'Bitte prüf, wie viele Termine online gehen.'); return x; }; must(Array.isArray(v) && v.length >= 1 && v.length <= 12, 'Es braucht mindestens ein und höchstens 12 Profile.');
+        n.profile = v.map(p => { const name = str(p?.name, 40); must(name.length >= 2, 'Jedes Profil braucht einen Namen.'); return { id: kennung(p.id, 'b'), name, farbe: pick(p.farbe, ['gruen', 'gelb', 'blau', 'lila', 'rot', 'grau'], 'Bitte wähl eine Farbe.'), vm: hoechst(p.vm), nm: hoechst(p.nm) }; }); einmal(n.profile);
+      }
       else if (k === 'services') {
         must(Array.isArray(v) && v.length >= 1 && v.length <= 30, 'Es braucht mindestens eine und höchstens 30 Leistungen.');
         n.services = v.map(s => {
@@ -833,6 +854,7 @@ export class Salon extends DurableObject {
       } else if (k === 'bot') n.bot = { site: str(v?.site, 80) };
       else throw new Nein('Unbekannte Einstellung.');
     }
+    must(n.profile.some(p => p.id === n.std), 'Das Standardprofil kannst du nicht löschen. Wähl zuerst ein anderes als Standard.'); n.tage = Object.fromEntries(Object.entries(n.tage).filter(([, id]) => n.profile.some(p => p.id === id)));
     const sum = n.services.reduce((m, s) => s.price ? Math.min(m, s.price) : m, Infinity); must(!n.dep.on || n.dep.amount <= sum, 'Die Anzahlung ist höher als deine günstigste Leistung.');
     return n;
   }
