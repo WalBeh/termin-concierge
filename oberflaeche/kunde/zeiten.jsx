@@ -82,7 +82,7 @@ export function Kalender({ c, dur, onPick, skip, eng }) {
   if (!tag) return <Alert><AlertDescription>{t('wahl.nichts')}</AlertDescription></Alert>;
   const info = d => {
     if (!tage[d]) return null;
-    const n = tage[d].length, x = balken(c.bs, d, now, c.st.part);
+    const n = tage[d].length, x = balken(c.bs, d, now, c.st.halb[d]);
     if (!x) return { art: 'zu', text: t('kalender.zu') };
     if (!n) return { art: 'voll', zu: [[0, 1]], text: t('kalender.voll') };
     return { art: x.frei >= .4 ? 'viel' : 'wenig', zu: x.zu, text: t('kalender.zeiten', { n }) };

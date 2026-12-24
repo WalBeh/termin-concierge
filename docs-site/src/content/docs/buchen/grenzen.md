@@ -23,7 +23,7 @@ Diese Grenzen sind fest eingebaut. Sie gelten nur für Kunden, nie für das, was
 
 ## Weniger online anbieten
 
-Unter „Online-Buchung“ kannst du zusätzlich die Tageszeit und die Zahl der Termine pro Woche begrenzen. Siehe [Online-Buchung](/docs/einstellungen/online-buchung/).
+Mit [Buchungsprofilen](/docs/verwaltung/buchungsprofile/) begrenzt du einzelne Tage oder Wochen, zum Beispiel auf höchstens 2 Termine am Nachmittag. Eine Grenze pro Woche gibt es unter [Online-Buchung](/docs/einstellungen/online-buchung/).
 
 ## Schutz vor Robotern
 

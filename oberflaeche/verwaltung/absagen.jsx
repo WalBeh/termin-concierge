@@ -17,7 +17,9 @@ export function Absagen({ b, onZu, onZurueck, setTag }) {
   const andere = rows.filter(x => x.id !== b.id && x.id !== b.sperre), geht = x => T.frist(ms, x.d, x.s) && !gleich(x, b);
   // Beim Ändern steht auch die alte Zeit zur Wahl, falls es doch klappt
   const doch = vor && geht(alt) && T.isFree(andere, alt.d, alt.s, dur, n) ? [{ ...alt, doch: true }] : [];
-  const liste = text.trim() ? T.quick(andere, dur, n, T.parse(text, n), 9).list.filter(geht).slice(0, 6) : [...doch, ...T.folge(andere, alt, dur, ms, null, 4).filter(geht).slice(0, 3)];
+  // Von selbst schlägt die App nur Zeiten vor, die das Buchungsprofil zulässt. Gesucht und eingetragen werden kann alles.
+  const folge = ok => T.folge(andere, alt, dur, ms, null, 4, ok).filter(geht).slice(0, 3), passend = folge(x => T.online({ ...cfg, prof: { max: 0 } }, andere, x, dur));
+  const liste = text.trim() ? T.quick(andere, dur, n, T.parse(text, n), 9).list.filter(geht).slice(0, 6) : [...doch, ...(passend.length ? passend : folge())];
   const x = liste.find(y => wahl && gleich(y, wahl)) || liste.find(y => !y.doch) || liste[0], auto = (b.email && on.mail) || (b.via === 'wa' && b.phone && on.waFrei?.includes('vorschlag'));
   const bald = T.toMs(alt.d, alt.s) - ms < 24 * 36e5, runde = (b.runde || 0) + !vor, mobil = T.mobil(b.phone), vorname = b.name.split(' ')[0];
   const plan = x && { ...b, d: x.d, s: x.s, alt }, args = x && { d: x.d, s: x.s, sperren: zu }, fertig = () => { onZu(); setTag(x.d); };

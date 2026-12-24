@@ -19,9 +19,15 @@ tr('salı sabah',{days:['2027-01-19'],from:480,to:720});tr('İş çıkışı',{f
 const b=(d,s,x={})=>({id:d+s,d,s,dur:60,st:'ok',src:'web',phone:'',...x}),D='2027-01-13';
 a(!T.isFree([b(D,600)],D,630,60,now));a(T.isFree([b(D,600)],D,660,60,now));a(!T.isFree([],D,990,60,now));a(!T.isFree([],'2027-01-16',600,60,now));a(!T.isFree([],'2027-01-12',600,60,now));a(!T.isFree([b(D,600,{st:'hold'})],D,600,60,now));
 a.equal(T.waste([],D,570,60).bad,1);a.equal(T.waste([],D,600,60).bad,0);
-a(!T.online([],{part:'pm',max:0},{d:D,s:660},60));a(T.online([],{part:'pm',max:0},{d:D,s:720},60));a(!T.online([],{part:'am',max:0},{d:D,s:690},60));
-const five=[540,600,660,720,780].map(s=>b(D,s));a(!T.online(five,{part:'all',max:5},{d:'2027-01-15',s:540},60));a(T.online(five,{part:'all',max:5},{d:'2027-01-18',s:540},60));a(T.online(five.map(x=>({...x,src:'tel'})),{part:'all',max:5},{d:'2027-01-15',s:540},60));
-a(T.suggest([],60,now,{},{ok:x=>T.online([],{part:'pm',max:0},x,60)}).list.every(x=>x.s>=720));
+const C0={profile:T.PROFILE,std:'offen',tage:{},prof:{max:0}},on=(bs,c,x,dur=60,skip)=>T.online({...C0,...c},bs,x,dur,skip),F=(s,x)=>b(D,s,{src:'tel',...x});
+a(!on([],{std:'nachmittag'},{d:D,s:660}));a(on([],{std:'nachmittag'},{d:D,s:720}));a(!on([],{std:'vormittag'},{d:D,s:690}),'reicht in den geschlossenen Nachmittag');a(on([],{std:'vormittag'},{d:D,s:660}));
+const five=[540,600,660,720,780].map(s=>b(D,s));a(!on(five,{prof:{max:5}},{d:'2027-01-15',s:540}));a(on(five,{prof:{max:5}},{d:'2027-01-18',s:540}));a(on(five.map(x=>({...x,src:'tel'})),{prof:{max:5}},{d:'2027-01-15',s:540}));
+// Höchstens 2 am Nachmittag: alle Termine zählen, eigene Zeiten und abgesagte nicht, der eigene steht beim Verschieben nicht im Weg
+{const r={std:'ruhig'},z=[F(780),F(900)];a(on([F(780)],r,{d:D,s:900}));a(!on(z,r,{d:D,s:960}));a(on(z,r,{d:D,s:600}));a(on(z,r,{d:D,s:690}),'zählt zum Vormittag, weil er dort beginnt');a(on(z,r,{d:'2027-01-14',s:960}));
+a(on([F(780),F(900,{src:'priv'})],r,{d:D,s:960}));a(on([F(780),F(900,{st:'off'})],r,{d:D,s:960}));for(const st of ['hold','req','verify','pay','vor','done'])a(!on([F(780),F(900,{st})],r,{d:D,s:960}),st);a(on(z,r,{d:D,s:960},60,z[1].id));a(!on([...z,F(840)],r,{d:D,s:960}),'der Betrieb hat selbst mehr eingetragen');a.deepEqual(T.haelften({...C0,...r},z,D),[0,1]);}
+// Ausnahme nur an ihrem Tag, gelöschtes Profil fällt auf den Standard zurück
+{const t={std:'vormittag',tage:{[D]:'nachmittag','2027-01-14':'weg'}};a(on([],t,{d:D,s:780}));a(!on([],t,{d:D,s:600}));a(!on([],t,{d:'2027-01-14',s:780}));a(on([],t,{d:'2027-01-14',s:600}));a.equal(T.ausnahme({...C0,...t},'2027-01-14'),null);}
+a(T.suggest([],60,now,{},{ok:x=>on([],{std:'nachmittag'},x)}).list.every(x=>x.s>=720));a(T.folge([],{d:D,s:600},60,T.toMs('2027-01-12',540),null,3,x=>on([],{std:'nachmittag'},x)).every(x=>x.s>=720));
 for(const [n,o] of [['0664 555 01 99',1],['+49 151 23456789',1],['0041 79 555 01 99',1],['+43 (0)664 5550199',1],['+90 532 5550199',1],['123',0]])a.equal(T.phoneOk(n),!!o,n);
 
 {const l={d:'2026-12-29',s:840,svc:'herren'},r=T.rhythm([],l,60,now);a.equal(r.length,3);a(r.every(x=>T.diff(l.d,x.d)>=28&&T.diff(l.d,x.d)<=35&&x.s===840));a(r.some(x=>T.diff(l.d,x.d)===28)&&r.some(x=>T.diff(l.d,x.d)===35));

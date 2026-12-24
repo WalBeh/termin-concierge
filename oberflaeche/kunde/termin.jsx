@@ -54,9 +54,9 @@ export function MeinTermin({ token, c, onHome, onWieder }) {
   const titel = vor ? 'termin.vorschlag' : b.st === 'off' ? 'termin.abgesagt' : b.past || b.st === 'done' || b.st === 'no' ? 'termin.vorbei' : { req: 'termin.anfrage', verify: 'termin.offen', pay: 'termin.zahlung' }[b.st] || 'termin.steht';
   const rest = b.end?.how === 'voucher' ? t('termin.gutschein', { preis, code: b.end.code }) : ['money', 'revoke'].includes(b.end?.how) ? t('termin.zurueck', { preis }) : b.end?.how === 'late' ? t('termin.behalten', { betrieb }) : t(b.end && b.end.by !== 'kunde' ? 'termin.vonuns' : 'termin.frei', { betrieb }), ende = b.wahl && b.end.how !== 'frei' ? `${t('termin.vonuns', { betrieb })} ${rest}` : rest;
   // Der eigene Termin steht beim Verschieben nicht im Weg
-  const eigener = c.bs.findIndex(x => x.d === b.d && x.s === b.s && x.plan === b.plan), ohne = { ...c, bs: c.bs.filter((_, i) => i !== eigener) };
+  const eigener = c.bs.findIndex(x => x.d === b.d && x.s === b.s && x.plan === b.plan), halb = { ...c.st.halb, [b.d]: b.halb }, ohne = { ...c, st: { ...c.st, halb }, bs: c.bs.filter((_, i) => i !== eigener) };
   // Hat der Betrieb abgesagt, zählt seine Wochengrenze für diesen Kunden nicht
-  if (vor || b.wahl) ohne.online = dur => x => T.online([], { part: c.st.part, max: 0 }, x, dur);
+  ohne.online = dur => x => T.erlaubt(halb[x.d], x.s, dur) && (vor || b.wahl || !c.st.full.includes(T.weekOf(x.d)));
   const zu = v => !v && setBlatt(null), z = t('app.schliessen');
   return (
     <div className="grid gap-5">

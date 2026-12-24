@@ -116,7 +116,7 @@ Es passiert nichts weiter. Der Termin steht einmal.
 <details>
 <summary>Deine Wochengrenze für Online-Termine ist erreicht</summary>
 
-Für diesen Kunden zählt sie nicht, denn abgesagt hast ja du. Die Einschränkung auf Vormittag oder Nachmittag gilt weiter.
+Für diesen Kunden zählt sie nicht, denn abgesagt hast ja du. Das [Buchungsprofil](/docs/verwaltung/buchungsprofile/) des Tages gilt weiter. Eine Zeit, die du vorgeschlagen hast, kann er immer annehmen.
 
 </details>
 <details>
