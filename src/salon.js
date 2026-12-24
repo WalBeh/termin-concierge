@@ -621,7 +621,7 @@ export class Salon extends DurableObject {
     switch (x.op) {
       case 'add': {
         const phone = str(x.phone, 30), name = str(x.name, 60) || 'Telefonkunde', svc = T.svc(x.svc);
-        must(svc, 'Bitte wähl eine Leistung.'); must(!phone || T.phoneOk(phone), 'Bitte prüf die Handynummer.');
+        must(svc, 'Bitte wähl ein Angebot.'); must(!phone || T.phoneOk(phone), 'Bitte prüf die Handynummer.');
         const dur = x.dur ? laenge(x.dur) : svc.dur, plan = x.dur ? T.planen(dur) + svc.puf : svc.plan; free(x.d, x.s, plan);
         b = this.save({ id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(svc), dur, plan, ...(svc.ort === 'kunde' && x.adr ? { adr: str(x.adr, 160) } : {}), ...(x.notiz ? { notiz: str(x.notiz, 300) } : {}), name, phone, email: '', lang: c.sprachen.an.includes(x.lang) ? x.lang : c.sprachen.std, via: 'wa', src: 'tel', st: 'ok', created: Date.now(), msg: {}, pay: null, amount: 0 });
         this.notify(b, 'steht'); out.id = b.id; if (!auto(b, 'steht')) undo = this.snap({ id: b.id, neu: true }); break;
@@ -835,9 +835,9 @@ export class Salon extends DurableObject {
         n.profile = v.map(p => { const name = str(p?.name, 40); must(name.length >= 2, 'Jedes Profil braucht einen Namen.'); return { id: kennung(p.id, 'b'), name, farbe: pick(p.farbe, ['gruen', 'gelb', 'blau', 'lila', 'rot', 'grau'], 'Bitte wähl eine Farbe.'), vm: hoechst(p.vm), nm: hoechst(p.nm) }; }); einmal(n.profile);
       }
       else if (k === 'services') {
-        must(Array.isArray(v) && v.length >= 1 && v.length <= 30, 'Es braucht mindestens eine und höchstens 30 Leistungen.');
+        must(Array.isArray(v) && v.length >= 1 && v.length <= 30, 'Es braucht mindestens ein und höchstens 30 Angebote.');
         n.services = v.map(s => {
-          const name = str(s?.name, 60), dur = s?.dur ? Number(s.dur) : null, puf = Number(s?.puf || 0); must(name.length >= 2, 'Jede Leistung braucht einen Namen.');
+          const name = str(s?.name, 60), dur = s?.dur ? Number(s.dur) : null, puf = Number(s?.puf || 0); must(name.length >= 2, 'Jedes Angebot braucht einen Namen.');
           must((dur === null || (Number.isInteger(dur) && dur >= 5 && dur <= 600 && dur % 5 === 0)) && Number.isInteger(puf) && puf >= 0 && puf <= 120 && puf % 5 === 0, `Bitte prüf die Dauer bei „${name}“.`);
           const { von, bis, pause } = s; must((!von && !bis) || (isDay(von) && isDay(bis) && von <= bis), `Bitte prüf den Zeitraum bei „${name}“.`);
           must(!von || T.diff(this.now().d, von) <= 365, `Der Zeitraum bei „${name}“ beginnt erst in mehr als einem Jahr.`);
@@ -855,7 +855,7 @@ export class Salon extends DurableObject {
       else throw new Nein('Unbekannte Einstellung.');
     }
     must(n.profile.some(p => p.id === n.std), 'Das Standardprofil kannst du nicht löschen. Wähl zuerst ein anderes als Standard.'); n.tage = Object.fromEntries(Object.entries(n.tage).filter(([, id]) => n.profile.some(p => p.id === id)));
-    const sum = n.services.reduce((m, s) => s.price ? Math.min(m, s.price) : m, Infinity); must(!n.dep.on || n.dep.amount <= sum, 'Die Anzahlung ist höher als deine günstigste Leistung.');
+    const sum = n.services.reduce((m, s) => s.price ? Math.min(m, s.price) : m, Infinity); must(!n.dep.on || n.dep.amount <= sum, 'Die Anzahlung ist höher als dein günstigstes Angebot.');
     return n;
   }
 }

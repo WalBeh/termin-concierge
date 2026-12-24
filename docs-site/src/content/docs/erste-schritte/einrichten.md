@@ -7,9 +7,9 @@ Nach der [Installation](/docs/betrieb/installation/) bekommst du einen Einrichtu
 
 ## Die acht Schritte
 
-1. **Was machst du?** Wähl deine Branche. Die App füllt Leistungen, Zeiten und Fragen passend vor.
+1. **Was machst du?** Wähl deine Branche. Die App füllt Angebote, Zeiten und Fragen passend vor.
 2. **Dein Betrieb.** Name, Adresse und Telefonnummer. Sie stehen auf der Seite und im Impressum.
-3. **Leistungen und Preise.** Die Beispiele antippen und deine eintragen.
+3. **Angebote und Preise.** Die Beispiele antippen und deine eintragen.
 4. **Zeitplanung.** Wie lange ein Termin dauert und wie dicht du planst.
 5. **Öffnungszeiten.** Nur darin können Kunden buchen.
 6. **Aussehen.** Design, Farbe, Logo.

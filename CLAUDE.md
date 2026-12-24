@@ -24,7 +24,7 @@ Du bist Claude Code auf dem Computer eines Betriebs. Dieser Ordner enthält eine
    `node einrichten.mjs installieren --konto <ID> --domain termine.beispiel.at`
    Zeig Konto und Adresse und warte auf ein Ja.
 6. **Installieren:** derselbe Befehl mit `--ja` am Ende. Das kann einige Minuten dauern, nimm ein langes Zeitlimit (10 Minuten).
-7. Gib dem Inhaber den **Einrichtungslink** aus der Ausgabe. Dort legt er sein Passwort fest und wird durch kurze Schritte geführt: Branche, Betrieb, Leistungen und Preise, Zeitplanung, Öffnungszeiten, Aussehen, E-Mail (freiwillig), Online-Buchung einschalten. Der Link gilt genau einmal.
+7. Gib dem Inhaber den **Einrichtungslink** aus der Ausgabe. Dort legt er sein Passwort fest und wird durch kurze Schritte geführt: Branche, Betrieb, Angebote und Preise, Zeitplanung, Öffnungszeiten, Aussehen, E-Mail (freiwillig), Online-Buchung einschalten. Der Link gilt genau einmal.
 8. `node einrichten.mjs status` muss „Speicher antwortet“ melden. Nenn zum Schluss beide Adressen: die Kundenseite und `/admin`. Am Handy kann man `/admin` zum Home-Bildschirm hinzufügen.
 
 Die Kundenseite zeigt anfangs, dass Online-Buchung noch aus ist. Das ist richtig so, der Inhaber schaltet sie selbst ein.
@@ -60,7 +60,7 @@ Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen
 ## Was der Inhaber in der App selbst einstellt
 
 - **Zeitplanung:** Slotlänge (zum Beispiel 15 oder 60 Minuten), Sicherheit von −50 bis +100 % und wie viele Termine gleichzeitig gehen. Bei 15 Minuten plant +20 % je Termin 18 Minuten ein, −20 % nur 12.
-- **Leistungen aus- und einschalten:** Schalter neben der Leistung, auf Wunsch mit einem Tag, ab dem sie von selbst wieder buchbar ist. Es zählt der Tag des Termins. Mit einem Zeitraum gibt es sie nur dann, zum Beispiel auf einer Tour, auch Monate voraus buchbar und auf Wunsch mit eigener Adresse. Danach verschwindet sie für Kunden. Gebuchte Termine bleiben immer stehen, der Betrieb selbst kann weiter alles eintragen.
+- **Angebote aus- und einschalten** (im Code `services`, „Leistung“): Schalter neben dem Angebot, auf Wunsch mit einem Tag, ab dem es von selbst wieder buchbar ist. Es zählt der Tag des Termins. Mit einem Zeitraum gibt es das Angebot nur dann, zum Beispiel auf einer Tour, auch Monate voraus buchbar und auf Wunsch mit eigener Adresse. Danach verschwindet es für Kunden. Gebuchte Termine bleiben immer stehen, der Betrieb selbst kann weiter alles eintragen.
 - **Buchungsprofile:** Vorlagen, wie viel online geht, für Vormittag und Nachmittag getrennt: offen, zu oder höchstens X Termine. Ein Standard gilt immer. Im Kalender auf „Online: …“ über dem Tag tippen und für den Tag oder die ganze Woche ein anderes wählen, danach gilt von selbst wieder der Standard. Beim Höchstwert zählen alle Termine, der Betrieb selbst kann immer mehr eintragen. Bearbeiten unter „Online-Buchung“.
 - **Eigene Zeiten:** Im Kalender „Termin eintragen“, „Für mich“. Einzelne Stunden, mehrere Tage oder wiederholt. Kunden sehen nur, dass belegt ist. Ganze Tage stehen unter „Urlaub und freie Tage“.
 - **Verlängern:** Im Termin auf „Verlängern“, zum Beispiel von 10 auf 30 Minuten. Der Beginn bleibt, der Kunde bekommt eine Nachricht. In belegte Zeit geht es nie, in die Pause oder über den Feierabend nur mit „Trotzdem“.

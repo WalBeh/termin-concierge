@@ -12,7 +12,7 @@ description: Häufige Meldungen und was dagegen hilft.
 | So kurzfristig geht das nur am Telefon | Die neue Zeit ist zu bald für einen Vorschlag. Anrufen. |
 | Dafür ist es zu knapp. Ruf bitte an. | Der Vorschlag kann nicht mehr rechtzeitig beantwortet werden. |
 | Das lässt sich nicht mehr rückgängig machen | Es kam schon ein anderer Schritt oder die Antwort des Kunden dazwischen. |
-| Die Anzahlung ist höher als deine günstigste Leistung | Betrag senken oder Preis prüfen. |
+| Die Anzahlung ist höher als dein günstigstes Angebot | Betrag senken oder Preis prüfen. |
 | Dieser Einrichtungslink gilt nicht mehr | Er gilt nur einmal. Mit `neuer-zugang` einen neuen erzeugen. |
 
 ## Kunden können nicht buchen
@@ -20,7 +20,7 @@ description: Häufige Meldungen und was dagegen hilft.
 1. Ist die Online-Buchung an?
 2. Ist an diesem Tag geöffnet, kein Urlaub und kein Feiertag?
 3. Begrenzt ein [Buchungsprofil](/docs/verwaltung/buchungsprofile/) den Tag? Das steht im Kalender über dem Tagesplan. Dort steht auch, ob die Grenze pro Woche erreicht ist.
-4. Passt die Leistung samt Pause noch in eine Lücke?
+4. Passt das Angebot samt Pause noch in eine Lücke?
 5. Warten schon 8 Anfragen auf dich?
 6. Hat der Kunde schon zwei offene Termine?
 

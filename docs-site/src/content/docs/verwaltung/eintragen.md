@@ -5,10 +5,10 @@ description: Termine am Telefon eintragen und eigene Zeiten sperren.
 
 ## Für Kunden
 
-Schreib einen Satz, zum Beispiel „Mehmet morgen halb vier“. Die App erkennt Name, Leistung und Zeit. Oder tipp alles an:
+Schreib einen Satz, zum Beispiel „Mehmet morgen halb vier“. Die App erkennt Name, Angebot und Zeit. Oder tipp alles an:
 
 1. Kunde, falls er schon einmal da war
-2. Leistung
+2. Angebot
 3. Zeit antippen, der Termin steht
 
 Ist die genannte Zeit nicht frei, zeigt die App die nächstgelegenen.
@@ -18,7 +18,7 @@ Ist die genannte Zeit nicht frei, zeigt die App die nächstgelegenen.
 - **In 4, 5 oder 6 Wochen** springt zum nächsten Besuch.
 - Mit Handynummer kannst du die Bestätigung sofort per WhatsApp schicken oder später aus der Liste.
 
-Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon. Auch eine Leistung, die gerade aus ist, kannst du eintragen. Soll ein Termin über den Feierabend oder in die Pause reichen, trag ihn kürzer ein und [verlängere ihn](/docs/verwaltung/verlaengern/).
+Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon. Auch ein Angebot, das gerade aus ist, kannst du eintragen. Soll ein Termin über den Feierabend oder in die Pause reichen, trag ihn kürzer ein und [verlängere ihn](/docs/verwaltung/verlaengern/).
 
 ## Für mich
 
