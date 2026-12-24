@@ -48,11 +48,10 @@ function App() {
   }
   const nachricht = (kind, b, extra) => N.message(kind, b, { tx: texte[b.lang] || texte[s.cfg.sprachen.std], betrieb: s.cfg.salon.name, base: s.cfg.base, extra: extra ?? b.extra });
   if (!texte[s.cfg.sprachen.std]) return <main className="mx-auto grid max-w-3xl gap-4 p-4"><Skeleton className="h-12" /><Skeleton className="h-96" /></main>;
-  const c = { ...s, tu, nachricht, oeffne: setOffen }, d = tag || now().d;
+  const c = { ...s, tu, nachricht, oeffne: setOffen, zuSeite: k => geheTab('set', k) }, d = tag || now().d;
   const fehlt = s.cfg.setup < 9 ? [] : fehlend(s), geheTab = (k, z = null) => { setZiel(z); setTab(k); scrollTo(0, 0); };
-  const eintragen = x => { if (sehrBreit) setSeite(o => ({ k: o.k + 1, start: x })); else setEintrag(x || {}); }, prof = s.cfg.prof;
+  const eintragen = x => { if (sehrBreit) setSeite(o => ({ k: o.k + 1, start: x })); else setEintrag(x || {}); };
   const fertig = t => { setTag(t); setTab('tag'); }; fertig.zu = () => setEintrag(null);
-  const teile = [prof.part === 'am' && 'nur vormittags', prof.part === 'pm' && 'nur nachmittags', prof.max && `höchstens ${prof.max} pro Woche`].filter(Boolean).join(', ');
   return (
     <Kontext.Provider value={c}>
       <Leiste titel={s.cfg.setup < 9 ? 'Einrichtung' : tab === 'tag' ? 'Verwaltungskalender' : 'Verwaltung'} />
@@ -60,7 +59,6 @@ function App() {
           <div className="flex items-center gap-1">{s.cfg.setup >= 9 && <nav className="hidden gap-1 lg:flex">{TABS.map(([k, l, I]) => <Button key={k} variant={tab === k ? 'secondary' : 'ghost'} aria-current={tab === k ? 'page' : undefined} onClick={() => geheTab(k)}><I />{l}{k === 'tun' && zahl > 0 && <Zahl n={zahl} />}</Button>)}</nav>}{breit && !sehrBreit && s.cfg.setup >= 9 && <Button onClick={() => eintragen()}><Plus />Eintragen</Button>}<ThemaKnopf /></div></div></header>
       <div className="mx-auto min-h-dvh max-w-7xl px-4 pt-5 pb-44 lg:pb-10">
         {s.cfg.setup < 9 ? <Einrichtung /> : <main className="grid gap-4 pt-1">
-          {teile && s.cfg.web && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warnung-flaeche px-4 py-2 text-warnung"><span>Online buchbar: {teile}, bis du es zurücksetzt.</span><Button variant="outline" size="sm" className="text-foreground" onClick={() => tu('cfg', { set: { prof: { part: 'all', max: 0 } } }, { ok: 'Kunden können wieder alles online buchen.' })}>Zurücksetzen</Button></div>}
           {tab === 'tag' && <div className="grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)_23rem]">{breit && <Card className="sticky top-15 p-3 sm:p-3"><Uebersicht tag={d} setTag={setTag} /></Card>}<div className="grid min-w-0 gap-4">{zahl > 0 && <button type="button" onClick={() => setTab('tun')} className="flex min-h-12 items-center justify-between rounded-lg bg-warnung-flaeche px-4 text-left font-semibold text-warnung outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><span>{zahl === 1 ? '1 Sache wartet auf dich' : `${zahl} Sachen warten auf dich`}</span><span className="underline underline-offset-4">Ansehen</span></button>}
             {fehlt.length > 0 && <button type="button" data-slot="fehlt" onClick={() => geheTab('set', fehlt.length === 1 ? fehlt[0][0] : null)} className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-warnung-flaeche px-4 py-2 text-left text-warnung outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><span className="flex items-center gap-2"><CircleAlert className="size-5 shrink-0" /><span>{fehlt.length === 1 ? fehlt[0][1] : <><b className="font-semibold">In den Einstellungen fehlt noch etwas.</b> {fehlt.length} Punkte sind offen.</>}</span></span><span className="shrink-0 font-semibold underline underline-offset-4">Ergänzen</span></button>}
             <Tag tag={d} setTag={setTag} onLuecke={x => eintragen({ fix: x })} /></div>

@@ -25,7 +25,7 @@ export default defineConfig({
       sidebar: [
         gruppe('Erste Schritte', 'erste-schritte', ['ueberblick', 'einrichten', 'alltag']),
         gruppe('So buchen Kunden', 'buchen', ['kundenseite', 'bestaetigung', 'mein-termin', 'grenzen']),
-        gruppe('Verwaltung', 'verwaltung', ['kalender', 'eintragen', 'verlaengern', 'erledigen']),
+        gruppe('Verwaltung', 'verwaltung', ['kalender', 'eintragen', 'verlaengern', 'buchungsprofile', 'erledigen']),
         gruppe('Absagen und Verschieben', 'absagen', ['kunde', 'betrieb', 'sonderfaelle', 'mehrere-tage']),
         gruppe('Einstellungen', 'einstellungen', ['angebot', 'zeitplanung', 'zeiten', 'online-buchung', 'auftritt', 'sprachen']),
         gruppe('Verbindungen', 'verbindungen', ['email', 'whatsapp', 'anzahlung', 'apple-kalender']),

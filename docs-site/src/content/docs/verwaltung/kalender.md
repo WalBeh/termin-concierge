@@ -15,6 +15,10 @@ Gehen bei dir mehrere Termine gleichzeitig, hat jeder Platz eine eigene Spalte.
 
 Der Termin belegt im Kalender so viel Zeit, wie du [verplanst](/docs/einstellungen/zeitplanung/), samt Pause danach. Angezeigt wird die Dauer, die auch der Kunde sieht.
 
+## Was online geht
+
+Über dem Tagesplan steht, welches [Buchungsprofil](/docs/verwaltung/buchungsprofile/) an diesem Tag gilt. Antippen ändert es für den Tag oder die ganze Woche.
+
 ## Die Übersicht
 
 Der Monat zeigt je Tag die Zahl der Termine und einen Balken von früh bis spät. Am Handy öffnest du ihn mit dem Kalenderknopf neben der Woche. Du siehst vier Wochen zurück und ein halbes Jahr voraus.

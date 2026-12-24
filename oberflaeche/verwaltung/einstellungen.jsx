@@ -13,6 +13,7 @@ import { waehrung } from '@/lib/utils';
 import { Fragen, Leistungen, Planung, Produkte } from './angebot.jsx';
 import { Aussehen, Betrieb, Sprachen } from './auftritt.jsx';
 import { T, fehlend, now, useApp, wann } from './kern.js';
+import { Profile } from './profile.jsx';
 import { Form, Link, Speichern } from './teile.jsx';
 
 const ZEIT = []; for (let m = 0; m <= 1440; m += 15) ZEIT.push([m, T.hm(m)]);
@@ -43,12 +44,13 @@ export function EMail() {
   </div>;
 }
 export function Online() {
-  const { cfg, tu, rows } = useApp(), p = cfg.prof, n = T.onlineCount(rows, now().d), set = x => tu('cfg', { set: { prof: { ...p, ...x } } }, { leise: true });
-  return <div className="grid gap-4">
-    <Schalter checked={cfg.web} onCheckedChange={v => tu('cfg', { set: { web: v } }, { ok: v ? 'Kunden können jetzt online buchen.' : 'Online-Buchung ist aus.' })}>Kunden können online buchen</Schalter>
-    <div className="flex flex-wrap items-center justify-between gap-2"><span>Zu welcher Tageszeit</span><Auswahl aria-label="Tageszeit" value={p.part} onChange={part => set({ part })} list={[['all', 'Ganztags'], ['am', 'Nur vormittags'], ['pm', 'Nur nachmittags']]} /></div>
-    <div className="flex flex-wrap items-center justify-between gap-2"><span>Wie viele pro Woche</span><Auswahl aria-label="Pro Woche" value={p.max} onChange={max => set({ max })} list={[0, 3, 5, 8, 10, 15, 20].map(x => [x, x ? 'höchstens ' + x : 'unbegrenzt'])} /></div>
-    <p className="text-sm text-muted-foreground">In dieser Woche {n === 1 ? 'ist 1 Termin' : `sind ${n} Termine`} online gebucht. Was du selbst einträgst, ist nie begrenzt. Deine Seite: <Link href="/">{cfg.base.replace(/^https?:\/\//, '')}</Link></p></div>;
+  const { cfg, tu, rows } = useApp(), n = T.onlineCount(rows, now().d);
+  return <div className="grid gap-5">
+    <div className="grid gap-4"><Schalter checked={cfg.web} onCheckedChange={v => tu('cfg', { set: { web: v } }, { ok: v ? 'Kunden können jetzt online buchen.' : 'Online-Buchung ist aus.' })}>Kunden können online buchen</Schalter>
+      <p className="text-sm text-muted-foreground">Deine Seite: <Link href="/">{cfg.base.replace(/^https?:\/\//, '')}</Link>. Was du selbst einträgst, ist nie begrenzt.</p></div>
+    <Profile />
+    <div className="grid gap-2 border-t pt-5"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Online gebucht pro Woche</span><Auswahl aria-label="Pro Woche" value={cfg.prof.max} onChange={max => tu('cfg', { set: { prof: { max } } }, { leise: true })} list={[...new Set([0, 3, 5, 8, 10, 15, 20, cfg.prof.max])].sort((a, b) => a - b).map(x => [x, x ? 'höchstens ' + x : 'unbegrenzt'])} /></div>
+      <p className="text-sm text-muted-foreground">Gilt zusätzlich zu den Profilen und zählt nur online gebuchte Termine. In dieser Woche {n === 1 ? 'ist es 1' : `sind es ${n}`}.</p></div></div>;
 }
 export function Urlaub() {
   const { cfg, tu, rows, oeffne } = useApp(), n = now(), [w, set] = useState({ from: T.add(n.d, 1), to: T.add(n.d, 1), note: 'Urlaub' }), len = T.diff(w.from, w.to) + 1, hit = rows.filter(b => ['ok', 'req', 'vor'].includes(b.st) && b.src !== 'priv' && b.d >= w.from && b.d <= w.to);
@@ -88,7 +90,7 @@ function Passwort() {
 }
 const anaus = x => x ? ['an', 'gut'] : ['aus'];
 const seiten = ({ cfg, on }) => [
-  ['Alltag', [['online', Globe, 'Online-Buchung', 'Ein, aus und wie viel', Online, anaus(cfg.web)], ['urlaub', Palmtree, 'Urlaub und freie Tage', '', Urlaub], ['zeiten', Clock, 'Öffnungszeiten', 'Mit Pausen und Feiertagen', Zeiten]]],
+  ['Alltag', [['online', Globe, 'Online-Buchung', 'Ein, aus und Buchungsprofile', Online, anaus(cfg.web)], ['urlaub', Palmtree, 'Urlaub und freie Tage', '', Urlaub], ['zeiten', Clock, 'Öffnungszeiten', 'Mit Pausen und Feiertagen', Zeiten]]],
   ['Angebot', [['leistungen', ListChecks, 'Leistungen und Preise', cfg.services.length + (cfg.services.length === 1 ? ' Leistung' : ' Leistungen'), Leistungen], ['planung', Gauge, 'Zeitplanung', `Slot ${cfg.slot} Min., Sicherheit ${cfg.sicher > 0 ? '+' : ''}${cfg.sicher} %`, Planung], ['fragen', MessageCircleQuestion, 'Fragen beim Buchen', cfg.felder.length ? `${cfg.felder.length} eigene` : 'nur Name und Nummer', Fragen], ['produkte', Package, 'Produkte', '', Produkte, anaus(cfg.produkte.an)]]],
   ['Auftritt', [['betrieb', Store, 'Dein Betrieb', 'Name, Adresse, Impressum', BetriebSeite], ['aussehen', Paintbrush, 'Aussehen', 'Design, Farbe, Logo', Aussehen], ['sprachen', Languages, 'Sprachen', `${cfg.sprachen.an.length} aktiv`, Sprachen]]],
   ['Verbindungen', [['mail', Mail, 'E-Mail an Kunden', '', EMail, anaus(on.mail)], ['kalender', CalendarDays, 'Apple-Kalender', '', KalenderAbo], ['dep', CreditCard, 'Anzahlung', '', Anzahlung, anaus(on.dep)], ['wa', MessageCircle, 'WhatsApp automatisch', '', AutoWhatsApp, anaus(on.wa)], ['bot', Bot, 'Schutz vor Robotern', '', Schutz], ['pw', KeyRound, 'Passwort ändern', '', Passwort]]],

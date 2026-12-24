@@ -19,7 +19,7 @@ description: Häufige Meldungen und was dagegen hilft.
 
 1. Ist die Online-Buchung an?
 2. Ist an diesem Tag geöffnet, kein Urlaub und kein Feiertag?
-3. Gilt eine Grenze für Tageszeit oder Woche? Dann steht oben ein gelber Hinweis.
+3. Begrenzt ein [Buchungsprofil](/docs/verwaltung/buchungsprofile/) den Tag? Das steht im Kalender über dem Tagesplan. Dort steht auch, ob die Grenze pro Woche erreicht ist.
 4. Passt die Leistung samt Pause noch in eine Lücke?
 5. Warten schon 8 Anfragen auf dich?
 6. Hat der Kunde schon zwei offene Termine?
