@@ -19,7 +19,7 @@ Bestätigen oder ablehnen. Siehe [Anfrage](/docs/buchen/bestaetigung/#anfrage).
 
 ## Noch zu schreiben
 
-Bestätigungen, Erinnerungen und Verschiebungen, die nicht automatisch rausgehen. „Nicht nötig“ nimmt den Eintrag aus der Liste. Ist der Termin vorbei, verschwindet er von selbst.
+Bestätigungen, Erinnerungen, Verschiebungen und neue Dauern, die nicht automatisch rausgehen. „Nicht nötig“ nimmt den Eintrag aus der Liste. Ist der Termin vorbei, verschwindet er von selbst.
 
 Steht dort „Automatisch hat es nicht geklappt“, konnte die App die E-Mail oder WhatsApp nicht zustellen. Schick die Nachricht dann selbst.
 

@@ -35,6 +35,7 @@ Mit [Anzahlung](/docs/verbindungen/anzahlung/) führt die Buchung zur Zahlungsse
 | Bestätigung | der Termin steht |
 | Erinnerung | am Tag davor |
 | Neue Zeit | du hast den Termin verschoben |
+| Neue Dauer | du hast den Termin verlängert |
 | Vorschlag | du hast abgesagt und eine neue Zeit vorgeschlagen |
 | Absage | du hast abgesagt |
 | Absage der Anfrage | du hast eine Anfrage abgelehnt |

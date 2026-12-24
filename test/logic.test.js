@@ -60,6 +60,16 @@ a.equal(T.dayName('2027-01-12',now,'fr'),'Aujourd’hui');a.equal(T.dateText('20
 {const S=[{id:'k',name:'Kontrolle',dur:null}],o={...T.DEFAULTS,services:S,slot:15,open:{3:[480,540]}};const n=x=>{T.configure({...o,sicher:x});let bs=[],r=[];for(;;){const z=T.daySlots(bs,D,T.SERVICES[0].plan,now)[0];if(!z)return r;r.push(z.s-480);bs.push(b(D,z.s,{id:'q'+z.s,dur:15,plan:T.SERVICES[0].plan}));}};
 a.deepEqual(n(0),[0,15,30,45]);a.deepEqual(n(-20),[0,12,24,36,48]);a.deepEqual(n(20),[0,18,36]);T.configure({...T.DEFAULTS,sicher:10});a.equal(T.planen(60),65);console.log('Slot und Sicherheit ok');}
 
+// Verlängern: nur die zusätzliche Zeit zählt, Puffer, Pause, Schluss und mehrere Plätze zählen mit
+{const o={...T.DEFAULTS,services:[{id:'k',name:'Kurz',dur:10,puf:0}],open:{3:[480,1080,720,780]}},z=(b,dur,bs=[],p)=>{const r=T.dehnen([b,...bs],b,dur,p);return[r.passt,r.plan,r.frei,r.zu,r.wer.map(x=>x.id).join()]};T.configure(o);const k=b(D,600,{dur:10});
+a.deepEqual(z(k,30),[true,30,1440,null,'']);a.deepEqual(z(k,30,[b(D,630,{id:'n'})]),[true,30,630,null,'n'],'genau anschließend');a.deepEqual(z(k,35,[b(D,630,{id:'n'})]),[false,35,630,null,'n']);
+for(const st of ['hold','verify','pay','req','vor','done'])a(!z(k,60,[b(D,615,{id:'n',st})])[0],st);for(const st of ['off','no'])a(z(k,60,[b(D,615,{id:'n',st})])[0],st);a(!z(k,60,[b(D,615,{id:'n',src:'priv'})])[0],'eigene Zeit');
+a.deepEqual(z({...k,puf:20},30,[b(D,640,{id:'n'})]),[false,50,640,null,'n'],'Pause danach zählt mit');a.equal(z(k,150)[3],'pause');a.equal(z(b(D,1020,{dur:30}),90)[3],'schluss');a.equal(z(b(D,1020,{dur:60}),60)[3],null);a.equal(z(b(D,1380,{dur:30}),90)[0],false,'nicht über Mitternacht');
+a(z(k,60,[b(D,600,{id:'v',dur:10})])[0],'schon bestehende Überschneidung stört nicht');a(!z(b(D,600,{dur:60}),90,[b(D,630,{id:'v'})])[0]);
+T.configure({...o,plaetze:2});a(z(k,60,[b(D,600,{id:'x'})])[0],'zweiter Platz');a.deepEqual(z(k,60,[b(D,600,{id:'x'}),b(D,630,{id:'y'})]),[false,60,630,null,'x,y']);a(z(k,60,[b(D,615,{id:'x',dur:15}),b(D,630,{id:'y',dur:15})])[0],'nacheinander auf dem zweiten Platz');a(!z(k,60,[b(D,630,{id:'x',voll:true})])[0]);
+T.configure({...o,sicher:20});a.equal(z(k,30)[1],35);T.configure({...o,sicher:-50});a.equal(z({...k,plan:20},30)[1],20,'nie weniger als bisher');
+const S=globalThis.Sprache||(require('../gemeinsam/sprache.js'),globalThis.Sprache),x={'zeit.minuten':'{n} Min.','zeit.stunden':'{n} Std.'};a.deepEqual([45,60,90,120,130,150].map(n=>S.dauer(x,n,'de')),['45 Min.','1 Std.','90 Min.','2 Std.','2 Std. 10 Min.','2,5 Std.']);console.log('Verlängern ok');}
+
 // Folgetermin: verschiedene Tage nach dem alten Termin, gleiche Uhrzeit zuerst, Frist
 {T.configure(T.DEFAULTS);const ms=T.toMs('2027-01-11',540),alt={d:'2027-01-14',s:840},l=T.folge([],alt,60,ms);a.equal(l.length,3);a.equal(new Set(l.map(x=>x.d)).size,3);a(l.every(x=>x.d>alt.d&&x.s===840),JSON.stringify(l));
 a.equal(T.frist(ms,'2027-01-20',600),ms+48*36e5);a.equal(T.frist(ms,'2027-01-12',600),T.toMs('2027-01-12',420));a.equal(T.frist(ms,'2027-01-11',720),null);

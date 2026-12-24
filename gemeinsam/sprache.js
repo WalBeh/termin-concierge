@@ -53,5 +53,10 @@ Regeln:
 
 ${md}`;
   const fuelle = (s, a = {}) => String(s).replace(/\{([a-z]+)\}/g, (m, k) => a[k] ?? m);
-  root.Sprache = { CODE, lies, gliederung, schreibe, pruefe, auftrag, fuelle, platzhalter };
+  // Dauer in Worten: 45 Min., 90 Min., 2,5 Std., 2 Std. 10 Min.
+  function dauer(tx, n, lang) {
+    const min = n => fuelle(tx['zeit.minuten'], { n }), std = n => fuelle(tx['zeit.stunden'], { n: n.toLocaleString(root.Termin.LOC(lang)) });
+    return n < 60 || (n % 60 && n < 120) ? min(n) : n % 30 ? `${std(Math.floor(n / 60))} ${min(n % 60)}` : std(n / 60);
+  }
+  root.Sprache = { dauer, CODE, lies, gliederung, schreibe, pruefe, auftrag, fuelle, platzhalter };
 })(globalThis);

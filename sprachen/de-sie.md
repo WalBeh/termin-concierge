@@ -265,6 +265,9 @@ flagge: at
 - nachricht.verschoben.betreff: Ihr Termin bei {betrieb} ist verschoben
 - nachricht.verschoben.text: Guten Tag {name}, Ihr Termin bei {betrieb} ist verschoben. Neue Zeit: {wann}, {leistung}. Bitte tragen Sie sie auch in Ihren Kalender ein.
 - nachricht.verschoben.knopf: Ansehen, verschieben oder absagen
+- nachricht.laenger.betreff: Neue Dauer für Ihren Termin bei {betrieb}
+- nachricht.laenger.text: Guten Tag {name}, Ihr Termin bei {betrieb} dauert jetzt {dauer} statt {bisher}, also bis {ende}. Der Beginn bleibt gleich: {wann}, {leistung}. Passt das bei Ihnen nicht, geben Sie uns bitte kurz Bescheid.
+- nachricht.laenger.knopf: Ansehen, verschieben oder absagen
 - nachricht.vorschlag.betreff: {betrieb} muss Ihren Termin verlegen
 - nachricht.vorschlag.text: Guten Tag {name}, es tut uns leid: Ihr Termin bei {betrieb} am {alt} ({leistung}) muss ausfallen. Dafür halten wir Ihnen {wann} frei, und zwar bis {bis}. Passt Ihnen das? Bitte sagen Sie kurz zu oder wählen Sie eine andere Zeit aus.
 - nachricht.vorschlag.knopf: Zusagen oder ändern

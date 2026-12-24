@@ -34,7 +34,8 @@ async function hoch(code) {
   for (let i = 0; i < 120; i++) { try { if ((await fetch(U + '/api/state')).ok) return; } catch {} await new Promise(r => setTimeout(r, 500)); }
   throw new Error('Server startet nicht:\n' + log);
 }
-const runter = () => new Promise(r => { proc.on('exit', r); process.kill(-proc.pid, 'SIGTERM'); setTimeout(() => { try { process.kill(-proc.pid, 'SIGKILL'); } catch {} }, 4000).unref(); });
+// Der Notnagel gilt nur dem alten Server. Nach einem Neustart würde er sonst den neuen beenden.
+const runter = () => new Promise(r => { const p = proc, t = setTimeout(() => { try { process.kill(-p.pid, 'SIGKILL'); } catch {} }, 4000); p.on('exit', () => { clearTimeout(t); r(); }); process.kill(-p.pid, 'SIGTERM'); });
 let cookie = '', ip = 1;
 const req = async (path, body, { admin, from, origin = U } = {}) => {
   const r = await fetch(U + path, { method: body ? 'POST' : 'GET', headers: { ...(body ? { 'Content-Type': 'application/json', Origin: origin } : {}), ...(admin ? { Cookie: cookie } : {}), 'CF-Connecting-IP': from || `10.0.0.${ip}` }, body: body && JSON.stringify(body), redirect: 'manual' });
@@ -130,8 +131,8 @@ try {
 
   // Automatisches WhatsApp
   await gut(op('secret', { name: 'wa', value: 'EAAtesttesttest' })); await gut(op('cfg', { set: { wa: { phoneId: '12345678', wabaId: '87654321' } } })); a.equal((await op('cfg', { set: { wa: { on: true } } })).s, 400);
-  await gut(op('waTemplates')); const an = post.filter(p => p.path.endsWith('/message_templates') && p.method === 'POST').map(p => JSON.parse(p.body)); a.equal(an.length, 14); vorlagen = an.map(x => ({ name: x.name, language: x.language, status: 'APPROVED' }));
-  a.equal((await gut(op('waCheck'))).ok, 14); await gut(op('cfg', { set: { wa: { on: true } } })); await gut(req('/api/book', kunde(80, tag2, 600, { lang: 'tr' }), { from: '10.7.0.1' })); await bis(() => post.some(p => p.path.endsWith('/12345678/messages') && p.body.includes('termin_bestaetigen_tr_')));
+  await gut(op('waTemplates')); const an = post.filter(p => p.path.endsWith('/message_templates') && p.method === 'POST').map(p => JSON.parse(p.body)); a.equal(an.length, 16); vorlagen = an.map(x => ({ name: x.name, language: x.language, status: 'APPROVED' }));
+  a.equal((await gut(op('waCheck'))).ok, 16); await gut(op('cfg', { set: { wa: { on: true } } })); await gut(req('/api/book', kunde(80, tag2, 600, { lang: 'tr' }), { from: '10.7.0.1' })); await bis(() => post.some(p => p.path.endsWith('/12345678/messages') && p.body.includes('termin_bestaetigen_tr_')));
   // Geänderter Text braucht eine neue Freigabe
   a.equal((await verwaltung()).on.wa, true); await gut(op('spracheText', { code: 'tr', key: 'nachricht.steht.text', text: 'Selam {name}, {betrieb}: {wann}, {leistung}.' })); a.equal((await verwaltung()).on.wa, false); await gut(op('spracheText', { code: 'tr', key: 'nachricht.steht.text', text: '' })); a.equal((await verwaltung()).on.wa, true);
   await gut(op('cfg', { set: { wa: { on: false } } }));
@@ -228,6 +229,30 @@ try {
   // Freigabe von Meta fehlt nur für die neue Vorlage: der Rest läuft weiter
   await gut(op('cfg', { set: { salon: { ...(await verwaltung()).cfg.salon, name: 'Salon Test' }, services: (await verwaltung()).cfg.services } })); await gut(op('waTemplates')); const alle = post.filter(p => p.path.endsWith('/message_templates') && p.method === 'POST').map(p => JSON.parse(p.body)); vorlagen = alle.filter(x => !x.name.includes('_vorschlag_')).map(x => ({ name: x.name, language: x.language, status: 'APPROVED' }));
   await gut(op('waCheck')); await gut(op('cfg', { set: { wa: { on: true } } })); let on = (await verwaltung()).on; a.equal(on.wa, true); a(!on.waFrei.includes('vorschlag') && on.waFrei.includes('steht')); k = await neu(F, 660); await gut(op('vorschlag', { id: k.id, d: G, s: 660 })); a.equal((await z(k.id)).msg.vorschlag, 'offen'); await gut(op('cfg', { set: { wa: { on: false } } })); }
+
+  // Beliebige Dauer und verlängern: nie in belegte Zeit, der Kunde erfährt es
+  { let d = T.add(tag, 43); while (!T.hours(d) || T.wd(d) > 5) d = T.add(d, 1); let nr = 0; const z = async id => (await verwaltung()).rows.find(x => x.id === id), neu = async (s, dur, x = {}) => z((await gut(op('add', { d, s, svc: 'herren', dur, name: 'Lena ' + ++nr, phone: '0664 77700' + String(nr).padStart(2, '0'), ...x }))).id), ruf = (s, x = {}) => req('/api/hold', { d, s, svc: 'herren' }, { from: `10.40.0.${++nr}`, ...x });
+    const [auf, zu] = T.OPEN[T.wd(d)]; a.equal((await op('add', { d, s: auf, svc: 'herren', dur: 7 })).s, 400); a.equal((await op('add', { d, s: auf, svc: 'herren', dur: 1445 })).s, 400);
+    let k = await neu(auf, 10), w = await neu(auf + 60, 135), f; a.deepEqual([w.dur, T.span(w)], [135, 135]); await gut(op('mark', { id: k.id, kind: 'steht' }));
+    // 10 auf 30, Nachricht zum Selberschicken, Rückgängig
+    let u = await gut(op('dauer', { id: k.id, dur: 30 })); k = await z(k.id); a.deepEqual([k.dur, k.plan, k.bisher, k.dur0, k.s, k.seq, k.msg.laenger], [30, 30, 10, 10, auf, 1, 'offen']); a.equal((await ruf(auf + 15)).s, 409, 'neue Zeit ist zu'); a.equal((await gut(req('/api/t/' + k.token))).dur, 30);
+    a.match((await req(`/api/t/${k.token}/termin.ics`)).j, /SEQUENCE:1/); await gut(op('undo', { undo: u.undo })); k = await z(k.id); a.deepEqual([k.dur, k.msg.laenger], [10, undefined]);
+    // Zweimal vor dem Schreiben: der Kunde rechnet noch mit 10. Zurück auf 10 heißt, es gibt nichts zu schreiben.
+    await gut(op('dauer', { id: k.id, dur: 30 })); await gut(op('dauer', { id: k.id, dur: 45 })); a.equal((await z(k.id)).bisher, 10); await gut(op('dauer', { id: k.id, dur: 10 })); a.equal((await z(k.id)).msg.laenger, undefined); a.equal((await op('dauer', { id: k.id, dur: 5 })).s, 400); a.equal((await op('dauer', { id: k.id, dur: 10 })).s, 409);
+    // Bis genau an den nächsten Termin, keine Minute weiter
+    f = await op('dauer', { id: k.id, dur: 65 }); a.equal(f.s, 409); a.match(f.j.error, /belegt: Lena 2/); a.equal((await z(k.id)).dur, 10, 'nichts geändert'); await gut(op('dauer', { id: k.id, dur: 60 })); await gut(op('mark', { id: k.id, kind: 'laenger' })); a.equal((await z(k.id)).msg.laenger, 'auf');
+    // Kunden buchen online: eine gehaltene Zeit sperrt, danach entscheidet, wer zuerst da ist
+    const ende = auf + 60 + 135; let h = await ruf(ende); a.equal(h.s, 200); a(h.j.hid); f = await op('dauer', { id: w.id, dur: 150 }); a.equal(f.s, 409); a.match(f.j.error, /bucht gerade/); await req('/api/unhold', { hid: h.j.hid });
+    const [r1, r2] = await Promise.all([op('dauer', { id: w.id, dur: 150 }), req('/api/book', kunde(61, d, ende), { from: '10.41.0.1' })]); a.deepEqual([r1.s, r2.s].sort(), [200, 409], 'genau einer gewinnt'); w = await z(w.id);
+    const l = (await verwaltung()).rows.filter(x => x.d === d && T.active(x)).sort((x, y) => x.s - y.s); for (let i = 1; i < l.length; i++) a(l[i - 1].s + T.span(l[i - 1]) <= l[i].s, 'keine Überschneidung');
+    // Vorgeschlagener Folgetermin und eigene Zeit sind auch belegt, über den Feierabend nur mit Ja
+    const e = await neu(zu - 60, 30); await gut(op('block', { from: d, to: d, s: zu - 15, e: zu, titel: 'Arzt' })); a.equal((await op('dauer', { id: e.id, dur: 60, trotzdem: true })).s, 409); const priv = (await verwaltung()).rows.find(x => x.name === 'Arzt'); a.equal((await op('dauer', { id: priv.id, dur: 60 })).s, 400); await gut(op('blockWeg', { id: priv.id }));
+    f = await op('dauer', { id: e.id, dur: 90 }); a.deepEqual([f.s, f.j.zu], [409, 'schluss']); await gut(op('dauer', { id: e.id, dur: 90, trotzdem: true })); a.equal((await z(e.id)).plan, 90);
+    // Verschieben nimmt die neue Länge mit. Eine Anfrage muss erst bestätigt sein.
+    let d3 = T.add(d, 1); while (!T.hours(d3) || T.wd(d3) > 5) d3 = T.add(d3, 1); await gut(op('move', { id: w.id, d: d3, s: T.OPEN[T.wd(d3)][0] })); a.equal((await z(w.id)).dur, w.dur); const q = await gut(req('/api/book', kunde(62, d3, T.OPEN[T.wd(d3)][1] - 120), { from: '10.41.0.2' })); a.equal((await op('dauer', { id: (await verwaltung()).rows.find(x => x.token === q.token).id, dur: 90 })).s, 409);
+    // Per E-Mail automatisch, mit neuem Kalendereintrag und ohne Rückgängig
+    let d4 = T.add(d3, 1); while (!T.hours(d4) || T.wd(d4) > 5) d4 = T.add(d4, 1); const s4 = T.OPEN[T.wd(d4)][0]; await gut(req('/api/book', kunde(63, d4, s4, { via: 'mail', email: 'lang@test.at' }), { from: '10.41.0.3' })); k = (await verwaltung()).rows.find(x => x.email === 'lang@test.at'); await gut(req(`/api/t/${k.token}/confirm`, {})); const dauer = k.dur + 65; u = await gut(op('dauer', { id: k.id, dur: dauer })); a.equal(u.undo, null);
+    const mails = () => post.filter(p => p.path === '/emails' && p.body.includes('lang@test.at') && p.body.includes('dauert jetzt')).map(p => JSON.parse(p.body)); await bis(() => mails().length); const m = mails()[0]; a.match(m.subject, /Neue Dauer/); a(!/\{\w+\}|undefined/.test(m.text), m.text); a(m.text.includes(`bis ${T.hm(s4 + dauer)} Uhr`), m.text); const ics = Buffer.from(m.attachments[0].content, 'base64').toString(); a(ics.includes(`UID:${k.id}@`) && ics.includes('SEQUENCE:1') && ics.includes('DTEND:' + new Date(T.toMs(d4, s4 + dauer)).toISOString().replace(/[-:]/g, '').slice(0, 15)), ics); a.equal((await z(k.id)).msg.laenger, 'auto'); }
 
   // Eigene kommende Termine auf der Startseite: Schlüssel nur im Browser, Stand immer vom Server
   { let glas = ''; const ruf = async (p, body) => { const r = await fetch(U + p, { method: body ? 'POST' : 'GET', headers: { ...(body ? { 'Content-Type': 'application/json', Origin: U } : {}), Cookie: glas, 'CF-Connecting-IP': '10.30.0.1' }, body: body && JSON.stringify(body) }); const n = r.headers.getSetCookie().find(x => x.startsWith('meine_termine=')); if (n) { a.match(n, /HttpOnly/); glas = n.split(';')[0]; } return r.json(); };

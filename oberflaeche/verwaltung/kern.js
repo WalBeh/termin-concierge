@@ -13,7 +13,7 @@ export const tagText = d => `${T.dayName(d, now())}, ${T.dateText(d)}`;
 export const wann = b => `${tagText(b.d)}, ${T.hm(b.s)} Uhr`;
 export const kurz = b => `${T.diff(now().d, b.d) < 2 && b.d >= now().d ? T.dayName(b.d, now()) : T.dayShort(b.d) + ', ' + T.dateText(b.d)}, ${T.hm(b.s)}`;
 export const kommt = b => { const n = now(); return b.d > n.d || (b.d === n.d && b.s > n.m); };
-export const KIND = { steht: 'Bestätigung', erinnerung: 'Erinnerung', verschoben: 'Neue Zeit mitteilen', vorschlag: 'Vorschlag mitteilen', absage: 'Absage mitteilen', abgelehnt: 'Absage der Anfrage' };
+export const KIND = { steht: 'Bestätigung', erinnerung: 'Erinnerung', verschoben: 'Neue Zeit mitteilen', laenger: 'Neue Dauer mitteilen', vorschlag: 'Vorschlag mitteilen', absage: 'Absage mitteilen', abgelehnt: 'Absage der Anfrage' };
 const NEWS = { neu: 'Neu online gebucht', abgesagt: 'Hat abgesagt', verschoben: 'Hat verschoben', zugesagt: 'Hat zugesagt', gewaehlt: 'Hat eine andere Zeit gewählt', ohne: 'Möchte keinen neuen Termin', still: 'Keine Antwort' };
 // Diese Kunden rechnen noch mit ihrem alten Termin. Das steht ganz oben und bleibt, bis es erledigt ist.
 export const EILIG = ['vorschlag', 'absage'];

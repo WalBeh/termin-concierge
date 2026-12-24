@@ -81,6 +81,15 @@
     if (!o || s < o[0] || s + dur > o[1] || d < now.d || (d === now.d && s < now.m + lead)) return false;
     return !busy(bs, d, skip).some(([a, b]) => s < b && s + dur > a);
   }
+  // Neue Dauer für einen bestehenden Termin, der Beginn bleibt. Geprüft wird nur die Zeit, die dazukommt: Für die bisherige hat er seinen Platz schon.
+  // frei: bis zu dieser Minute ist Platz, wer: was danach im Weg steht, zu: reicht in die Pause oder über die Öffnungszeit hinaus
+  function dehnen(bs, b, dur, plaetze = cfg.plaetze) {
+    const alt = b.s + span(b), neu = planen(dur) + (b.puf || 0), plan = dur > b.dur ? Math.max(neu, span(b)) : Math.min(neu, span(b)), ende = b.s + plan;
+    const andere = bs.filter(x => x.d === b.d && x.id !== b.id && active(x) && x.s + span(x) > alt), um = m => andere.filter(x => x.s <= m && x.s + span(x) > m);
+    const frei = [alt, ...andere.map(x => x.s).filter(s => s > alt)].sort((x, y) => x - y).find(m => um(m).reduce((n, x) => n + (x.voll ? plaetze : 1), 0) >= plaetze) ?? 1440;
+    const o = hours(b.d), zu = ende <= alt ? null : !o || ende > o[1] ? 'schluss' : o[2] != null && alt < o[3] && ende > o[2] ? 'pause' : null;
+    return { plan, ende, frei, wer: frei < 1440 ? um(frei) : [], passt: ende <= alt || (ende <= frei && b.s + dur <= 1440), zu };
+  }
   function daySlots(bs, d, dur, now, lead, skip) {
     const o = hours(d), r = [];
     if (!o) return r;
@@ -342,5 +351,5 @@
   const mobil = p => { const k = phoneKey(p || ''); return phoneOk(p || '') && (!/^\+(43|49|41)/.test(k) || /^\+(436|491[567]|417[4-9])/.test(k)); };
 
   configure(DEFAULTS);
-  root.Termin = { frist, folge, mobil, span, planen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
+  root.Termin = { frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
 })(globalThis);
