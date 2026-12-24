@@ -332,6 +332,29 @@ try {
     // Alles aus: die Seite bleibt erreichbar
     await gut(op('cfg', { set: { services: alle.map(x => ({ ...x, pause: { von: heute, ab: null } })) } })); a.deepEqual((await req('/api/state')).j.services, []); await gut(op('cfg', { set: { services: alle } })); }
 
+  // Diskret: Sperre, Adresse erst mit dem Termin, neutraler Kalender, Concierge
+  { for (const r of (await verwaltung()).rows) if (['ok', 'req'].includes(r.st) && r.src !== 'priv' && T.toMs(r.d, r.s) > Date.now()) await gut(op('cancel', { id: r.id }));
+    await gut(op('cfg', { set: { mail: { aus: true }, web: true, prof: { max: 0 }, plaetze: 1, std: 'offen', felder: [], land: 'AT' } }));
+    const alt = (await verwaltung()).cfg, d = [20, 21, 22, 23, 24, 25, 26, 27].map(i => T.add(T.wien(Date.now()).d, i)).find(x => T.hours(x) && !alt.away.some(w => w.from <= x && x <= w.to)), zeit = T.OPEN[T.wd(d)][0];
+    const svcs = alt.services.map(x => x.id === 'herren' ? { ...x, ort: 'hier', wo: 'Treffpunkt 7, Wien' } : x), geheim = /Treffpunkt|Hauptgasse/, buche = (n, s, x) => req('/api/book', kunde(n, d, s, x), { from: `10.8.0.${n}` });
+    await gut(op('cfg', { set: { services: svcs, salon: { street: 'Hauptgasse 1', city: '1010 Wien', owner: 'Vorname Nachname' } } })); a.match(JSON.stringify((await req('/api/state')).j), geheim);
+    await gut(op('cfg', { set: { adrSpaet: true } })); a(!/Treffpunkt|Hauptgasse|Nachname/.test(JSON.stringify((await req('/api/state')).j)), 'Adresse steht nicht auf der Seite'); a.equal((await req('/api/impressum')).j.salon.street, 'Hauptgasse 1');
+    const k = await gut(buche(80, zeit)), w = `/api/t/${k.token}`; a.equal(k.st, 'req'); a(!geheim.test(JSON.stringify((await req(w)).j) + (await req(w + '/termin.ics')).j), 'Anfrage zeigt keine Adresse');
+    const id = (await verwaltung()).rows.find(x => x.token === k.token).id; await gut(op('confirm', { id })); a.equal((await req(w)).j.adr, 'Treffpunkt 7, Wien'); a.match((await req(w + '/termin.ics')).j, /Treffpunkt 7/);
+    // Concierge
+    a.equal((await op('cfg', { set: { concierge: { an: true } } })).s, 400); a.equal((await op('cfg', { set: { concierge: { an: true, phone: 'x' } } })).s, 400); await gut(op('cfg', { set: { concierge: { an: true, phone: '0664 5554443', adr: false, weg: 'sms' } } })); a.deepEqual((await verwaltung()).cfg.concierge, { an: true, phone: '0664 5554443', adr: false, weg: 'sms' }); a(!JSON.stringify((await req('/api/state')).j).includes('5554443'), 'Nummer bleibt geheim');
+    a.equal((await op('concierge', { id, was: 'ende' })).s, 409); const c1 = await gut(op('concierge', { id, was: 'beginn' })); await gut(op('undo', { undo: c1.undo })); a.equal((await verwaltung()).rows.find(x => x.id === id).concierge, undefined);
+    await gut(op('concierge', { id, was: 'beginn' })); await gut(op('concierge', { id, was: 'ende' })); { const c = (await verwaltung()).rows.find(x => x.id === id).concierge; a(c.beginn && c.ende >= c.beginn); }
+    // Neutraler Kalender
+    const abo = async () => (await req(new URL((await verwaltung()).abo).pathname)).j; a.match(await abo(), /Test Kunde80/); await gut(op('cfg', { set: { aboNeutral: true } })); { const t = await abo(); a.match(t, /SUMMARY:Termin\r/); a(!/Kunde|LOCATION|DESCRIPTION|Salon|Herren|0664/.test(t), t); } await gut(op('cfg', { set: { aboNeutral: false } }));
+    // Sperre: gleiche Nummer in anderer Schreibweise, auch kein Verschieben, sonst niemand betroffen
+    await gut(op('sperren', { id, grund: 'Geheimer Grund' })); { const r = await buche(80, zeit + 120, { phone: '+43 664 12345 80' }); a.deepEqual([r.s, r.j.key], [403, 'fehler.gesperrt']); } a.equal((await req(w + '/move', { d, s: zeit + 120 })).s, 403); a(!JSON.stringify((await req('/api/state')).j).includes('Geheimer'));
+    a.equal((await buche(81, zeit + 120)).s, 200); await gut(op('entsperren', { phone: (await verwaltung()).cfg.sperrliste[0].phone })); a.equal((await req(w + '/move', { d, s: zeit + 60 })).s, 200); a.equal((await op('sperren', { phone: 'abc' })).s, 400);
+    // E-Mail vor der Bestätigung ohne Adresse, danach mit
+    await gut(op('cfg', { set: { mail: { aus: false } } })); const von = post.length; await gut(buche(82, zeit + 240, { via: 'mail', email: 'spaet@test.at' })); const an = () => post.slice(von).filter(p => p.path === '/emails' && p.body.includes('spaet@test.at')); await bis(() => an().length === 1); a(!geheim.test(an()[0].body), 'erste E-Mail ohne Adresse');
+    await gut(req(`/api/t/${an()[0].body.match(/#t=([\w-]+)/)[1]}/confirm`, {})); await bis(() => an().length === 2); a.match(an()[1].body, /Treffpunkt 7/);
+    await gut(op('cfg', { set: { adrSpaet: false, services: alt.services } })); }
+
   // Zu viele Passwortversuche
   let gesperrt = 0; for (let i = 0; i < 10; i++) if ((await req('/api/login', { password: 'falschfalsch' }, { from: '10.9.0.1' })).s === 429) gesperrt++; a(gesperrt >= 2);
   console.log('Servertests ok');

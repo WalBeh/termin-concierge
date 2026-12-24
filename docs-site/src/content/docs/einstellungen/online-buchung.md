@@ -13,3 +13,9 @@ Ist die Online-Buchung aus, zeigt die Kundenseite deine Telefonnummer. Vorhanden
 - **Online gebucht pro Woche** gilt zusätzlich. Hier zählen nur online gebuchte Termine von Montag bis Sonntag. Ist die Woche voll, zeigt die Kundenseite dort keine freien Zeiten.
 
 Was du selbst einträgst, ist nie begrenzt.
+
+## Adresse erst zeigen, wenn der Termin steht
+
+Ist dieser Schalter an, zeigt die Kundenseite nur den Ort, nicht die Straße. Die genaue Adresse sieht der Kunde über seinen persönlichen Link, sobald der Termin steht. Bei Anfragen ist das erst nach deiner Zusage. Bestätigt der Kunde selbst per E-Mail, sieht er sie gleich danach.
+
+Das gilt auch für eine eigene Adresse beim [Angebot](/docs/einstellungen/angebot/). Im Impressum steht weiter, was du unter „Dein Betrieb“ einträgst. Soll der Treffpunkt nirgends offen stehen, trag ihn nur beim Angebot ein.

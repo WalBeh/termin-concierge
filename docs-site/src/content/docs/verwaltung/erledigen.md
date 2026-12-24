@@ -13,6 +13,10 @@ Diese Kunden rechnen noch mit ihrem alten Termin. Du hast abgesagt oder eine neu
 - **Anrufen**
 - **Weiß Bescheid:** Du hast es dem Kunden anders gesagt.
 
+## Concierge informieren
+
+Nur wenn du den [Concierge](/docs/verwaltung/concierge/) eingeschaltet hast: Beginn oder Ende eines Termins ist noch zu melden.
+
 ## Anfragen
 
 Bestätigen oder ablehnen. Siehe [Anfrage](/docs/buchen/bestaetigung/#anfrage).

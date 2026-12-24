@@ -21,7 +21,7 @@ export function Zettel({ b, c, zeilen }) {
       <dl className="grid gap-3 p-5">
         <div className="flex items-center gap-3"><dt><CalendarDays className="size-5 text-muted-foreground" /></dt><dd className="text-lg font-semibold">{tagText(b, c.now, c.lang)}</dd></div>
         <div className="flex items-center gap-3"><dt><Clock className="size-5 text-muted-foreground" /></dt><dd className="text-4xl leading-none font-bold tabular-nums">{T.hm(b.s)}</dd></div>
-        <div className="flex items-center gap-3"><dt><O className="size-5 text-muted-foreground" /></dt><dd>{ort === 'hier' ? b.adr || [a.name, a.street, a.city].filter(Boolean).join(', ') : ort === 'online' ? c.t('ort.online') : b.adr || c.t('ort.kunde')}</dd></div>
+        <div className="flex items-center gap-3"><dt><O className="size-5 text-muted-foreground" /></dt><dd>{ort === 'hier' ? b.adr || <>{[a.name, a.street, a.city].filter(Boolean).join(', ')}{c.st.adrSpaet && ['req', 'verify', 'pay', undefined].includes(b.st) && <span className="block text-sm text-muted-foreground">{c.t('ort.spaeter')}</span>}</> : ort === 'online' ? c.t('ort.online') : b.adr || c.t('ort.kunde')}</dd></div>
         <div className="grid gap-1 border-t pt-3 empty:hidden">{b.prod?.map(p => <div key={p.id} className="flex justify-between gap-3"><dt>{p.n} × {c.t('inhalt.produkt.' + p.id) || p.name}</dt><dd className="tabular-nums">{c.geld(p.n * p.price)}</dd></div>)}{zeilen.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt>{k}</dt><dd className="text-right font-semibold tabular-nums">{v}</dd></div>)}</div>
       </dl>
     </Card>

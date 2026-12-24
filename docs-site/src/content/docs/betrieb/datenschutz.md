@@ -15,6 +15,7 @@ Je Termin: Name, Handynummer, Angebot, Zeit und Sprache. Dazu, wenn angegeben, E
 | Termin mit Kundendaten | 30 Tage nach dem Termin |
 | nicht gekommen, mit Anzahlung | 180 Tage nach dem Termin |
 | Zahlungsbelege ohne Namen | nach etwa acht Jahren |
+| gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |
 | gemerkte Termine im Browser des Kunden | nach 60 Tagen oder mit „Vergessen“ |
 
 Die Löschung läuft täglich um 10 Uhr. Gelöschtes lässt sich nicht zurückholen. Schreib dir also heraus, was du länger brauchst.
@@ -24,6 +25,7 @@ Die Löschung läuft täglich um 10 Uhr. Gelöschtes lässt sich nicht zurückho
 - **Cloudflare:** Betrieb und Speicher
 - **Resend:** nur wenn E-Mail an ist
 - **Meta:** wenn du per WhatsApp schreibst
+- **Dein Concierge:** nur wenn eingeschaltet. Er bekommt Beginn und Ende, auf Wunsch die Adresse des Termins.
 - **Stripe:** nur mit Anzahlung. Kartendaten sieht die App nie.
 
 Die IP-Adresse speichert die App nicht. Gegen Missbrauch zählt sie Anfragen mit einer verschlüsselten Kennung.
