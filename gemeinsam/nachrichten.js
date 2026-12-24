@@ -17,7 +17,10 @@
   }
   // Öffnet WhatsApp oder SMS mit fertigem Text. Verschickt wird erst, wenn der Betrieb dort auf Senden tippt.
   const plain = m => `${m.text}\n\n${m.button}: ${m.url}`;
-  const waLink = (phone, m) => `https://wa.me/${T.phoneKey(phone).replace(/\D/g, '')}?text=${encodeURIComponent(plain(m))}`;
-  const smsLink = (phone, m) => `sms:${T.phoneKey(phone)}?&body=${encodeURIComponent(plain(m))}`;
-  root.Nachricht = { KINDS, message, when, bis, laenge, waLink, smsLink, eigen };
+  const waLink = (phone, m) => weg.wa(phone, plain(m));
+  const smsLink = (phone, m) => weg.sms(phone, plain(m));
+  // Erste Zeile, wenn der Betrieb selbst ein Gespräch anfängt. Ohne Angebot, damit nichts Privates auf dem Sperrbildschirm steht.
+  const kontakt = (b, { tx, betrieb }) => S.fuelle(tx['nachricht.kontakt.text'], { name: b.name.trim().split(/\s+/)[0], betrieb, wann: when(b, tx) });
+  const nummer = p => T.phoneKey(p).replace(/\D/g, ''), weg = { wa: (p, text) => `https://wa.me/${nummer(p)}?text=${encodeURIComponent(text)}`, sms: (p, text) => `sms:${T.phoneKey(p)}?&body=${encodeURIComponent(text)}` };
+  root.Nachricht = { KINDS, message, when, bis, laenge, waLink, smsLink, weg, kontakt, eigen };
 })(globalThis);

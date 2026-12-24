@@ -17,10 +17,12 @@ export function terminDatei(kennung, b, salon, url, title) {
   const ort = b.ort === 'online' ? 'Online' : b.adr || [salon.name, salon.street, salon.city].filter(Boolean).join(', ');
   return file(title, [event(kennung, b, title, [`LOCATION:${esc(ort)}`, `DESCRIPTION:${esc(url)}`, `URL:${url}`])]);
 }
-export function aboDatei(kennung, rows, away, name) {
-  const day = d => d.replace(/-/g, '');
+// neutral: nur Zeiten. Wer das Handy oder den Kalender mitsieht, erfährt weder Namen noch Angebot, Nummer oder Adresse.
+export function aboDatei(kennung, rows, away, name, neutral) {
+  const day = d => d.replace(/-/g, ''), offen = b => b.st === 'req' ? ' (Anfrage)' : b.st === 'vor' ? ' (Vorschlag, noch offen)' : '';
+  if (neutral) { name = 'Termine'; rows = rows.map(({ id, d, s, dur, st, seq, created }) => ({ id, d, s, dur, st, seq, created, src: 'priv', name: 'Termin' + offen({ st }) })); away = away.map(a => ({ ...a, note: 'Frei' })); }
   return file(name, [
-    ...rows.map(b => event(kennung, b, b.src === 'priv' ? b.name : `${b.name}, ${b.sname}${b.st === 'req' ? ' (Anfrage)' : b.st === 'vor' ? ' (Vorschlag, noch offen)' : ''}`,
+    ...rows.map(b => event(kennung, b, b.src === 'priv' ? b.name : `${b.name}, ${b.sname}${offen(b)}`,
       [...(b.adr ? [`LOCATION:${esc(b.adr)}`] : []), ...(b.src === 'priv' ? [] : [`DESCRIPTION:${esc([b.phone, ...(b.felder || []).map(f => `${f.label}: ${f.wert}`), ...(b.prod || []).map(p => `${p.n} × ${p.name}`), b.notiz].filter(Boolean).join('\n'))}`])])),
     ...away.map(a => ['BEGIN:VEVENT', `UID:${a.id}@${kennung}`, `DTSTAMP:${utc(Date.now())}`, `DTSTART;VALUE=DATE:${day(a.from)}`, `DTEND;VALUE=DATE:${day(T.add(a.to, 1))}`, `SUMMARY:${esc(a.note)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT']),
   ]);

@@ -32,7 +32,7 @@ function App() {
   useLeitung('/api/live?admin=1', laden, !!s); useTakt();
   const [tab, setTab] = useState('tag'), [tag, setTag] = useState(null), [offenId, setOffen] = useState(null), [eintrag, setEintrag] = useState(null), [seite, setSeite] = useState({ k: 0 }), [ziel, setZiel] = useState(null);
   useMemo(() => s && T.configure(s.cfg), [s]);
-  const breit = matchMedia('(min-width: 1024px)').matches, sehrBreit = matchMedia('(min-width: 1280px)').matches, zahl = s ? aufgaben(s.rows).length : 0;
+  const breit = matchMedia('(min-width: 1024px)').matches, sehrBreit = matchMedia('(min-width: 1280px)').matches, zahl = s ? aufgaben(s.rows, s.cfg).length : 0;
   const [texte, setTexte] = useState({}), an = s?.cfg.sprachen.an.join();
   useEffect(() => { if (an) Promise.all(an.split(',').map(async l => [l, (await api('/sprache/' + l)).texte])).then(x => setTexte(Object.fromEntries(x)), () => {}); }, [an, s?.sv]);
   useEffect(() => { if (s) zeigeLook(s.cfg.look, `${zahl ? `(${zahl}) ` : ''}Verwaltung, ${s.cfg.salon.name}`); }, [zahl, s?.cfg.look, s?.cfg.salon.name]);
@@ -48,7 +48,8 @@ function App() {
   }
   const nachricht = (kind, b, extra) => N.message(kind, b, { tx: texte[b.lang] || texte[s.cfg.sprachen.std], betrieb: s.cfg.salon.name, base: s.cfg.base, extra: extra ?? b.extra });
   if (!texte[s.cfg.sprachen.std]) return <main className="mx-auto grid max-w-3xl gap-4 p-4"><Skeleton className="h-12" /><Skeleton className="h-96" /></main>;
-  const c = { ...s, tu, nachricht, oeffne: setOffen, zuSeite: k => geheTab('set', k) }, d = tag || now().d;
+  const kontakt = b => N.kontakt(b, { tx: texte[b.lang] || texte[s.cfg.sprachen.std], betrieb: s.cfg.salon.name });
+  const c = { ...s, tu, nachricht, kontakt, oeffne: setOffen, zuSeite: k => geheTab('set', k) }, d = tag || now().d;
   const fehlt = s.cfg.setup < 9 ? [] : fehlend(s), geheTab = (k, z = null) => { setZiel(z); setTab(k); scrollTo(0, 0); };
   const eintragen = x => { if (sehrBreit) setSeite(o => ({ k: o.k + 1, start: x })); else setEintrag(x || {}); };
   const fertig = t => { setTag(t); setTab('tag'); }; fertig.zu = () => setEintrag(null);

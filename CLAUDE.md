@@ -70,6 +70,10 @@ Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen
   - „Am Telefon geklärt“ trägt die neue Zeit sofort fest ein. Bei Festnetznummern und sehr kurzfristigen Terminen ist das der einzige Weg.
   - Eine Anzahlung bleibt bis zur Antwort beim Termin und zieht mit um. Antwortet der Kunde nicht, geht sie zurück.
   - Wer automatisches WhatsApp nutzt, reicht nach dem Update einmal „Nachrichten einreichen“ ein. Bis zur Freigabe stehen nur Absagen und Vorschläge in der Liste zum Selberschicken, alles andere läuft weiter.
+- **Kontakt aufnehmen:** Im Termin per WhatsApp, SMS oder Anruf, auch bei Anfragen. Ohne WhatsApp geht alles auch per SMS.
+- **Kunden sperren:** Im Termin oder unter „Gesperrte Kunden“. Die Nummer kann online nicht mehr buchen oder verschieben.
+- **Concierge informieren:** Eine Vertrauensperson bekommt zu Beginn und am Ende eine WhatsApp oder SMS. Gesendet wird von Hand, die App schlägt nicht von selbst Alarm.
+- **Diskret:** Unter „Online-Buchung“ die Adresse erst zeigen, wenn der Termin steht. Unter „Apple-Kalender“ neutrale Einträge ohne Namen.
 - **Kommende Termine auf der Kundenseite:** Kreuzt ein Kunde beim Buchen „Meine Termine auf diesem Gerät merken“ an, zeigt die Startseite in diesem Browser seine nächsten Termine (bis zu fünf) mit Status: angefragt, bestätigt, neue Zeit vorgeschlagen, abgesagt. Vergangene verschwinden von selbst.
 - **Sprachen:** Standardsprache wählen, weitere einschalten, Texte ändern. Neue Sprache: Auftrag kopieren, in eine beliebige KI einfügen, Antwort zurückkopieren. Die App selbst braucht keinen KI-Schlüssel.
 

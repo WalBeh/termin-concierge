@@ -1,5 +1,5 @@
 // Einstellungen: eine Liste, jeder Punkt öffnet eine eigene Seite. Die Einrichtung benutzt dieselben Formulare.
-import { ArrowLeft, Bot, CalendarDays, Check, ChevronRight, CircleAlert, Clock, CreditCard, Gauge, Globe, KeyRound, Languages, ListChecks, LogOut, Mail, MessageCircle, MessageCircleQuestion, Package, Paintbrush, Palmtree, Store, X } from 'lucide-react';
+import { ArrowLeft, Ban, Bot, CalendarDays, Check, ChevronRight, CircleAlert, Clock, ConciergeBell, CreditCard, Gauge, Globe, KeyRound, Languages, ListChecks, LogOut, Mail, MessageCircle, MessageCircleQuestion, Package, Paintbrush, Palmtree, Store, X } from 'lucide-react';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -12,8 +12,10 @@ import { Zeitraum } from '@/components/zeitraum';
 import { waehrung } from '@/lib/utils';
 import { Fragen, Leistungen, Planung, Produkte } from './angebot.jsx';
 import { Aussehen, Betrieb, Sprachen } from './auftritt.jsx';
+import { Concierge } from './concierge.jsx';
 import { T, fehlend, now, useApp, wann } from './kern.js';
 import { Profile } from './profile.jsx';
+import { Sperrliste } from './sperre.jsx';
 import { Form, Link, Speichern } from './teile.jsx';
 
 const ZEIT = []; for (let m = 0; m <= 1440; m += 15) ZEIT.push([m, T.hm(m)]);
@@ -48,6 +50,7 @@ export function Online() {
   return <div className="grid gap-5">
     <div className="grid gap-4"><Schalter checked={cfg.web} onCheckedChange={v => tu('cfg', { set: { web: v } }, { ok: v ? 'Kunden können jetzt online buchen.' : 'Online-Buchung ist aus.' })}>Kunden können online buchen</Schalter>
       <p className="text-sm text-muted-foreground">Deine Seite: <Link href="/">{cfg.base.replace(/^https?:\/\//, '')}</Link>. Was du selbst einträgst, ist nie begrenzt.</p></div>
+    <Schalter checked={cfg.adrSpaet} onCheckedChange={v => tu('cfg', { set: { adrSpaet: v } }, { ok: v ? 'Kunden sehen die Adresse erst, wenn der Termin steht.' : 'Die Adresse steht wieder offen auf der Seite.' })} hint="Bei Anfragen also erst nach deiner Zusage. Im Impressum steht, was du bei „Dein Betrieb“ einträgst. Einen anderen Treffpunkt trägst du beim Angebot ein.">Adresse erst zeigen, wenn der Termin steht</Schalter>
     <Profile />
     <div className="grid gap-2 border-t pt-5"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Online gebucht pro Woche</span><Auswahl aria-label="Pro Woche" value={cfg.prof.max} onChange={max => tu('cfg', { set: { prof: { max } } }, { leise: true })} list={[...new Set([0, 3, 5, 8, 10, 15, 20, cfg.prof.max])].sort((a, b) => a - b).map(x => [x, x ? 'höchstens ' + x : 'unbegrenzt'])} /></div>
       <p className="text-sm text-muted-foreground">Gilt zusätzlich zu den Profilen und zählt nur online gebuchte Termine. In dieser Woche {n === 1 ? 'ist es 1' : `sind es ${n}`}.</p></div></div>;
@@ -81,8 +84,8 @@ function Schutz() {
   return <div className="grid gap-4"><p>Massenbuchungen sind schon begrenzt: höchstens zwei offene Termine je Nummer und wenige offene Anfragen gleichzeitig. Falls trotzdem Roboter kommen, hilft Cloudflare Turnstile, kostenlos in deinem Cloudflare-Konto.</p><Form onSubmit={() => tu('cfg', { set: { bot: { site: s } } }, { ok: 'Gespeichert.' })}><Feld label="Websiteschlüssel" value={s} onChange={set} /><Speichern variant="secondary" /></Form><Schluessel name="bot" label="Geheimer Turnstile-Schlüssel" /></div>;
 }
 function KalenderAbo() {
-  const { abo, tu } = useApp();
-  return <div className="grid gap-4"><p>Deine Termine erscheinen auch im Apple-Kalender auf iPhone, iPad und Mac. Änderungen machst du weiter hier. Der Apple-Kalender lädt sie nur ab und zu neu.</p><Button asChild className="justify-self-start"><a href={abo.replace(/^https?:/, 'webcal:')}><CalendarDays />In iCloud abonnieren</a></Button><p className="text-sm text-muted-foreground">Der Link ist geheim: Wer ihn kennt, sieht deine Termine. <Button variant="link" className="text-sm" onClick={() => tu('aboNeu', {}, { ok: 'Neuer Link. Der alte gilt nicht mehr.' })}>Neuen Link erzeugen</Button></p></div>;
+  const { abo, tu, cfg } = useApp();
+  return <div className="grid gap-4"><p>Deine Termine erscheinen auch im Apple-Kalender auf iPhone, iPad und Mac. Änderungen machst du weiter hier. Der Apple-Kalender lädt sie nur ab und zu neu.</p><Button asChild className="justify-self-start"><a href={abo.replace(/^https?:/, 'webcal:')}><CalendarDays />In iCloud abonnieren</a></Button><Schalter checked={cfg.aboNeutral} onCheckedChange={v => tu('cfg', { set: { aboNeutral: v } }, { ok: v ? 'Im Kalender steht nur noch „Termin“.' : 'Im Kalender stehen wieder alle Angaben.' })} hint="Dort steht dann nur „Termin“ und die Zeit, ohne Namen, Angebot, Nummer und Adresse.">Neutrale Einträge</Schalter><p className="text-sm text-muted-foreground">Der Link ist geheim: Wer ihn kennt, sieht deine Termine. <Button variant="link" className="text-sm" onClick={() => tu('aboNeu', {}, { ok: 'Neuer Link. Der alte gilt nicht mehr.' })}>Neuen Link erzeugen</Button></p></div>;
 }
 function Passwort() {
   const { tu } = useApp(), [a, setA] = useState(''), [b, setB] = useState('');
@@ -90,7 +93,7 @@ function Passwort() {
 }
 const anaus = x => x ? ['an', 'gut'] : ['aus'];
 const seiten = ({ cfg, on }) => [
-  ['Alltag', [['online', Globe, 'Online-Buchung', 'Ein, aus und Buchungsprofile', Online, anaus(cfg.web)], ['urlaub', Palmtree, 'Urlaub und freie Tage', '', Urlaub], ['zeiten', Clock, 'Öffnungszeiten', 'Mit Pausen und Feiertagen', Zeiten]]],
+  ['Alltag', [['online', Globe, 'Online-Buchung', 'Ein, aus und Buchungsprofile', Online, anaus(cfg.web)], ['urlaub', Palmtree, 'Urlaub und freie Tage', '', Urlaub], ['zeiten', Clock, 'Öffnungszeiten', 'Mit Pausen und Feiertagen', Zeiten], ['concierge', ConciergeBell, 'Concierge informieren', 'Nachricht zu Beginn und am Ende', Concierge, anaus(cfg.concierge.an)], ['sperre', Ban, 'Gesperrte Kunden', cfg.sperrliste.length ? `${cfg.sperrliste.length} gesperrt` : '', Sperrliste]]],
   ['Was du anbietest', [['leistungen', ListChecks, 'Angebote und Preise', cfg.services.length + (cfg.services.length === 1 ? ' Angebot' : ' Angebote'), Leistungen], ['planung', Gauge, 'Zeitplanung', `Slot ${cfg.slot} Min., Sicherheit ${cfg.sicher > 0 ? '+' : ''}${cfg.sicher} %`, Planung], ['fragen', MessageCircleQuestion, 'Fragen beim Buchen', cfg.felder.length ? `${cfg.felder.length} eigene` : 'nur Name und Nummer', Fragen], ['produkte', Package, 'Produkte', '', Produkte, anaus(cfg.produkte.an)]]],
   ['Auftritt', [['betrieb', Store, 'Dein Betrieb', 'Name, Adresse, Impressum', BetriebSeite], ['aussehen', Paintbrush, 'Aussehen', 'Design, Farbe, Logo', Aussehen], ['sprachen', Languages, 'Sprachen', `${cfg.sprachen.an.length} aktiv`, Sprachen]]],
   ['Verbindungen', [['mail', Mail, 'E-Mail an Kunden', '', EMail, anaus(on.mail)], ['kalender', CalendarDays, 'Apple-Kalender', '', KalenderAbo], ['dep', CreditCard, 'Anzahlung', '', Anzahlung, anaus(on.dep)], ['wa', MessageCircle, 'WhatsApp automatisch', '', AutoWhatsApp, anaus(on.wa)], ['bot', Bot, 'Schutz vor Robotern', '', Schutz], ['pw', KeyRound, 'Passwort ändern', '', Passwort]]],

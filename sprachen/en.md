@@ -88,6 +88,7 @@ flagge: gb
 - ort.hier: at our place
 - ort.kunde: We come to you
 - ort.online: online
+- ort.spaeter: You’ll see the exact address here once your appointment is confirmed.
 - grund.frueh: Earliest available
 - grund.bald: Available soon
 - grund.nah: Closest to your request
@@ -152,7 +153,7 @@ flagge: gb
 - buchung.weniger: One less
 - buchung.mehr: One more
 - buchung.via: Confirmation and reminder by
-- buchung.whatsapp: {betrieb} may send me confirmations, reminders and changes about my appointments by WhatsApp.
+- buchung.whatsapp: {betrieb} may send me confirmations, reminders and changes about my appointments by WhatsApp or text message.
 - buchung.frueher: Let me know if something opens up earlier.
 - buchung.merken: Remember my appointments on this device. You can then check here any time whether they are confirmed, and get better suggestions.
 - buchung.preis: Price
@@ -180,7 +181,7 @@ flagge: gb
 - termin.steht.text: All set, we look forward to seeing you.
 - termin.anfrage: Thank you, we have your request
 - termin.anfrage.text: The appointment is confirmed once {betrieb} accepts it.
-- termin.anfrage.mehr: There’s nothing more to do, we’ll message you on WhatsApp. Until then we’re holding the time for you.
+- termin.anfrage.mehr: There’s nothing more to do, we’ll message you on WhatsApp or by text. Until then we’re holding the time for you.
 - termin.offen: One more tap to confirm your appointment
 - termin.bestaetigen: Confirm appointment
 - termin.fast: Almost there!
@@ -238,8 +239,8 @@ flagge: gb
 - fehler.email: Please check your email address.
 - fehler.adresse: Please enter the address we should come to.
 - fehler.feld: Please fill in this field.
-- fehler.whatsapp: Please allow WhatsApp messages, otherwise we can’t reply to you.
-- fehler.whatsapp.mail: Please allow WhatsApp messages or choose email.
+- fehler.whatsapp: Please allow messages, otherwise we can’t reply to you.
+- fehler.whatsapp.mail: Please allow messages or choose email.
 - fehler.hinweise: Please confirm both points.
 - fehler.code: This code is not valid or has already been used.
 - fehler.vergeben: This time has just been taken.
@@ -248,6 +249,7 @@ flagge: gb
 - fehler.andrang: Many bookings are waiting for confirmation right now. Please try again later or give us a call.
 - fehler.versuche: Too many attempts. Please wait an hour.
 - fehler.aus: Online booking is switched off right now.
+- fehler.gesperrt: This isn’t possible online right now.
 - fehler.roboter: The robot check didn’t work. Please try again.
 - fehler.weg: This appointment no longer exists. The time to confirm it may have run out.
 - fehler.vorbei: This appointment is already over.
@@ -260,6 +262,7 @@ flagge: gb
 - nachricht.bestaetigen.betreff: Please confirm your appointment with {betrieb}
 - nachricht.bestaetigen.text: Hello {name}, almost there! Please confirm your appointment with {betrieb}: {wann}, {leistung}. The time is held for you for 30 minutes.
 - nachricht.bestaetigen.knopf: Confirm appointment
+- nachricht.kontakt.text: Hello {name}, this is {betrieb}. It’s about {wann}.
 - nachricht.steht.betreff: Your appointment with {betrieb} is confirmed
 - nachricht.steht.text: Hello {name}, all set: your appointment at {betrieb} is {wann}, {leistung}. We look forward to seeing you!
 - nachricht.steht.knopf: View, move or cancel
