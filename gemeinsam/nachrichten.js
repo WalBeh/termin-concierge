@@ -7,10 +7,11 @@
   const eigen = kind => !['abgelehnt', 'abgesagt'].includes(kind);
   // Frist als Tag und Uhrzeit, ms seit 1970
   const bis = (ms, tx, lang) => { const w = T.wien(ms); return when({ d: w.d, s: w.m }, tx, lang); };
+  // text: ganze Nachricht, kern: ohne den Zusatz (Gutscheincode, Rückzahlung), den die E-Mail eigens zeigt
   // tx: alle Texte der Sprache des Kunden, betrieb: Name, base: Adresse der App
   function message(kind, b, { tx, betrieb, base, extra = '' }) {
     const a = { name: b.name.trim().split(/\s+/)[0], wann: when(b, tx), leistung: tx['inhalt.leistung.' + b.svc] || b.sname, betrieb, ...(kind === 'vorschlag' ? { alt: when(b.alt, tx, b.lang), bis: bis(b.until, tx, b.lang) } : {}) };
-    return { subject: S.fuelle(tx[`nachricht.${kind}.betreff`], a), text: S.fuelle(tx[`nachricht.${kind}.text`], a) + (extra ? ' ' + extra : ''), button: S.fuelle(tx[`nachricht.${kind}.knopf`], a), url: eigen(kind) && b.token ? `${base}/#t=${b.token}` : base + '/' };
+    return { subject: S.fuelle(tx[`nachricht.${kind}.betreff`], a), kern: S.fuelle(tx[`nachricht.${kind}.text`], a), text: S.fuelle(tx[`nachricht.${kind}.text`], a) + (extra ? ' ' + extra : ''), button: S.fuelle(tx[`nachricht.${kind}.knopf`], a), url: eigen(kind) && b.token ? `${base}/#t=${b.token}` : base + '/' };
   }
   // Öffnet WhatsApp oder SMS mit fertigem Text. Verschickt wird erst, wenn der Betrieb dort auf Senden tippt.
   const plain = m => `${m.text}\n\n${m.button}: ${m.url}`;

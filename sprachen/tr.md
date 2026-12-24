@@ -269,17 +269,18 @@ flagge: tr
 - nachricht.vorschlag.text: Merhaba {name}, üzgünüz: {betrieb} randevun ({alt}, {leistung}) yapılamıyor. Onun yerine senin için {wann} zamanını ayırdık. Son yanıt zamanı: {bis}. Uygun mu? Lütfen onayla ya da başka bir saat seç.
 - nachricht.vorschlag.knopf: Onayla veya değiştir
 - nachricht.absage.betreff: {betrieb} randevun maalesef iptal oldu
-- nachricht.absage.text: Merhaba {name}, {betrieb} randevun ({wann}, {leistung}) maalesef yapılamıyor. Lütfen yeni bir saat seç.
+- nachricht.absage.text: Merhaba {name}, maalesef {betrieb} randevunu iptal etmek zorundayız: {wann}, {leistung}. Gerçekten üzgünüz. Lütfen yeni bir saat seç, seni görmekten mutluluk duyarız!
 - nachricht.absage.knopf: Yeni saat seç
 - nachricht.abgelehnt.betreff: {betrieb} randevu isteğin
-- nachricht.abgelehnt.text: Merhaba {name}, {wann} ({leistung}) {betrieb} için maalesef uygun değil. Lütfen başka bir saat seç.
+- nachricht.abgelehnt.text: Merhaba {name}, {betrieb} için randevu talebin için teşekkürler! Maalesef bu saat uygun değil: {wann}, {leistung}. Lütfen başka bir saat seç, seni görmekten mutluluk duyarız!
 - nachricht.abgelehnt.knopf: Başka saat seç
 - nachricht.abgesagt.betreff: {betrieb} randevun iptal edildi
-- nachricht.abgesagt.text: Merhaba {name}, {betrieb} randevun ({wann}, {leistung}) iptal edildi.
+- nachricht.abgesagt.text: Merhaba {name}, haber verdiğin için teşekkürler. {betrieb} randevun iptal edildi: {wann}, {leistung}. Her zaman bekleriz!
 - nachricht.abgesagt.knopf: Yeni randevu al
 - nachricht.frueher.betreff: {betrieb}: daha erken gelmek ister misin?
 - nachricht.frueher.text: Merhaba {name}, {betrieb} için {wann} bir yer açıldı. Daha erken gelmek ister misin? Randevunu buradan değiştirebilirsin.
 - nachricht.frueher.knopf: Randevuyu değiştir
+- nachricht.gruss: Sevgiler
 - nachricht.gutschein: Kupon kodun: {code} ({preis}). Süresi dolmaz.
 - nachricht.geld: {preis} kapora, ödediğin yoldan iade edilir.
 

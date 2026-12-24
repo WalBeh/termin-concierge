@@ -269,16 +269,17 @@ flagge: at
 - nachricht.vorschlag.text: Guten Tag {name}, es tut uns leid: Ihr Termin bei {betrieb} am {alt} ({leistung}) muss ausfallen. Dafür halten wir Ihnen {wann} frei, und zwar bis {bis}. Passt Ihnen das? Bitte sagen Sie kurz zu oder wählen Sie eine andere Zeit aus.
 - nachricht.vorschlag.knopf: Zusagen oder ändern
 - nachricht.absage.betreff: Ihr Termin bei {betrieb} fällt leider aus
-- nachricht.absage.text: Guten Tag {name}, es tut uns leid: Ihr Termin bei {betrieb} am {wann} ({leistung}) muss ausfallen. Bitte wählen Sie gern gleich eine neue Zeit.
+- nachricht.absage.text: Guten Tag {name}, leider müssen wir Ihren Termin bei {betrieb} absagen: {wann}, {leistung}. Das tut uns wirklich leid. Suchen Sie sich gern gleich eine neue Zeit aus, wir freuen uns auf Sie!
 - nachricht.absage.knopf: Neue Zeit aussuchen
 - nachricht.abgelehnt.betreff: Ihre Anfrage bei {betrieb}
-- nachricht.abgelehnt.text: Guten Tag {name}, {wann} ({leistung}) geht bei {betrieb} leider doch nicht. Bitte wählen Sie eine andere Zeit aus.
+- nachricht.abgelehnt.text: Guten Tag {name}, danke für Ihre Anfrage bei {betrieb}! Leider geht es zu dieser Zeit doch nicht: {wann}, {leistung}. Suchen Sie sich gern eine andere aus, wir freuen uns auf Sie!
 - nachricht.abgelehnt.knopf: Andere Zeit aussuchen
 - nachricht.abgesagt.betreff: Ihr Termin bei {betrieb} ist abgesagt
-- nachricht.abgesagt.text: Guten Tag {name}, Ihr Termin bei {betrieb} am {wann} ({leistung}) ist abgesagt.
+- nachricht.abgesagt.text: Guten Tag {name}, danke fürs Bescheidgeben. Ihr Termin bei {betrieb} ist abgesagt: {wann}, {leistung}. Sie sind jederzeit wieder willkommen!
 - nachricht.abgesagt.knopf: Neuen Termin buchen
 - nachricht.frueher.betreff: Früher zu {betrieb}?
 - nachricht.frueher.text: Guten Tag {name}, bei {betrieb} ist {wann} etwas frei geworden. Möchten Sie früher kommen? Dann verschieben Sie Ihren Termin gleich hier.
 - nachricht.frueher.knopf: Termin verschieben
+- nachricht.gruss: Herzliche Grüße
 - nachricht.gutschein: Ihr Gutscheincode: {code} ({preis}). Er läuft nicht ab.
 - nachricht.geld: Ihre Anzahlung von {preis} geht auf demselben Weg zurück.

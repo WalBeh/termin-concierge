@@ -269,17 +269,18 @@ flagge: gb
 - nachricht.vorschlag.text: Hello {name}, we’re sorry: your appointment with {betrieb} on {alt} ({leistung}) can’t take place. We’re holding {wann} for you instead, until {bis}. Does that suit you? Please accept it or pick another time.
 - nachricht.vorschlag.knopf: Accept or change
 - nachricht.absage.betreff: Your appointment with {betrieb} can’t take place
-- nachricht.absage.text: Hello {name}, unfortunately your appointment with {betrieb} on {wann} ({leistung}) can’t take place. Please pick a new time.
+- nachricht.absage.text: Hello {name}, unfortunately we have to cancel your appointment with {betrieb}: {wann}, {leistung}. We’re really sorry. Please pick a new time whenever you like, we look forward to seeing you!
 - nachricht.absage.knopf: Pick a new time
 - nachricht.abgelehnt.betreff: Your request to {betrieb}
-- nachricht.abgelehnt.text: Hello {name}, unfortunately {wann} ({leistung}) doesn’t work for {betrieb} after all. Please pick a different time.
+- nachricht.abgelehnt.text: Hello {name}, thank you for your request to {betrieb}! Unfortunately this time doesn’t work after all: {wann}, {leistung}. Please pick another one, we look forward to seeing you!
 - nachricht.abgelehnt.knopf: Pick another time
 - nachricht.abgesagt.betreff: Your appointment with {betrieb} is cancelled
-- nachricht.abgesagt.text: Hello {name}, your appointment with {betrieb} on {wann} ({leistung}) is cancelled.
+- nachricht.abgesagt.text: Hello {name}, thank you for letting us know. Your appointment with {betrieb} is cancelled: {wann}, {leistung}. You’re welcome back any time!
 - nachricht.abgesagt.knopf: Book again
 - nachricht.frueher.betreff: See {betrieb} earlier?
 - nachricht.frueher.text: Hello {name}, a time opened up with {betrieb}: {wann}. Would you like to come earlier? You can move your appointment right here.
 - nachricht.frueher.knopf: Move appointment
+- nachricht.gruss: Kind regards
 - nachricht.gutschein: Your voucher code: {code} ({preis}). It does not expire.
 - nachricht.geld: Your deposit of {preis} is being returned the same way you paid.
 
