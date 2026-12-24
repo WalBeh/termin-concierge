@@ -5,6 +5,18 @@ description: Was Kunden buchen können und was du dabei wissen möchtest.
 
 ## Angebote und Preise
 
+**Neu anlegen:** Tipp auf „Angebot dazu“. Die App führt dich in fünf Schritten durch, oben siehst du, wie weit du bist:
+
+1. **Was bietest du an?** Piktogramm, Name, Beschreibung und Bild.
+2. **Wie lange dauert es und was kostet es?** Dauer, Pause danach und Preis.
+3. **Wo findet der Termin statt?** Bei dir, beim Kunden oder online, auf Wunsch mit anderer Adresse.
+4. **Wann können Kunden es buchen?** Immer oder [nur in einem Zeitraum](#nur-in-einem-zeitraum).
+5. **Passt alles?** Der Überblick. Tipp auf eine Zeile, um sie noch zu ändern.
+
+Erst mit „Hinzufügen“ am Ende wird gespeichert. Schließt du vorher, ist nichts angelegt.
+
+**Ändern:** Tipp auf den Namen. Alle Teile stehen untereinander, mit dem, was gerade eingestellt ist. Tipp auf den Teil, den du ändern willst, und dann auf „Speichern“.
+
 Jedes Angebot hat:
 
 | Feld | Bedeutung |
@@ -24,7 +36,7 @@ Jedes Angebot hat:
 
 ## Bilder
 
-Tipp auf ein Angebot und dann auf „Bild wählen“. Am Handy kannst du ein Foto aus der Galerie nehmen oder gleich eines machen.
+Tipp auf ein Angebot, dann auf „Name und Bild“ und „Bild wählen“. Am Handy kannst du ein Foto aus der Galerie nehmen oder gleich eines machen.
 
 - Die App bringt jedes Bild auf dasselbe Querformat (3:2) und verkleinert es, damit die Seite schnell lädt. Du musst nichts vorbereiten.
 - Passt das Bild nicht ins Format, etwa ein Foto im Hochformat, verschiebst du mit dem Regler, welcher Teil zu sehen ist. Später ändern heißt: das Bild noch einmal wählen.
@@ -37,7 +49,7 @@ Bilder sind ohne Anmeldung sichtbar. Nimm nur solche, die du verwenden darfst, u
 
 ## Ein- und ausschalten
 
-Mit dem Schalter neben einem Angebot nimmst du es aus der Online-Buchung. Tippst du auf den Namen, kannst du dazu ein Datum wählen:
+Mit dem Schalter neben einem Angebot nimmst du es aus der Online-Buchung. Tippst du auf den Namen und dann auf „Wann buchbar“, kannst du dazu ein Datum wählen:
 
 - **Aus ab:** ab wann es das Angebot nicht gibt. Normalerweise heute, es geht auch später.
 - **Automatisch wieder einschalten:** der erste Tag, an dem es wieder geht. Ohne Datum bleibt das Angebot aus, bis du es einschaltest.
@@ -46,7 +58,7 @@ Es zählt immer der Tag des Termins, nicht der Tag der Buchung. Ist ein Angebot 
 
 ## Nur in einem Zeitraum
 
-Für alles, was es nur an bestimmten Tagen gibt, zum Beispiel auf einer Tour vom 2. bis 8. August in Berlin. Kreuz im Angebot „Gibt es nur in einem bestimmten Zeitraum“ an und wähl den ersten und letzten Tag. Trag dazu unter „Andere Adresse“ ein, wo du dann bist.
+Für alles, was es nur an bestimmten Tagen gibt, zum Beispiel auf einer Tour vom 2. bis 8. August in Berlin. Kreuz im Angebot unter „Wann buchbar“ „Gibt es nur in einem bestimmten Zeitraum“ an und wähl den ersten und letzten Tag. Trag dazu unter „Ort“ bei „Andere Adresse“ ein, wo du dann bist.
 
 - Kunden können sofort buchen, auch wenn der Zeitraum erst in Monaten beginnt. Er darf höchstens ein Jahr voraus beginnen.
 - Dauert er länger als acht Wochen, sind zuerst die ersten acht Wochen buchbar. Danach rückt die Grenze mit.

@@ -1,11 +1,13 @@
 // Was der Betrieb anbietet: Leistungen, Zeitplanung, Fragen an Kunden, Artikel zum Mitnehmen (im Code „produkte“).
-import { ChevronRight, Clock, ImageUp, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, ImageUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { toast } from '@/components/ui/sonner';
+import { Progress } from '@/components/ui/progress';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Slider } from '@/components/ui/slider';
@@ -34,14 +36,14 @@ function Verfuegbar({ x, set }) {
   const { rows } = useApp(), n = now(), p = x.pause && !(x.pause.ab && x.pause.ab <= n.d) ? x.pause : null, vorbei = !!x.bis && x.bis < n.d;
   const tage = []; if (x.von) for (let d = x.von > n.d ? x.von : n.d; d <= x.bis; d = T.add(d, 1)) tage.push(d);
   const offen = tage.filter(d => T.hours(d)).length, daneben = x.id ? rows.filter(b => b.svc === x.id && ['ok', 'req', 'vor'].includes(b.st) && b.d >= n.d && !T.passt({ ...x, pause: p }, b.d)).length : 0;
-  return <div className="grid gap-4 rounded-xl border p-4">
+  return <div className="grid gap-4">
+    <Haken checked={!!x.von} onChange={v => set(v ? { von: n.d, bis: T.add(n.d, 6) } : { von: null, bis: null })}>Gibt es nur in einem bestimmten Zeitraum, zum Beispiel auf einer Tour</Haken>
+    {x.von && <div className="grid gap-1.5"><Label>Zeitraum</Label><Zeitraum from={x.von} to={x.bis} min={n.d} aria-label={`Zeitraum ${T.zeitraum(x.von, x.bis, n)}`} onChange={({ from, to }) => set({ von: from, bis: to })} />
+      <p className={vorbei || !offen ? 'text-sm text-warnung' : 'text-sm text-muted-foreground'}>{vorbei ? 'Der Zeitraum ist vorbei, Kunden sehen das nicht mehr. Wähl einen neuen oder lösch das Angebot.' : !offen ? 'An allen diesen Tagen ist geschlossen. So kann niemand buchen, prüf deine Öffnungszeiten.' : `${offen === 1 ? 'An einem Tag' : `An ${offen} Tagen`} davon ist geöffnet. Öffnungszeiten, Urlaub und Feiertage gelten auch hier.`}</p></div>}
     <Schalter checked={!p} onCheckedChange={v => set({ pause: v ? null : { von: n.d, ab: null } })} hint={p ? `${p.von > n.d ? `Bis ${tagKurz(T.add(p.von, -1))} läuft alles normal. ` : ''}${p.ab ? `Termine ab ${tagKurz(p.ab)} sind von selbst wieder buchbar.` : 'Bleibt aus, bis du es wieder einschaltest.'}` : undefined}>Kunden können das online buchen</Schalter>
     {p && <><div className="grid gap-1.5"><Label>Aus ab</Label><Zeitraum einzeln from={p.von} to={p.von} min={n.d} aria-label={`Aus ab ${tagKurz(p.von)}`} onChange={({ from }) => set({ pause: { von: from, ab: p.ab && p.ab <= from ? T.add(from, 1) : p.ab } })} /></div>
       <Haken checked={!!p.ab} onChange={v => set({ pause: { ...p, ab: v ? T.add(p.von, 7) : null } })}>Automatisch wieder einschalten</Haken>
       {p.ab && <div className="grid gap-1.5"><Label>Erster Tag, an dem es wieder geht</Label><Zeitraum einzeln from={p.ab} to={p.ab} min={T.add(p.von, 1)} aria-label={`Wieder ab ${tagKurz(p.ab)}`} onChange={({ from }) => set({ pause: { ...p, ab: from } })} /></div>}</>}
-    <Haken checked={!!x.von} onChange={v => set(v ? { von: n.d, bis: T.add(n.d, 6) } : { von: null, bis: null })}>Gibt es nur in einem bestimmten Zeitraum, zum Beispiel auf einer Tour</Haken>
-    {x.von && <div className="grid gap-1.5"><Label>Zeitraum</Label><Zeitraum from={x.von} to={x.bis} min={n.d} aria-label={`Zeitraum ${T.zeitraum(x.von, x.bis, n)}`} onChange={({ from, to }) => set({ von: from, bis: to })} />
-      <p className={vorbei || !offen ? 'text-sm text-warnung' : 'text-sm text-muted-foreground'}>{vorbei ? 'Der Zeitraum ist vorbei, Kunden sehen das nicht mehr. Wähl einen neuen oder lösch das Angebot.' : !offen ? 'An allen diesen Tagen ist geschlossen. So kann niemand buchen, prüf deine Öffnungszeiten.' : `${offen === 1 ? 'An einem Tag' : `An ${offen} Tagen`} davon ist geöffnet. Öffnungszeiten, Urlaub und Feiertage gelten auch hier.`}</p></div>}
     {daneben > 0 && <Alert variant="warnung"><AlertDescription>{daneben === 1 ? 'Ein gebuchter Termin liegt' : `${daneben} gebuchte Termine liegen`} an Tagen, an denen es das dann nicht mehr gibt. Sie bleiben stehen, bis du sie verschiebst oder absagst.</AlertDescription></Alert>}
   </div>;
 }
@@ -56,36 +58,78 @@ function Bildwahl({ x, foto, setFoto, onWeg }) {
     <input ref={datei} type="file" accept="image/*" hidden aria-label="Bild wählen" onChange={nimm} />
     <p className="text-sm text-muted-foreground">Größe und Format passt die App selbst an. Nimm nur Bilder, die du verwenden darfst.</p></div>;
 }
-function LeistungBlatt({ s, neu, onOk, onWeg }) {
-  const { cfg } = useApp(), [x, setX] = useState({ ...s, price: text(s.price) }), set = y => setX(o => ({ ...o, ...y })), plan = T.planen(x.dur || cfg.slot, cfg.sicher || 0) + x.puf, [foto, setFoto] = useState(null);
-  useEffect(() => { if (foto) return () => URL.revokeObjectURL(foto.url); }, [foto?.url]);
-  const los = async () => {
-    let bildNeu; try { bildNeu = foto && await rechneBild(foto); } catch { return toast.error('Dieses Bild lässt sich nicht verarbeiten. Nimm bitte ein anderes.'); }
-    await onOk({ ...x, price: zahl(x.price), ...(bildNeu ? { bildNeu } : {}) });
-  };
-  return <Form onSubmit={los}>
-    <div className="grid grid-cols-[auto_1fr] items-end gap-3"><Symbolwahl wert={x.icon} onChange={icon => set({ icon })} /><Feld label="Name" value={x.name} onChange={name => set({ name })} maxLength={60} /></div>
-    <div className="grid grid-cols-2 gap-3"><Feld label="Dauer" liste={[[0, `Standard (${dauer(cfg.slot)})`], ...DAUERN.map(d => [d, dauer(d)])]} value={x.dur || 0} onChange={d => set({ dur: d || null })} /><Feld label="Pause danach" liste={[0, 5, 10, 15, 20, 30, 45, 60, 90, 120].map(d => [d, d ? dauer(d) : 'keine'])} value={x.puf} onChange={puf => set({ puf })} /></div>
-    <p className="-mt-2 text-sm text-muted-foreground">Der Kalender hält dafür {dauer(plan)} frei, samt Pause. Die ist zum Beispiel für Anfahrt oder Aufräumen.</p>
-    <Feld label={`Preis in ${waehrung(cfg.land)}`} hint="Leer lassen, wenn kein Preis dastehen soll. 0 heißt kostenlos." inputMode="decimal" value={x.price} onChange={price => set({ price })} />
-    {zahl(x.price) !== 0 && <Haken checked={x.ab} onChange={ab => set({ ab })}>{x.price.trim() ? 'Das ist ein Mindestpreis, zeig „ab“ davor' : '„nach Aufwand“ dazuschreiben'}</Haken>}
-    <Feld label="Wo findet der Termin statt?" liste={ORTE} value={x.ort} onChange={ort => set({ ort })} hint={x.ort === 'online' ? 'Den Link zum Gespräch schickst du deinen Kunden selbst.' : undefined} />
-    {x.ort === 'hier' && <Feld label="Andere Adresse" zusatz="freiwillig" hint="Zum Beispiel auf einer Tour. Leer heißt: an deiner eigenen Adresse." value={x.wo || ''} onChange={wo => set({ wo })} maxLength={120} />}
+// Die Teile eines Angebots. Beim Anlegen kommen sie als Schritte nacheinander, beim Ändern stehen sie zum Aufklappen untereinander.
+// kurz fasst zusammen, was eingestellt ist. pruefe nennt den Fehler, den sonst erst der Server beim Speichern meldet.
+const TEILE = [
+  { titel: 'Name und Bild', frage: 'Was bietest du an?', kurz: x => `${x.name.trim() || 'Noch kein Name'}, ${x.bild || x.foto ? 'mit' : 'ohne'} Bild`, pruefe: x => x.name.trim().length < 2 && 'Bitte gib dem Angebot einen Namen.' },
+  { titel: 'Dauer und Preis', frage: 'Wie lange dauert es und was kostet es?', kurz: (x, cfg) => [dauer(x.dur || cfg.slot) + (x.puf ? ` + ${x.puf} Min. Pause` : ''), Number.isNaN(zahl(x.price)) ? 'Preis stimmt noch nicht' : preis({ ...x, price: zahl(x.price) }, cfg.land) || 'ohne Preis'].join(', '), pruefe: x => { const n = zahl(x.price); return n != null && !(n >= 0 && n <= 20000) && 'Bitte prüf den Preis, zum Beispiel 25 oder 25,50.'; } },
+  { titel: 'Ort', frage: 'Wo findet der Termin statt?', kurz: x => x.ort === 'hier' && x.wo?.trim() || ORTE.find(o => o[0] === x.ort)[1] },
+  { titel: 'Wann buchbar', frage: 'Wann können Kunden es buchen?', kurz: x => stand(x).text || 'Immer, wenn du geöffnet hast', pruefe: x => x.von && T.diff(now().d, x.von) > 365 && 'Der Zeitraum darf höchstens ein Jahr voraus beginnen.' },
+];
+function Teil({ nr, x, set, foto, setFoto, fehler }) {
+  const { cfg } = useApp();
+  if (nr === 0) return <>
+    <div className="grid grid-cols-[auto_1fr] items-start gap-3"><div className="pt-7.5"><Symbolwahl wert={x.icon} onChange={icon => set({ icon })} /></div><Feld label="Name" value={x.name} onChange={name => set({ name })} maxLength={60} fehler={fehler} /></div>
     <Feld label="Kurze Beschreibung" zusatz="freiwillig" value={x.info} onChange={info => set({ info })} maxLength={160} />
-    <Bildwahl x={x} foto={foto} setFoto={setFoto} onWeg={() => { setFoto(null); set({ bild: null }); }} />
-    <Verfuegbar x={x} set={set} />
-    <div className="flex justify-between gap-2"><Speichern text={neu ? 'Hinzufügen' : 'Speichern'} />{onWeg && <Button variant="ghost" className="text-destructive" onClick={onWeg}><Trash2 />Löschen</Button>}</div>
+    <Bildwahl x={x} foto={foto} setFoto={setFoto} onWeg={() => { setFoto(null); set({ bild: null }); }} /></>;
+  if (nr === 1) return <>
+    <div className="grid grid-cols-2 gap-3"><Feld label="Dauer" liste={[[0, `Standard (${dauer(cfg.slot)})`], ...DAUERN.map(d => [d, dauer(d)])]} value={x.dur || 0} onChange={d => set({ dur: d || null })} /><Feld label="Pause danach" liste={[0, 5, 10, 15, 20, 30, 45, 60, 90, 120].map(d => [d, d ? dauer(d) : 'keine'])} value={x.puf} onChange={puf => set({ puf })} /></div>
+    <p className="-mt-2 text-sm text-muted-foreground">Der Kalender hält dafür {dauer(T.planen(x.dur || cfg.slot, cfg.sicher || 0) + x.puf)} frei, samt Pause. Die ist zum Beispiel für Anfahrt oder Aufräumen.</p>
+    <Feld label={`Preis in ${waehrung(cfg.land)}`} hint="Leer lassen, wenn kein Preis dastehen soll. 0 heißt kostenlos." inputMode="decimal" value={x.price} onChange={price => set({ price })} fehler={fehler} />
+    {zahl(x.price) !== 0 && <Haken checked={x.ab} onChange={ab => set({ ab })}>{x.price.trim() ? 'Das ist ein Mindestpreis, zeig „ab“ davor' : '„nach Aufwand“ dazuschreiben'}</Haken>}</>;
+  if (nr === 2) return <>
+    <Feld label="Wo findet der Termin statt?" liste={ORTE} value={x.ort} onChange={ort => set({ ort })} hint={x.ort === 'online' ? 'Den Link zum Gespräch schickst du deinen Kunden selbst.' : undefined} />
+    {x.ort === 'hier' && <Feld label="Andere Adresse" zusatz="freiwillig" hint="Zum Beispiel auf einer Tour. Leer heißt: an deiner eigenen Adresse." value={x.wo || ''} onChange={wo => set({ wo })} maxLength={120} />}</>;
+  return <><Verfuegbar x={x} set={set} />{fehler && <p role="alert" className="text-sm font-medium text-destructive">{fehler}</p>}</>;
+}
+// Gemeinsam für Anlegen und Ändern: der Entwurf, die Prüfung je Teil und das Speichern samt Bild
+function useEntwurf(s, onOk) {
+  const [x, setX] = useState({ ...s, price: text(s.price) }), [foto, setFoto] = useState(null), [fehler, setFehler] = useState(null), [laeuft, setLaeuft] = useState(false);
+  useEffect(() => { if (foto) return () => URL.revokeObjectURL(foto.url); }, [foto?.url]);
+  const pruefe = nr => { const t = TEILE[nr].pruefe?.(x); setFehler(t ? { nr, text: t } : null); return !t; };
+  const sichern = async () => {
+    if (laeuft) return; setLaeuft(true);
+    try {
+      let bildNeu; try { bildNeu = foto && await rechneBild(foto); } catch { return toast.error('Dieses Bild lässt sich nicht verarbeiten. Nimm bitte ein anderes.'); }
+      await onOk({ ...x, price: zahl(x.price), ...(bildNeu ? { bildNeu } : {}) });
+    } finally { setLaeuft(false); }
+  };
+  const teil = nr => ({ nr, x, foto, setFoto, set: y => { setX(o => ({ ...o, ...y })); setFehler(null); }, fehler: fehler?.nr === nr ? fehler.text : undefined });
+  return { teil, pruefe, sichern, laeuft, kurz: (nr, cfg) => TEILE[nr].kurz({ ...x, foto }, cfg) };
+}
+// Neues Angebot: ein Schritt nach dem anderen, am Ende ein Überblick. Gespeichert wird erst dort.
+function Assistent({ s, onOk }) {
+  const { cfg } = useApp(), e = useEntwurf(s, onOk), [nr, setNr] = useState(0), [gesehen, setGesehen] = useState(false), kopf = useRef(null), letzter = TEILE.length, ende = nr === letzter;
+  const geh = n => { setNr(n); if (n === letzter) setGesehen(true); };
+  useEffect(() => { if (!nr && !gesehen) return; kopf.current.closest('.overflow-y-auto')?.scrollTo(0, 0); kopf.current.focus({ preventScroll: true }); }, [nr]);
+  return <Form onSubmit={() => ende ? e.sichern() : e.pruefe(nr) && geh(gesehen ? letzter : nr + 1)}>
+    <div className="grid gap-2"><Progress value={(nr + 1) / (letzter + 1) * 100} aria-label="Fortschritt" /><p className="text-sm text-muted-foreground">Schritt {nr + 1} von {letzter + 1}</p>
+      <h3 ref={kopf} tabIndex={-1} className="text-xl leading-snug font-semibold outline-none">{ende ? 'Passt alles?' : TEILE[nr].frage}</h3></div>
+    {ende ? <><p className="-mt-2 text-muted-foreground">Tipp auf eine Zeile, um sie zu ändern.</p><ItemGroup>{TEILE.map((t, i) => <Item key={t.titel} asChild><button type="button" className="hover:bg-accent/60" onClick={() => geh(i)}><ItemContent><ItemDescription>{t.titel}</ItemDescription><ItemTitle className="break-words first-letter:uppercase">{e.kurz(i, cfg)}</ItemTitle></ItemContent><ChevronRight className="size-5 shrink-0 text-muted-foreground" /></button></Item>)}</ItemGroup></>
+      : <Teil key={nr} {...e.teil(nr)} />}
+    <div className="flex justify-between gap-2">{nr > 0 ? <Button variant="outline" disabled={e.laeuft} onClick={() => geh(nr - 1)}>Zurück</Button> : <span />}<Speichern text={ende ? 'Hinzufügen' : gesehen ? 'Zum Überblick' : 'Weiter'} disabled={e.laeuft} /></div>
+  </Form>;
+}
+// Bestehendes Angebot: alle Teile auf einen Blick, nur der angetippte ist offen
+function LeistungBlatt({ s, onOk, onWeg }) {
+  const { cfg } = useApp(), e = useEntwurf(s, onOk), [auf, setAuf] = useState(null);
+  const los = () => { const falsch = TEILE.findIndex((_, i) => !e.pruefe(i)); if (falsch < 0) return e.sichern(); setAuf(falsch); };
+  return <Form onSubmit={los}>
+    <ItemGroup>{TEILE.map((t, i) => <Collapsible key={t.titel} open={auf === i} onOpenChange={v => setAuf(v ? i : null)}>
+      <CollapsibleTrigger asChild><Item asChild><button type="button" className="group hover:bg-accent/60"><ItemContent><ItemTitle>{t.titel}</ItemTitle><ItemDescription className="break-words first-letter:uppercase">{e.kurz(i, cfg)}</ItemDescription></ItemContent><ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" /></button></Item></CollapsibleTrigger>
+      <CollapsibleContent className="grid grid-cols-1 gap-5 px-4 pt-2 pb-5"><Teil {...e.teil(i)} /></CollapsibleContent></Collapsible>)}</ItemGroup>
+    <div className="flex justify-between gap-2"><Speichern disabled={e.laeuft} />{onWeg && <Button variant="ghost" className="text-destructive" onClick={onWeg}><Trash2 />Löschen</Button>}</div>
   </Form>;
 }
 export function Leistungen() {
   const { cfg, tu } = useApp(), l = cfg.services, [auf, setAuf] = useState(null), s = auf === 'neu' ? { id: '', name: '', icon: cfg.look.icon, dur: null, puf: 0, price: null, ab: false, ort: 'hier', info: '' } : l[auf];
   const sichern = async (services, ok) => { if (await tu('cfg', { set: { services } }, { ok })) setAuf(null); };
   return <div className="grid gap-4">
-    <p className="text-sm text-muted-foreground">Mit dem Schalter nimmst du etwas aus der Online-Buchung. Tipp auf den Namen für ein Datum, ab dem es von selbst wieder da ist, oder für einen Zeitraum.</p>
+    <p className="text-sm text-muted-foreground">Mit dem Schalter nimmst du etwas aus der Online-Buchung. Tipp auf den Namen, um etwas zu ändern. Unter „Wann buchbar“ stehen Zeitraum und Pause.</p>
     <ItemGroup>{l.map((s, i) => { const z = stand(s); return <div key={s.id} className="flex items-center"><Item asChild className="min-w-0 flex-1"><button type="button" onClick={() => setAuf(i)} className="hover:bg-accent/60">{s.bild ? <img src={bildUrl(s, true)} alt="" className={cn('size-10 shrink-0 rounded-lg object-cover', (z.aus || z.vorbei) && 'opacity-50 grayscale')} /> : <ItemMedia className={z.aus || z.vorbei ? 'bg-muted text-muted-foreground' : ''}><Piktogramm name={s.icon} /></ItemMedia>}<ItemContent><ItemTitle>{s.name}</ItemTitle><ItemDescription>{dauer(s.dur || cfg.slot)}{s.puf ? ` + ${s.puf} Min. Pause` : ''}{preis(s, cfg.land) && `, ${preis(s, cfg.land)}`}{s.ort !== 'hier' && `, ${s.ort === 'kunde' ? 'beim Kunden' : 'online'}`}</ItemDescription>{z.text && <ItemDescription className="font-medium text-warnung first-letter:uppercase">{z.text}</ItemDescription>}</ItemContent><ItemActions><ChevronRight className="size-5 text-muted-foreground" /></ItemActions></button></Item>
       {!z.vorbei && <span className="px-4"><Switch checked={!z.aus} aria-label={`${s.name} online buchbar`} onCheckedChange={v => sichern(l.map((y, k) => k === i ? { ...y, pause: v ? null : { von: now().d, ab: null } } : y), v ? `${s.name} ist wieder online buchbar.` : `${s.name} ist aus. Gebuchte Termine bleiben.`)} /></span>}</div>; })}</ItemGroup>
-    <Button variant="outline" className="justify-self-start" onClick={() => setAuf('neu')}><Plus />Angebot dazu</Button>
-    <Sheet open={!!s} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neues Angebot' : 'Angebot ändern'}>{s && <LeistungBlatt key={auf} s={s} neu={auf === 'neu'} onOk={x => sichern(auf === 'neu' ? [...l, x] : l.map((y, i) => i === auf ? x : y), 'Gespeichert.')} onWeg={auf !== 'neu' && l.length > 1 ? () => sichern(l.filter((_, i) => i !== auf), 'Gelöscht. Schon gebuchte Termine bleiben.') : null} />}</SheetContent></Sheet>
+    <Button variant="outline" className="justify-self-start" disabled={l.length >= 30} onClick={() => setAuf('neu')}><Plus />Angebot dazu</Button>
+    <Sheet open={!!s} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neues Angebot' : 'Angebot ändern'}>{auf === 'neu' ? <Assistent s={s} onOk={x => sichern([...l, x], `${x.name.trim()} ist dabei.`)} /> : s && <LeistungBlatt key={auf} s={s} onOk={x => sichern(l.map((y, i) => i === auf ? x : y), 'Gespeichert.')} onWeg={l.length > 1 ? () => sichern(l.filter((_, i) => i !== auf), 'Gelöscht. Schon gebuchte Termine bleiben.') : null} />}</SheetContent></Sheet>
   </div>;
 }
 
