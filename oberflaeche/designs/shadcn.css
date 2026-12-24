@@ -1,0 +1,16 @@
+/* Neutrale Farben von shadcn. Die Hauptfarbe kommt aus den Einstellungen (--betrieb-…). */
+:root, [data-design='shadcn'] {
+  --font-text: 'Figtree'; --font-titel: 'Figtree'; --radius: 0.625rem;
+  --background: oklch(1 0 0); --foreground: oklch(0.145 0 0); --card: oklch(1 0 0); --card-foreground: oklch(0.145 0 0); --popover: oklch(1 0 0); --popover-foreground: oklch(0.145 0 0);
+  --primary: var(--betrieb-hell, #334155); --primary-foreground: var(--betrieb-hell-schrift, #fff);
+  --secondary: oklch(0.97 0 0); --secondary-foreground: oklch(0.205 0 0); --muted: oklch(0.965 0 0); --muted-foreground: oklch(0.49 0 0); --accent: oklch(0.96 0 0); --accent-foreground: oklch(0.205 0 0);
+  --destructive: #c2262d; --destructive-foreground: #fff; --border: oklch(0.905 0 0); --input: oklch(0.8 0 0); --ring: var(--primary);
+  --gut: #17734a; --gut-flaeche: #e6f5ed; --warnung: #7d4a00; --warnung-flaeche: #fdf1da; --zu: oklch(0.87 0 0);
+}
+.dark, .dark[data-design='shadcn'] {
+  --background: oklch(0.145 0 0); --foreground: oklch(0.985 0 0); --card: oklch(0.19 0 0); --card-foreground: oklch(0.985 0 0); --popover: oklch(0.21 0 0); --popover-foreground: oklch(0.985 0 0);
+  --primary: var(--betrieb-dunkel, #cbd5e1); --primary-foreground: var(--betrieb-dunkel-schrift, #0a0a0a);
+  --secondary: oklch(0.269 0 0); --secondary-foreground: oklch(0.985 0 0); --muted: oklch(0.255 0 0); --muted-foreground: oklch(0.74 0 0); --accent: oklch(0.29 0 0); --accent-foreground: oklch(0.985 0 0);
+  --destructive: #ff8a8f; --destructive-foreground: #35070a; --border: oklch(1 0 0 / 13%); --input: oklch(1 0 0 / 28%);
+  --gut: #74d5a4; --gut-flaeche: #12301f; --warnung: #f2c574; --warnung-flaeche: #35270d; --zu: oklch(0.38 0 0);
+}

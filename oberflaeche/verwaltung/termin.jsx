@@ -1,0 +1,49 @@
+import { CalendarClock, Check, MapPin, Package, Phone, RotateCcw, Trash2, UserX, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Flagge } from '@/components/piktogramm';
+import { geld } from '@/lib/utils';
+import { Absagen } from './absagen.jsx';
+import { KIND, N, T, dauer, now, preis, useApp, wann } from './kern.js';
+import { Frueher, Sms, WhatsApp } from './nachricht.jsx';
+import { Reservieren } from './reservieren.jsx';
+const STAND = { offen: 'noch nicht geschrieben', auf: 'WhatsApp oder SMS geöffnet', auto: 'automatisch verschickt', weg: 'nicht nötig' };
+export function TerminBlatt({ id, onZu, onWieder, setTag }) {
+  const { rows, tu, cfg, sprachen } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [ab, setAb] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
+  if (!b) return null;
+  const zu = () => { onZu(); setNeu(false); setText(''); }, mach = async (op, x, o) => { if (await tu(op, { id: b.id, ...x }, o)) zu(); }, priv = b.src === 'priv', begonnen = b.d < n.d || (b.d === n.d && b.s <= n.m);
+  const l = neu ? T.quick(rows, T.span(b), n, T.parse(text, n), 7, b.id).list.filter(x => !(x.d === b.d && x.s === b.s)).slice(0, 6) : [], offen = Object.keys(KIND).filter(k => b.msg?.[k] === 'offen');
+  return (
+    <Sheet open onOpenChange={v => !v && zu()}><SheetContent title={!ab ? b.name : b.st === 'vor' ? `Vorschlag für ${b.name} ändern` : `${b.name} absagen`} description={`${wann(b)}${priv ? '' : `, ${b.sname}, ${dauer(b.dur)}`}`}>
+      {ab && ['ok', 'vor'].includes(b.st) ? <Absagen b={b} onZu={zu} onZurueck={() => setAb(false)} setTag={setTag} />
+        : priv && b.st === 'off' ? <><p>Die Zeit ist wieder frei.</p><Frueher d={b.d} s={b.s} /></>
+        : neu ? <><Input autoFocus autoComplete="off" aria-label="Neue Wunschzeit" placeholder="z. B. nächste Woche ab 14 Uhr" value={text} onChange={e => setText(e.target.value)} />
+        <div className="grid grid-cols-3 gap-2">{l.map(x => <Button key={x.d + x.s} variant="outline" className="h-auto flex-col gap-0 py-2.5" onClick={() => { mach('move', { d: x.d, s: x.s }, { ok: `${b.name} ist jetzt ${wann(x)}.` }); setTag(x.d); }}><span className="font-display text-2xl leading-tight font-bold tabular-nums">{T.hm(x.s)}</span><span className="text-sm font-medium">{T.dayShort(x.d)}, {T.dateText(x.d)}</span></Button>)}</div><Button variant="ghost" onClick={() => setNeu(false)}>Zurück</Button></>
+        : priv ? <><Reservieren b={b} onFertig={d => { zu(); setTag(d); }} />{b.serie && <p className="text-sm text-muted-foreground">Das wiederholt sich. Änderungen gelten nur für diesen Tag.</p>}
+          <div className="grid gap-2 border-t pt-4"><Button variant="outline" onClick={() => b.abs ? tu('blockWeg', { id: b.id }, { ok: 'Wieder frei.' }) : mach('blockWeg', {}, { ok: 'Wieder frei.' })}><Trash2 />{b.serie ? 'Nur diesen Tag freigeben' : 'Zeit wieder freigeben'}</Button>{b.serie && <Button variant="outline" onClick={() => mach('blockWeg', { alle: true }, { ok: 'Ab hier wieder frei.' })}><Trash2 />Diesen und alle folgenden freigeben</Button>}</div></>
+          : <>
+            {b.phone && <Button variant="secondary" className="justify-start" asChild><a href={'tel:' + b.phone.replace(/\s/g, '')}><Phone />{b.phone}</a></Button>}
+            <p>{b.src === 'tel' ? 'Von dir eingetragen' : 'Online gebucht'}{b.pay ? `, ${geld(b.amount, cfg.land)} ${b.pay === 'voucher' ? 'mit Gutschein' : 'angezahlt'}` : ''}. {preis(b, cfg.land) && `Preis: ${preis(b, cfg.land)}.`}{b.wait && ' Möchte gern früher kommen.'}{b.email && <><br />{b.email}</>}</p>
+            {(b.adr || b.felder || b.prod) && <dl className="grid gap-2 rounded-lg border px-4 py-3">
+              {b.adr && <div className="flex gap-2"><dt><MapPin className="mt-0.5 size-5 text-muted-foreground" /><span className="sr-only">Adresse</span></dt><dd><a className="text" target="_blank" rel="noopener" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.adr)}>{b.adr}</a></dd></div>}
+              {b.felder?.map(f => <div key={f.label}><dt className="text-sm text-muted-foreground">{f.label}</dt><dd className="break-words">{f.wert}</dd></div>)}
+              {b.prod && <div className="flex gap-2"><dt><Package className="mt-0.5 size-5 text-muted-foreground" /><span className="sr-only">Produkte</span></dt><dd>{b.prod.map(p => `${p.n} × ${p.name} (${geld(p.n * p.price, cfg.land)})`).join(', ')}</dd></div>}</dl>}
+            {b.err && <p className="text-warnung">{b.err}</p>}
+            {b.st === 'req' && <div className="grid gap-2"><WhatsApp b={b} kind="steht" vorher="confirm" size="lg">Bestätigen und schreiben</WhatsApp><Button variant="outline" onClick={() => mach('cancel', {}, { ok: 'Abgelehnt. Die Zeit ist wieder frei.' })}><XCircle />Ablehnen</Button></div>}
+            {b.st === 'verify' && <p className="text-muted-foreground">Der Kunde muss noch auf den Link in seiner Nachricht tippen. Sonst wird die Zeit nach 30 Minuten wieder frei.</p>}{b.st === 'pay' && <p className="text-muted-foreground">Der Kunde ist gerade bei der Zahlung.</p>}
+            {b.phone && Object.keys(b.msg || {}).some(k => KIND[k]) && <dl className="grid gap-1 rounded-lg bg-muted px-4 py-3">{Object.entries(b.msg).filter(([k]) => KIND[k]).map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-3"><dt>{KIND[k]}</dt><dd className={v === 'offen' ? 'font-semibold text-warnung' : 'text-muted-foreground'}>{STAND[v]}</dd></div>)}</dl>}
+            {offen.map(k => <div key={k} className="flex flex-wrap items-center gap-1"><WhatsApp b={b} kind={k}>{KIND[k]} schreiben</WhatsApp><Sms b={b} kind={k} /></div>)}
+            {b.st === 'vor' && <><p className="rounded-lg bg-warnung-flaeche px-4 py-3 text-warnung"><b>{b.msg?.vorschlag === 'offen' ? 'Der Kunde weiß noch nichts.' : 'Wartet auf Antwort.'}</b> Der Termin am {wann(b.alt)} ist abgesagt, diese Zeit ist als Ersatz vorgeschlagen und reserviert{b.msg?.vorschlag === 'offen' ? '.' : ` bis ${N.bis(b.until, { 'zeit.uhr': '{zeit} Uhr' }, 'de')}.`}</p>
+              <div className="grid gap-2"><Button variant="outline" onClick={() => mach('move', { d: b.d, s: b.s }, { ok: `${b.name} kommt ${wann(b)}.` })}><Check />Am Telefon zugesagt</Button><Button variant="outline" onClick={() => setAb(true)}><CalendarClock />Vorschlag ändern oder absagen</Button></div></>}
+            {b.st === 'ok' && <div className="grid gap-2">{begonnen ? <><Button onClick={() => mach('done', {}, { ok: 'Erledigt.' })}><Check />Fertig</Button><Button variant="outline" onClick={async () => { await mach('done', {}, { leise: true }); onWieder(b); }}><RotateCcw />Fertig, wieder in 5 Wochen</Button><Button variant="outline" onClick={() => mach('noshow', {}, { ok: 'Vermerkt. Die restliche Zeit ist wieder frei.' })}><UserX />Nicht gekommen</Button></>
+              : <><Button variant="outline" onClick={() => setNeu(true)}><CalendarClock />Verschieben</Button><Button variant="outline" onClick={() => setAb(true)}><XCircle />Absagen</Button></>}</div>}
+            {!priv && <div className="grid gap-1.5"><Textarea className="min-h-16" aria-label="Eigene Notiz" placeholder="Eigene Notiz, die nur du siehst" maxLength={300} value={notiz} onChange={e => setNotiz(e.target.value)} />{notiz !== (b.notiz || '') && <Button variant="secondary" size="sm" className="justify-self-start" onClick={() => tu('notiz', { id: b.id, notiz }, { ok: 'Notiz gespeichert.' })}>Notiz speichern</Button>}</div>}
+            {b.phone && b.st !== 'off' && cfg.sprachen.an.length > 1 && <div className="flex items-center justify-between gap-3"><span id="spr">Nachrichten auf</span><ToggleGroup type="single" aria-labelledby="spr" value={b.lang} onValueChange={v => v && tu('lang', { id: b.id, lang: v }, { leise: true })}>{sprachen.filter(s => cfg.sprachen.an.includes(s.code)).map(s => <ToggleGroupItem key={s.code} value={s.code} aria-label={s.name} title={s.name}><Flagge code={s.flagge} className="size-6" /></ToggleGroupItem>)}</ToggleGroup></div>}
+          </>}
+    </SheetContent></Sheet>
+  );
+}

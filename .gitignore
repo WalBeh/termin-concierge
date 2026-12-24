@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.dev.vars
+# Angaben zur Installation (Konto, Name, Adresse) gehören nicht ins Repo
+.*.json
+wrangler.*.json

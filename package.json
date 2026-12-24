@@ -1,0 +1,35 @@
+{
+  "name": "termin-concierge",
+  "version": "2.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bauen": "vite build --config oberflaeche/vite.config.js",
+    "test": "node test/logic.test.js && node test/server.test.mjs",
+    "einrichten": "node einrichten.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.4.0",
+    "circle-flags": "^2.8.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-day-picker": "^10.0.3",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0",
+    "vaul": "^1.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

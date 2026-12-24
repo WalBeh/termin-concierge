@@ -1,0 +1,236 @@
+// Prüft den Server mit einer echten lokalen Cloudflare-Umgebung. Fremde Dienste sind nachgestellt, es geht nichts nach draußen.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { createHmac } from 'node:crypto';
+import { mkdtempSync, rmSync, existsSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import a from 'node:assert/strict';
+import '../gemeinsam/logic.js';
+const T = globalThis.Termin, PORT = 8791, DIENSTE = 8792, U = `http://127.0.0.1:${PORT}`, daten = mkdtempSync(join(tmpdir(), 'termine-'));
+const SECRET = 'nur-fuer-tests-0123456789-0123456789', post = [], fehler = {}; let sessions = {};
+if (!existsSync('public')) mkdirSync('public');
+
+const mock = createServer((q, r) => { let b = ''; q.on('data', x => b += x); q.on('end', () => {
+  const [, dienst, ...rest] = q.url.split('/'), path = '/' + rest.join('/'); post.push({ dienst, path, method: q.method, body: b, head: q.headers });
+  const out = (x, s = 200) => { r.writeHead(s, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(x)); };
+  if (fehler[dienst]) return out({ message: 'Testfehler', error: { message: 'Testfehler' } }, fehler[dienst]);
+  if (dienst === 'stripe') {
+    if (path === '/v1/webhook_endpoints') return out({ id: 'we_1', secret: 'whsec_test' });
+    if (path === '/v1/refunds') return out({ id: 're_' + post.length });
+    if (path === '/v1/checkout/sessions') { const p = new URLSearchParams(b), id = 'cs_' + post.length; sessions[id] = { id, url: 'https://zahlung.test/' + id, status: 'open', payment_status: 'unpaid', metadata: { termin: p.get('metadata[termin]') }, amount_total: +p.get('line_items[0][price_data][unit_amount]') }; return out(sessions[id]); }
+    const id = path.split('/')[4], s = sessions[id]; if (path.endsWith('/expire')) { if (s.status !== 'open') return out({ error: { message: 'zu' } }, 400); s.status = 'expired'; } return out(s);
+  }
+  if (dienst === 'graph' && q.method === 'GET') return out({ data: vorlagen });
+  out({ id: 'x' + post.length });
+}); }).listen(DIENSTE);
+let vorlagen = [];
+
+let proc;
+async function hoch(code) {
+  proc = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--ip', '127.0.0.1', '--persist-to', daten, '--var', 'LOKAL:1', '--var', `TEST_DIENSTE:http://127.0.0.1:${DIENSTE}`, '--var', `APP_SECRET:${SECRET}`, '--var', `SETUP_CODE:${code}`, '--show-interactive-dev-session=false'],
+    { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: '1' } });
+  let log = ''; for (const s of [proc.stdout, proc.stderr]) s.on('data', x => { log += x; if (process.env.LAUT) process.stdout.write(x); });
+  for (let i = 0; i < 120; i++) { try { if ((await fetch(U + '/api/state')).ok) return; } catch {} await new Promise(r => setTimeout(r, 500)); }
+  throw new Error('Server startet nicht:\n' + log);
+}
+const runter = () => new Promise(r => { proc.on('exit', r); process.kill(-proc.pid, 'SIGTERM'); setTimeout(() => { try { process.kill(-proc.pid, 'SIGKILL'); } catch {} }, 4000).unref(); });
+let cookie = '', ip = 1;
+const req = async (path, body, { admin, from, origin = U } = {}) => {
+  const r = await fetch(U + path, { method: body ? 'POST' : 'GET', headers: { ...(body ? { 'Content-Type': 'application/json', Origin: origin } : {}), ...(admin ? { Cookie: cookie } : {}), 'CF-Connecting-IP': from || `10.0.0.${ip}` }, body: body && JSON.stringify(body), redirect: 'manual' });
+  const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j, h: r.headers };
+};
+const op = (o, x = {}) => req('/api/admin/op', { op: o, ...x }, { admin: true }), gut = async p => { const r = await p; a.equal(r.s, 200, JSON.stringify(r.j)); return r.j; };
+const verwaltung = () => gut(req('/api/admin', null, { admin: true })), warte = ms => new Promise(r => setTimeout(r, ms));
+const bis = async f => { for (let i = 0; i < 40; i++) { if (await f()) return; await warte(150); } throw new Error('Wartet vergeblich: ' + f); };
+let tag = T.add(T.wien(Date.now()).d, 7); while (!T.hours(tag)) tag = T.add(tag, 1);
+const tag2 = [1, 2, 3, 4, 5].map(i => T.add(tag, i)).find(d => T.hours(d));
+const kunde = (n, d, s, x = {}) => ({ d, s, svc: 'herren', name: 'Test Kunde' + n, phone: '066412345' + String(n).padStart(2, '0'), via: 'wa', lang: 'de', ...x });
+
+try {
+  await hoch('ersterCode-0123456789');
+  // Vor der Einrichtung
+  a.equal((await req('/api/admin')).s, 401); a.equal((await req('/api/book', kunde(1, tag, 540))).s, 403);
+  a.equal((await req('/api/start', { code: 'falsch', password: 'geheim-geheim' })).s, 403);
+  a.equal((await req('/api/start', { code: 'ersterCode-0123456789', password: 'kurz' })).s, 400);
+  const st = await req('/api/start', { code: 'ersterCode-0123456789', password: 'geheim-geheim' }); a.equal(st.s, 200, JSON.stringify(st.j));
+  const sc = st.h.get('set-cookie'); a.match(sc, /HttpOnly; Secure; SameSite=Lax/); cookie = sc.split(';')[0];
+  a.equal((await req('/api/start', { code: 'ersterCode-0123456789', password: 'geheim-zwei-2' })).s, 403, 'Code gilt nur einmal');
+  a.equal((await req('/api/admin/op', { op: 'cfg', set: { web: true } }, { admin: true, origin: 'https://boese.test' })).s, 403, 'fremde Seite');
+  a.equal((await req('/api/login', { password: 'falschfalsch' })).s, 401); a.equal((await req('/api/login', { password: 'geheim-geheim' })).s, 200);
+  a.equal((await req('/api/state')).j.neu, true); await gut(op('branche', { branche: 'friseur' })); await gut(op('cfg', { set: { sprachen: { std: 'de', an: ['tr', 'quatsch'] } } }));
+  a.deepEqual((await req('/api/state')).j.sprachen.map(x => x.code + x.flagge), ['deat', 'trtr']);
+  await gut(op('cfg', { set: { salon: { name: 'Salon Test', phone: '05572 1', email: 'salon@test.at' }, web: true, setup: 9 } }));
+  a.equal((await op('cfg', { set: { open: { 1: [600, 540] } } })).s, 400); a.equal((await op('cfg', { set: { quatsch: 1 } })).s, 400);
+
+  // Gleichzeitige Buchungen: genau eine gewinnt
+  const alle = await Promise.all(Array.from({ length: 20 }, (_, i) => req('/api/book', kunde(i, tag, 540), { from: `10.1.0.${i}` })));
+  a.equal(alle.filter(r => r.s === 200).length, 1, 'eine Buchung'); a.equal(alle.filter(r => r.s === 409).length, 19);
+  const t1 = alle.find(r => r.s === 200).j; a.equal(t1.st, 'req');
+  // Kunden sehen keine Daten anderer
+  const pub = JSON.stringify((await req('/api/state')).j); a(!/Kunde|0664|token|note|re_|whsec/.test(pub), pub);
+  // Reservieren hält die Zeit fest, für andere ist sie zu
+  const h = await gut(req('/api/hold', { d: tag, s: 600, svc: 'herren' }, { from: '10.2.0.1' })); a(h.hid);
+  a.equal((await req('/api/book', kunde(30, tag, 615), { from: '10.2.0.2' })).s, 409); a.equal((await req('/api/hold', { d: tag, s: 600, svc: 'herren' }, { from: '10.2.0.2' })).s, 409);
+  const t2 = await gut(req('/api/book', { ...kunde(31, tag, 600), hid: h.hid }, { from: '10.2.0.1' }));
+  // Der Betrieb bestätigt, Nachricht steht in der Liste
+  let v = await verwaltung(), b = v.rows.find(x => x.token === t1.token); await gut(op('confirm', { id: b.id }));
+  v = await verwaltung(); b = v.rows.find(x => x.id === b.id); a.equal(b.st, 'ok'); a.equal(b.msg.steht, 'offen');
+  let u = await gut(op('mark', { id: b.id, kind: 'steht' })); b = (await verwaltung()).rows.find(x => x.id === b.id); a.equal(b.msg.steht, 'auf');
+  await gut(op('undo', { undo: u.undo })); a.equal((await verwaltung()).rows.find(x => x.id === b.id).msg.steht, 'offen'); a.equal((await op('undo', { undo: u.undo })).s, 409);
+  // Höchstens zwei offene Termine je Nummer
+  await gut(req('/api/book', kunde(31, tag2, 540), { from: '10.2.0.3' })); a.equal((await req('/api/book', kunde(31, tag2, 660), { from: '10.2.0.4' })).s, 409);
+  // Höchstens acht offene Anfragen
+  const offeneTage = Array.from({ length: 14 }, (_, i) => T.add(tag2, i + 1)).filter(T.hours), voll2 = i => offeneTage[i / 6 | 0]; let voll = 0; for (let i = 0; i < 12; i++) { const r = await req('/api/book', kunde(40 + i, voll2(i), 540 + (i % 6) * 60), { from: `10.3.0.${i}` }); if (r.s === 429) voll++; }
+  a(voll >= 5, 'Anfragen begrenzt, abgelehnt: ' + voll);
+  // Kunde verschiebt und sagt ab
+  a.equal((await req(`/api/t/${t1.token}/move`, { d: tag, s: 600 })).s, 409); a.equal((await gut(req(`/api/t/${t1.token}/move`, { d: tag, s: 780 }))).s, 780);
+  a.match((await req(`/api/t/${t1.token}/termin.ics`)).j, /BEGIN:VEVENT[\s\S]*SUMMARY:Termin bei Salon Test/);
+  a.equal((await gut(req(`/api/t/${t1.token}/cancel`, {}))).st, 'off'); a.equal((await req('/api/t/abcdefghijklmnopqrstuvwx')).s, 404);
+  // Telefontermin, Urlaub, Profil
+  await gut(op('add', { d: tag, s: 840, svc: 'bart', name: 'Frau Telefon', phone: '0664 9998877' })); a.equal((await op('add', { d: tag, s: 855, svc: 'bart', name: 'X' })).s, 409);
+  await gut(op('away', { from: tag2, to: tag2, note: 'Geheimer Urlaub' })); a(!JSON.stringify((await req('/api/state')).j).includes('Geheim')); a.equal((await req('/api/hold', { d: tag2, s: 780, svc: 'herren' }, { from: '10.4.0.1' })).s, 409);
+  const v2 = await verwaltung(); await gut(op('awayDel', { away: v2.cfg.away[0].id }));
+  // Kalender-Abo
+  a.match((await req(new URL(v2.abo).pathname)).j, /Frau Telefon/); a.equal((await req('/kalender/abcdefghijklmnopqrstuvwxyz.ics')).s, 404);
+
+  // Neustart: alles noch da
+  const vorher = JSON.stringify((await verwaltung()).rows); await runter(); await hoch('zweiterCode-0123456789'); a.equal(JSON.stringify((await verwaltung()).rows), vorher, 'Daten überstehen den Neustart');
+  const neu = await gut(req('/api/start', { code: 'zweiterCode-0123456789', password: 'neues-passwort' })); a(neu.ok); a.equal((await req('/api/admin', null, { admin: true })).s, 401, 'alte Anmeldung ungültig');
+  const li = await req('/api/login', { password: 'neues-passwort' }); a.equal(li.s, 200); cookie = li.h.get('set-cookie').split(';')[0];
+  { const neu = cookie; cookie = 'frueher_' + neu; a.equal((await req('/api/admin', null, { admin: true })).s, 200, 'Anmeldung aus älteren Versionen gilt weiter'); cookie = neu; }
+
+  // Alles absagen, Platz für die nächsten Prüfungen
+  for (const r of (await verwaltung()).rows) if (['ok', 'req'].includes(r.st)) await gut(op('cancel', { id: r.id }));
+  // E-Mail
+  a.equal((await op('secret', { name: 'resend', value: 'quatschquatsch' })).s, 400);
+  await gut(op('secret', { name: 'resend', value: 're_testtesttest' })); await gut(op('cfg', { set: { mail: { from: 'termine@test.at' } } })); a.equal((await gut(op('mailTest'))).eigene, true);
+  v = await verwaltung(); a.equal(v.on.mail, true); a(!JSON.stringify(v).includes('re_test'), 'Schlüssel kommt nie zurück');
+  a.equal((await req('/api/book', kunde(60, tag, 540, { via: 'mail', email: 'quatsch' }), { from: '10.5.0.1' })).s, 400);
+  const m = await gut(req('/api/book', kunde(60, tag, 540, { via: 'mail', email: 'kunde@test.at' }), { from: '10.5.0.1' })); a.equal(m.st, 'verify'); a.equal(m.token, null, 'geheimer Link nur per E-Mail');
+  const brief = () => post.find(p => p.path === '/emails' && p.body.includes('bestätige')); await bis(brief); m.token = brief().body.match(/#t=([\w-]+)/)[1]; a((await verwaltung()).rows.find(x => x.token === m.token));
+  a.equal((await gut(req(`/api/t/${m.token}`))).st, 'verify', 'nur öffnen bestätigt nicht'); a.equal((await gut(req(`/api/t/${m.token}/confirm`, {}))).st, 'ok');
+  await bis(() => post.some(p => p.path === '/emails' && p.body.includes('termin.ics') && p.body.includes(m.token) && p.head['idempotency-key']));
+  fehler.resend = 422; b = (await verwaltung()).rows.find(x => x.token === m.token); await gut(op('move', { id: b.id, d: tag, s: 660 })); await bis(async () => (await verwaltung()).rows.find(x => x.id === b.id).err); a.equal((await verwaltung()).rows.find(x => x.id === b.id).msg.verschoben, 'offen'); delete fehler.resend;
+
+  // Anzahlung
+  await gut(op('secret', { name: 'stripe', value: 'sk_test_abcdefgh' })); await gut(op('cfg', { set: { dep: { on: true, amount: 20 } } }));
+  a.equal((await req('/api/book', kunde(70, tag, 540), { from: '10.6.0.1' })).s, 400);
+  const ok = { ok1: true, ok2: true }, p1 = await gut(req('/api/book', kunde(70, tag, 540, ok), { from: '10.6.0.1' })); a.equal(p1.st, 'pay'); const sid = p1.url.split('/').pop();
+  Object.assign(sessions[sid], { status: 'complete', payment_status: 'paid', payment_intent: 'pi_1' });
+  const hook = async (s, key = 'whsec_test') => { const body = JSON.stringify({ type: 'checkout.session.completed', data: { object: s } }), t = Math.floor(Date.now() / 1000); return (await fetch(U + '/api/stripe', { method: 'POST', body, headers: { 'Stripe-Signature': `t=${t},v1=${createHmac('sha256', key).update(`${t}.${body}`).digest('hex')}` } })).status; };
+  a.equal(await hook(sessions[sid], 'falsch'), 400); a.equal(await hook(sessions[sid]), 200); a.equal(await hook(sessions[sid]), 200);
+  a.equal((await gut(req(`/api/t/${p1.token}`))).st, 'ok');
+  const g = await gut(req(`/api/t/${p1.token}/cancel`, { how: 'voucher' })); a.equal(g.end.how, 'voucher');
+  const p2 = await gut(req('/api/book', kunde(71, tag, 540, { ...ok, pay: 'voucher', code: g.end.code }), { from: '10.6.0.2' })); a.equal(p2.st, 'ok');
+  a.equal((await req('/api/book', kunde(72, tag, 780, { ...ok, pay: 'voucher', code: g.end.code }), { from: '10.6.0.3' })).s, 400, 'Gutschein gilt einmal');
+  const p3 = await gut(req('/api/book', kunde(73, tag, 840, ok), { from: '10.6.0.4' })), s3 = p3.url.split('/').pop(); Object.assign(sessions[s3], { status: 'complete', payment_status: 'paid', payment_intent: 'pi_3' });
+  a.equal((await gut(req(`/api/t/${p3.token}`))).st, 'ok', 'ohne Webhook beim Zurückkommen'); await gut(req(`/api/t/${p3.token}/cancel`, { how: 'money' })); await bis(() => post.some(p => p.path === '/v1/refunds' && p.body.includes('pi_3')));
+  await gut(op('cfg', { set: { dep: { on: false, amount: 20 } } }));
+
+  // Automatisches WhatsApp
+  await gut(op('secret', { name: 'wa', value: 'EAAtesttesttest' })); await gut(op('cfg', { set: { wa: { phoneId: '12345678', wabaId: '87654321' } } })); a.equal((await op('cfg', { set: { wa: { on: true } } })).s, 400);
+  await gut(op('waTemplates')); const an = post.filter(p => p.path.endsWith('/message_templates') && p.method === 'POST').map(p => JSON.parse(p.body)); a.equal(an.length, 14); vorlagen = an.map(x => ({ name: x.name, language: x.language, status: 'APPROVED' }));
+  a.equal((await gut(op('waCheck'))).ok, 14); await gut(op('cfg', { set: { wa: { on: true } } })); await gut(req('/api/book', kunde(80, tag2, 600, { lang: 'tr' }), { from: '10.7.0.1' })); await bis(() => post.some(p => p.path.endsWith('/12345678/messages') && p.body.includes('termin_bestaetigen_tr_')));
+  // Geänderter Text braucht eine neue Freigabe
+  a.equal((await verwaltung()).on.wa, true); await gut(op('spracheText', { code: 'tr', key: 'nachricht.steht.text', text: 'Selam {name}, {betrieb}: {wann}, {leistung}.' })); a.equal((await verwaltung()).on.wa, false); await gut(op('spracheText', { code: 'tr', key: 'nachricht.steht.text', text: '' })); a.equal((await verwaltung()).on.wa, true);
+  await gut(op('cfg', { set: { wa: { on: false } } }));
+
+  // Sprachpakete
+  const sp = async (c, h) => (await fetch(`${U}/api/sprache/${c}`, { headers: h || {} })).json();
+  a.equal((await sp('auto', { 'Accept-Language': 'tr-TR,tr;q=0.9' })).code, 'tr'); a.equal((await sp('auto', { 'Accept-Language': 'fr' })).code, 'de'); a.equal((await sp('tr')).texte['inhalt.leistung.bart'], 'Sakal');
+  const it = (await gut(req('/api/admin/sprache/de', null, { admin: true }))).md.replace('code: de', 'code: it').replace('name: Deutsch', 'name: Italiano').replace('flagge: at', 'flagge: it').replace('- app.weiter: Weiter', '- app.weiter: Avanti').replace('- app.leeren: Leeren\n', '').replace('Termin bei {betrieb}\n', 'Appuntamento\n');
+  const pr = await gut(op('sprache', { md: 'Gerne!\n```markdown\n' + it + '\n- quatsch.x: y\n```', probe: true })); a.deepEqual([pr.code, pr.fehlt, pr.unbekannt, pr.falsch, pr.da], ['it', ['app.leeren'], ['quatsch.x'], ['start.titel'], false]);
+  a.equal((await op('sprache', { md: 'Hallo' })).s, 400); await gut(op('sprache', { md: it })); await gut(op('cfg', { set: { sprachen: { std: 'de', an: ['tr', 'it'] } } }));
+  let ital = await sp('it'); a.equal(ital.texte['app.weiter'], 'Avanti'); a.equal(ital.texte['app.leeren'], 'Leeren'); a.equal((await op('spracheText', { code: 'it', key: 'start.titel', text: 'Ciao' })).s, 400); a.equal((await op('spracheWeg', { code: 'it' })).s, 400);
+  // Umbenannte Leistung: alte Übersetzung gilt nicht mehr
+  const cf = (await verwaltung()).cfg; await gut(op('cfg', { set: { services: cf.services.map(x => x.id === 'bart' ? { ...x, name: 'Bart deluxe' } : x) } })); a.equal((await sp('tr')).texte['inhalt.leistung.bart'], 'Bart deluxe');
+
+  // Andere Branche: eigene Dauer, Puffer, Adresse, Fragen, Produkte, mehrere Plätze, Logo
+  await gut(op('branche', { branche: 'handwerk' })); await gut(op('cfg', { set: { produkte: { an: true, liste: [{ name: 'Steckdose', price: 12.5, icon: 'plug' }] }, look: { design: 'govuk', farbe: '#1D70B8' }, land: 'DE' } }));
+  const hw = (await req('/api/state')).j, pid = hw.produkte[0].id; a.equal(hw.look.design, 'govuk'); a.equal(hw.sprachen[0].flagge, 'de'); const tag3 = [8, 9, 10, 11, 12, 13].map(i => T.add(tag, i)).find(d => T.hours(d) && T.wd(d) < 6 && T.wd(d) > 0);
+  const hk = x => ({ ...kunde(90, tag3, 480, x), svc: 'stoerung' }), von = { from: '10.8.0.1' };
+  a.equal((await req('/api/book', hk({}), von)).j.key, 'fehler.adresse'); a.equal((await req('/api/book', hk({ adr: 'Marktplatz 1, Dornbirn' }), von)).j.field, 'f_anliegen'); a.equal((await req('/api/book', { ...hk({ adr: 'Marktplatz 1', felder: { anliegen: 'x' } }), s: 675 }, von)).s, 409, 'reicht in die Pause');
+  const hb = await gut(req('/api/book', hk({ adr: 'Marktplatz 1, Dornbirn', felder: { anliegen: 'Kein Strom' }, prod: { [pid]: 2 } }), von)), he = (await verwaltung()).rows.find(x => x.token === hb.token);
+  a.deepEqual([he.dur, he.puf, he.adr, he.felder[0].wert, he.prod[0].n, he.phone], [60, 30, 'Marktplatz 1, Dornbirn', 'Kein Strom', 2, '06641234590']); a.equal((await req('/api/book', { ...hk({ adr: 'Marktplatz 1', felder: { anliegen: 'x' } }), s: 555, phone: '01511234567' }, { from: '10.8.0.2' })).s, 409, 'Anfahrt gesperrt');
+  a.match((await req(new URL((await verwaltung()).abo).pathname)).j, /LOCATION:Marktplatz 1/); await gut(op('cfg', { set: { plaetze: 2 } })); a.equal((await op('add', { d: tag3, s: 480, svc: 'montage', name: 'Zweiter' })).s, 200); a.equal((await op('add', { d: tag3, s: 480, svc: 'montage', name: 'Dritter' })).s, 409);
+  // Slotlänge und Sicherheit: 15 Minuten mit -20 % werden als 12 verplant, gebuchte Termine bleiben gleich
+  await gut(op('branche', { branche: 'arzt' })); await gut(op('cfg', { set: { sicher: -20 } })); a.equal((await req('/api/state')).j.services.find(x => x.id === 'kontrolle').plan, 12); a((await verwaltung()).rows.find(x => x.token === hb.token).plan === 90);
+  const tag4 = [15, 16, 17, 18].map(i => T.add(tag, i)).find(d => T.hours(d) && T.wd(d) < 6 && T.wd(d) > 0), ak = (n, s) => req('/api/book', { ...kunde(n, tag4, s, { felder: { neu: 1 } }), svc: 'kontrolle' }, { from: `10.8.1.${n}` });
+  a.equal((await ak(91, 480)).s, 200); a.equal((await ak(92, 490)).s, 409); a.equal((await ak(93, 492)).s, 200); a.equal((await op('cfg', { set: { sicher: -60 } })).s, 400); await gut(op('branche', { branche: 'handwerk' }));
+  a.equal((await op('logo', { daten: 'data:image/svg+xml;base64,AAAA' })).s, 400); await gut(op('logo', { daten: 'data:image/png;base64,iVBORw0KGgo=' })); a.equal((await fetch(U + '/api/logo')).headers.get('content-type'), 'image/png');
+
+  // Eigene Zeiten: frei wählbar, mehrere Tage, wiederholt. Kunden sehen nur „belegt“, nie den Grund.
+  { let mo = T.add(tag, 21); while (T.wd(mo) !== 1 || !T.hours(mo)) mo = T.add(mo, 1); const eigene = async () => (await verwaltung()).rows.filter(x => x.src === 'priv'), vorher = (await eigene()).length;
+  const kd = await gut(op('add', { d: mo, s: 600, svc: 'angebot', name: 'Bleibt Stehen' }));
+  const z1 = await gut(op('block', { from: mo, to: mo, s: 595, e: 737, titel: 'Zahnarzt geheim' })); a.equal(z1.anzahl, 1); a((await verwaltung()).rows.some(x => x.id === kd.id && x.st === 'ok'), 'Kundentermin bleibt');
+  const offen = await req('/api/state'); a(!JSON.stringify(offen.j).includes('geheim')); a(offen.j.busy.some(x => x[0] === mo && x[1] === 595 && x[2] === 142)); a.equal((await req('/api/hold', { d: mo, s: 660, svc: 'angebot' }, { from: '10.8.2.1' })).s, 409);
+  const zb = (await eigene()).find(x => x.name === 'Zahnarzt geheim'); await gut(op('block', { id: zb.id, from: mo, s: 1140, e: 1200, titel: 'Abend' })); a.deepEqual([(await verwaltung()).rows.find(x => x.id === zb.id)].map(x => [x.s, x.dur, x.name])[0], [1140, 60, 'Abend']);
+  const zu2 = await gut(op('blockWeg', { id: zb.id })); a.equal((await eigene()).filter(x => T.active(x)).length, vorher); await gut(op('undo', { undo: zu2.undo })); a.equal((await eigene()).filter(x => T.active(x)).length, vorher + 1);
+  const reihe = await gut(op('block', { from: mo, to: T.add(mo, 6), s: 780, e: 840, wdh: 2, monate: 3 })), tageOffen = [0, 1, 2, 3, 4, 5, 6].filter(i => T.OPEN[T.wd(T.add(mo, i))]).length; a.equal(reihe.anzahl, tageOffen * 7);
+  const serie = (await eigene()).filter(x => x.serie).sort((x, y) => x.d < y.d ? -1 : 1); await gut(op('blockWeg', { id: serie[1].id, alle: true })); a.equal((await eigene()).filter(x => x.serie && T.active(x)).length, 1);
+  a.equal((await op('blockWeg', { id: kd.id })).s, 400); a.equal((await op('block', { from: T.add(tag, -40), s: 600, e: 660 })).s, 400); a.equal((await op('block', { from: mo, s: 660, e: 600 })).s, 400); }
+
+  // Erinnerung für den nächsten offenen Tag und automatisches Löschen nach 30 Tagen
+  const e = await gut(op('add', { d: tag, s: 900, svc: 'angebot', name: 'Erna Erinnerung', phone: '0664 7776655' })); await gut(op('mark', { id: e.id, kind: 'steht' }));
+  let vortag = T.add(tag, -1); while (!T.hours(vortag)) vortag = T.add(vortag, -1);
+  await gut(op('testTag', { d: vortag })); a.equal((await verwaltung()).rows.find(x => x.id === e.id).msg.erinnerung, 'offen');
+  await gut(op('testTag', { d: T.add(tag, 30) })); a((await verwaltung()).rows.some(x => x.id === e.id)); await gut(op('testTag', { d: T.add(tag, 31) })); a(!(await verwaltung()).rows.some(x => x.id === e.id), 'nach 30 Tagen gelöscht');
+
+  // Absagen mit Folgetermin
+  { await gut(op('branche', { branche: 'friseur' })); await gut(op('cfg', { set: { plaetze: 1, cancel: 48, prof: { part: 'all', max: 0 } } })); T.configure((await verwaltung()).cfg);
+  const tage = []; for (let d = T.add(tag, 30); tage.length < 4; d = T.add(d, 1)) if (T.hours(d) && T.wd(d) < 6) tage.push(d); const [A, B, C] = tage, W = T.wien(Date.now()).d;
+  let nr = 0; const z = async id => (await verwaltung()).rows.find(x => x.id === id), ich = (r, w, x) => req(`/api/t/${r.token}/${w}`, x), neu = async (d, s, x = {}) => z((await gut(op('add', { d, s, svc: 'herren', name: 'Mia ' + ++nr, phone: '0664 55500' + String(nr).padStart(2, '0'), ...x }))).id);
+  const frei = async (d, s) => { const h = await req('/api/hold', { d, s, svc: 'herren' }, { from: `10.20.0.${++nr}` }); if (h.j.hid) await req('/api/unhold', { hid: h.j.hid }); return h.s === 200; }, sperre = async d => (await verwaltung()).rows.filter(x => x.abs && x.d === d && T.active(x));
+  // Vorschlag, Rückgängig, Zusage
+  let k = await neu(A, 600), u = await gut(op('vorschlag', { id: k.id, d: B, s: 600 })), v = await z(k.id);
+  a.deepEqual([v.st, v.d, v.s, v.alt, v.runde, v.msg.vorschlag], ['vor', B, 600, { d: A, s: 600 }, 1, 'offen']); a(!await frei(A, 600), 'alte Zeit gesperrt'); a(!await frei(B, 600), 'neue Zeit gehalten'); a.equal((await sperre(A)).length, 1);
+  a.equal(v.until, T.toMs(B, 600) - 108e5, 'Frist läuft erst ab dem Öffnen');
+  await gut(op('undo', { undo: u.undo })); v = await z(k.id); a.deepEqual([v.st, v.d, v.s, v.alt], ['ok', A, 600, undefined]); a.equal((await sperre(A)).length, 0); a(await frei(B, 600));
+  u = await gut(op('vorschlag', { id: k.id, d: B, s: 600 })); await gut(op('mark', { id: k.id, kind: 'vorschlag' })); v = await z(k.id); a.equal(v.msg.vorschlag, 'auf'); a(Math.abs(v.until - Date.now() - 48 * 36e5) < 16 * 6e4);
+  let q = await gut(req('/api/t/' + k.token)); a.deepEqual([q.st, q.alt.s, q.late, q.until], ['vor', 600, false, v.until]);
+  a.match((await req(new URL((await verwaltung()).abo).pathname)).j, /noch offen/);
+  // Der Betrieb ändert den Vorschlag, der Kunde tippt noch auf den alten
+  await gut(op('vorschlag', { id: k.id, d: B, s: 720 })); a.equal((await ich(k, 'zusagen', { d: B, s: 600 })).j.key, 'fehler.vorschlag'); a.equal((await sperre(A)).length, 1); a.equal((await z(k.id)).runde, 1);
+  const undo = (await gut(op('mark', { id: k.id, kind: 'vorschlag' }))).undo; q = await gut(ich(k, 'zusagen', { d: B, s: 720 })); a.deepEqual([q.st, q.d, q.s], ['ok', B, 720]); a.equal((await ich(k, 'zusagen', { d: B, s: 720 })).s, 200, 'zweimal getippt');
+  a.equal((await op('undo', { undo })).s, 409, 'nach der Zusage kein Rückgängig'); v = await z(k.id); a.deepEqual([v.news, v.alt, v.until, v.kulant], ['zugesagt', undefined, null, false]); a(!await frei(A, 600), 'bleibt gesperrt');
+  // Andere Zeit, belegte Zeit, gesperrte alte Zeit
+  k = await neu(A, 780); await gut(op('vorschlag', { id: k.id, d: B, s: 840 })); a.equal((await ich(k, 'waehlen', { d: B, s: 720 })).s, 409); a.equal((await ich(k, 'waehlen', { d: A, s: 780 })).s, 409); a.equal((await gut(ich(k, 'waehlen', { d: C, s: 600 }))).st, 'ok'); a(await frei(B, 840), 'Vorschlag wieder frei'); a.equal((await z(k.id)).news, 'gewaehlt');
+  // Kein neuer Termin: altes Datum zählt wieder
+  k = await neu(A, 900); await gut(op('vorschlag', { id: k.id, d: B, s: 900 })); q = await gut(ich(k, 'cancel', {})); a.equal(q.st, 'off'); a.equal(q.wahl, false); v = await z(k.id); a.deepEqual([v.d, v.s, v.news], [A, 900, 'ohne']); a.equal((await ich(k, 'waehlen', { d: B, s: 900 })).s, 409);
+  // Frist vorbei: der Link gilt weiter
+  k = await neu(A, 960); await gut(op('vorschlag', { id: k.id, d: B, s: 960, sperren: false })); a(await frei(A, 960), 'auf Wunsch frei'); await gut(op('mark', { id: k.id, kind: 'vorschlag' })); await gut(op('testFrist', { id: k.id }));
+  v = await z(k.id); a.deepEqual([v.st, v.d, v.news, v.msg.absage], ['off', A, 'still', undefined]); a(await frei(B, 960)); a.equal((await gut(req('/api/t/' + k.token))).wahl, true); a.equal((await gut(ich(k, 'zusagen', { d: B, s: 960 }))).st, 'ok', 'kurz nach der Frist');
+  // Frist vorbei, aber nie geschrieben: die Absage steht noch an
+  k = await neu(C, 780); await gut(op('vorschlag', { id: k.id, d: C, s: 900 })); await gut(op('testFrist', { id: k.id })); v = await z(k.id); a.deepEqual([v.st, v.msg.absage, v.news], ['off', 'offen', '']);
+  // Überschneidung: nur der Rest der alten Zeit bleibt zu. Danach doch wieder die alte Zeit.
+  k = await neu(C, 1020 - 120); const plan = T.span(k); await gut(op('vorschlag', { id: k.id, d: C, s: 930 })); a.deepEqual((await sperre(C)).filter(x => x.s === 900).map(x => x.dur), [30]); await gut(op('vorschlag', { id: k.id, d: C, s: 900 })); a.equal((await sperre(C)).filter(x => x.s >= 900).length, 0); a(plan > 30);
+  // Am Telefon geklärt, aus einem offenen Vorschlag und direkt
+  await gut(op('move', { id: k.id, d: C, s: 900 })); v = await z(k.id); a.deepEqual([v.st, v.alt, v.msg.steht], ['ok', undefined, 'offen']);
+  await gut(op('move', { id: k.id, d: B, s: 840, tel: true, sperren: true })); a((await sperre(C)).some(x => x.s === 900));
+  // Ohne Vorschlag: Kunde wählt über seinen Link selbst
+  k = await neu(C, 1020 - 60 * 6); await gut(op('cancel', { id: k.id, sperren: true })); a(!await frei(C, 660)); a.equal((await z(k.id)).msg.absage, 'offen'); const spaeter = tage[3]; a.equal((await gut(ich(k, 'waehlen', { d: spaeter, s: 600 }))).st, 'ok'); a.equal((await z(k.id)).msg.absage, undefined);
+  // Ohne Nummer nur am Telefon, zu knapp gar nicht, belegt nicht
+  k = await neu(spaeter, 780, { phone: '' }); a.equal((await op('vorschlag', { id: k.id, d: spaeter, s: 900 })).s, 400); k = await neu(spaeter, 840); a.equal((await op('vorschlag', { id: k.id, d: spaeter, s: 600 })).s, 409); a.equal((await op('vorschlag', { id: k.id, d: W, s: 600 })).s >= 400, true); a.equal((await z(k.id)).st, 'ok');
+  // Anzahlung zieht mit, geht bei Schweigen zurück, danach geht es ohne weiter. Nie automatisch doppelt.
+  await gut(op('cfg', { set: { dep: { on: true, amount: 20 } } })); const zahle = async (n, d, s) => { const r = await gut(req('/api/book', kunde(n, d, s, { ok1: true, ok2: true }), { from: `10.21.0.${n}` })), id = r.url.split('/').pop(); Object.assign(sessions[id], { status: 'complete', payment_status: 'paid', payment_intent: 'pi_f' + n }); await gut(req('/api/t/' + r.token)); return (await verwaltung()).rows.find(x => x.token === r.token); }, rueck = n => post.filter(p => p.path === '/v1/refunds' && p.body.includes('pi_f' + n)).length;
+  const E = T.add(spaeter, 1), tg = [0, 1, 2, 3, 4, 5].map(i => T.add(E, i)).filter(d => T.hours(d) && T.wd(d) < 6), [F, G] = tg; k = await zahle(71, F, 600); await gut(op('vorschlag', { id: k.id, d: G, s: 600 })); q = await gut(ich(k, 'zusagen', { d: G, s: 600 })); a.deepEqual([q.st, q.pay, q.amount], ['ok', 'card', 20]); a.equal(rueck(71), 0);
+  k = await zahle(72, F, 780); await gut(op('vorschlag', { id: k.id, d: G, s: 780 })); q = await gut(ich(k, 'cancel', { how: 'voucher' })); a.match(q.end.code, /^GS-/); a.equal(rueck(72), 0);
+  k = await zahle(73, F, 840); await gut(op('vorschlag', { id: k.id, d: G, s: 840 })); await gut(op('mark', { id: k.id, kind: 'vorschlag' })); await gut(op('testFrist', { id: k.id })); await bis(() => rueck(73)); a.equal((await z(k.id)).msg.absage, 'offen', 'erfährt von der Rückzahlung'); q = await gut(ich(k, 'waehlen', { d: G, s: 840 })); a.deepEqual([q.st, q.pay], ['ok', null]); await gut(ich(k, 'cancel', {})); a.equal(rueck(73), 1);
+  const gs = q => q.end.code; { k = await zahle(75, F, 540); await gut(op('vorschlag', { id: k.id, d: G, s: 720 })); const code = gs(await gut(ich(k, 'cancel', { how: 'voucher' }))), g2 = await gut(req('/api/book', kunde(76, F, 720, { ok1: true, ok2: true, pay: 'voucher', code }), { from: '10.21.2.1' })); k = (await verwaltung()).rows.find(x => x.token === g2.token);
+    await gut(op('vorschlag', { id: k.id, d: G, s: 720 })); await gut(op('testFrist', { id: k.id })); q = await gut(req('/api/t/' + k.token)); const neuer = q.end.code; a.match(neuer, /^GS-/); a.notEqual(neuer, code); q = await gut(ich(k, 'waehlen', { d: G, s: 720 })); a.deepEqual([q.gut.code, q.gut.wert, q.pay], [neuer, 20, null], 'neuer Gutschein bleibt sichtbar'); }
+  await gut(op('cfg', { set: { dep: { on: false, amount: 20 } } }));
+  // Automatisch per E-Mail: Frist läuft sofort, Text nennt beide Zeiten, kein Rückgängig
+  const em = await gut(req('/api/book', kunde(74, F, 960, { via: 'mail', email: 'mia@test.at' }), { from: '10.21.1.1' })); a.equal(em.st, 'verify'); k = (await verwaltung()).rows.find(x => x.email === 'mia@test.at'); await gut(ich(k, 'confirm', {})); u = await gut(op('vorschlag', { id: k.id, d: G, s: 960 })); a.equal(u.undo, null);
+  const brief = () => post.find(p => p.path === '/emails' && p.body.includes('mia@test.at') && p.body.includes('verlegen')); await bis(brief); a(brief().body.includes(k.token) && !/\{\w+\}/.test(JSON.parse(brief().body).text), JSON.parse(brief().body).text); v = await z(k.id); a.equal(v.msg.vorschlag, 'auto'); a(v.until - Date.now() <= 48 * 36e5);
+  // Kurz vor dem Termin: kostenlos absagen bleibt möglich
+  let nah = T.add(W, 1); while (!T.hours(nah)) nah = T.add(nah, 1); await gut(op('cfg', { set: { cancel: 72 } })); if (T.toMs(nah, 960) - Date.now() < 72 * 36e5) { k = await neu(F, 900); await gut(op('vorschlag', { id: k.id, d: nah, s: 960 })); q = await gut(ich(k, 'zusagen', { d: nah, s: 960 })); a.equal(q.late, false); }
+  // Freigabe von Meta fehlt nur für die neue Vorlage: der Rest läuft weiter
+  await gut(op('cfg', { set: { salon: { ...(await verwaltung()).cfg.salon, name: 'Salon Test' }, services: (await verwaltung()).cfg.services } })); await gut(op('waTemplates')); const alle = post.filter(p => p.path.endsWith('/message_templates') && p.method === 'POST').map(p => JSON.parse(p.body)); vorlagen = alle.filter(x => !x.name.includes('_vorschlag_')).map(x => ({ name: x.name, language: x.language, status: 'APPROVED' }));
+  await gut(op('waCheck')); await gut(op('cfg', { set: { wa: { on: true } } })); let on = (await verwaltung()).on; a.equal(on.wa, true); a(!on.waFrei.includes('vorschlag') && on.waFrei.includes('steht')); k = await neu(F, 660); await gut(op('vorschlag', { id: k.id, d: G, s: 660 })); a.equal((await z(k.id)).msg.vorschlag, 'offen'); await gut(op('cfg', { set: { wa: { on: false } } })); }
+
+  // Zu viele Passwortversuche
+  let gesperrt = 0; for (let i = 0; i < 10; i++) if ((await req('/api/login', { password: 'falschfalsch' }, { from: '10.9.0.1' })).s === 429) gesperrt++; a(gesperrt >= 2);
+  console.log('Servertests ok');
+} finally { await runter().catch(() => {}); mock.close(); rmSync(daten, { recursive: true, force: true }); }
+

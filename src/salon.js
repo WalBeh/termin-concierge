@@ -1,0 +1,798 @@
+// Das Salon-Objekt: genau eine Instanz, in der alle Termine liegen. Der Name stammt aus der ersten Version und muss so bleiben.
+// Es arbeitet Änderungen nacheinander ab. Prüfen und Eintragen passieren ohne Pause dazwischen,
+// deshalb kann dieselbe Zeit nie zweimal vergeben werden.
+import { DurableObject } from 'cloudflare:workers';
+import '../gemeinsam/logic.js';
+import '../gemeinsam/sprache.js';
+import '../gemeinsam/branchen.js';
+import '../gemeinsam/farbe.js';
+import '../gemeinsam/nachrichten.js';
+import * as K from './krypto.js';
+import * as D from './dienste.js';
+import { terminDatei, aboDatei } from './kalender.js';
+import { kennung } from './kennung.js';
+import { PAKETE, DE, vorlage, plan } from './pakete.js';
+
+const T = globalThis.Termin, N = globalThis.Nachricht, S = globalThis.Sprache, B = globalThis.Branchen, F = globalThis.Farbe;
+const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+const HOLD = 10 * MIN, VERIFY = 30 * MIN, KEEP_DAYS = 30, KEEP_PAID_DAYS = 180, SESSION = 90 * DAY;
+const MAX_OPEN = 2, MAX_REQ = 8, MAX_VERIFY = 10, MAX_HOLDS = 15, MAX_SOCKETS = 300;
+const START = {
+  ...T.DEFAULTS, v: 2, branche: '', services: B.BRANCHEN.find(b => b.id === 'leer').services, felder: [], produkte: { an: false, liste: [] }, prof: { part: 'all', max: 0 }, web: false, setup: 0,
+  salon: { name: 'Mein Betrieb', slogan: '', taetigkeit: '', kammer: '', owner: '', street: '', city: '', phone: '', whatsapp: '', email: '', uid: '' },
+  look: { design: 'shadcn', farbe: '#334155', icon: 'calendar-days', logo: 0 }, sprachen: { std: 'de', an: ['de'] },
+  mail: { from: '', ok: false }, dep: { on: false, amount: 20 }, wa: { on: false, phoneId: '', wabaId: '' }, bot: { site: '' }, base: '',
+};
+// Einstellungen aus Version 1 (nur Friseur, Deutsch und Türkisch, eine Dauer für alles) in die heutige Form bringen
+const ICONS = Object.fromEntries(B.BRANCHEN[0].services.map(s => [s.id, s.icon]));
+const ausV1 = ({ dur = 60, ...c }) => ({
+  ...c, v: 2, branche: 'friseur', slot: dur, setup: c.setup >= 5 ? 9 : c.setup ? c.setup + 1 : 0, look: { design: 'shadcn', farbe: '#2546c7', icon: 'scissors', logo: 0 }, sprachen: { std: 'de', an: ['de', 'tr'] },
+  salon: { name: 'Friseur', taetigkeit: B.BRANCHEN[0].taetigkeit, kammer: B.BRANCHEN[0].kammer, ...c.salon }, wa: { ...c.wa, on: false }, // die Vorlagen heißen jetzt anders
+  services: (c.services?.length ? c.services : B.BRANCHEN[0].services).map(s => ({ puf: 0, ab: false, ort: 'hier', info: '', icon: ICONS[s.id] || 'scissors', ...s, dur: null })),
+});
+const SECRETS = ['resend', 'stripe', 'stripeHook', 'wa', 'bot'];
+const WA_KINDS = ['bestaetigen', 'steht', 'erinnerung', 'verschoben', 'vorschlag', 'absage', 'abgesagt'], WA_EXTRA = ['vorschlag', 'absage']; // fehlt nur für diese die Freigabe, läuft alles andere weiter
+
+class Nein extends Error { constructor(text, status = 400, more = {}) { super(text); this.status = status; this.more = more; } }
+const must = (ok, text, status, more) => { if (!ok) throw new Nein(text, status, more); };
+// Meldungen für Kunden: der Browser zeigt sie über den Schlüssel in der Sprache des Kunden
+const kunde = (ok, key, status, more = {}) => { if (!ok) throw new Nein(S.fuelle(DE[key], more), status, { key, ...more }); };
+const json = (x, status = 200, headers = {}) => Response.json(x, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
+const str = (x, n) => String(x ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+const isDay = d => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
+const isMail = x => /^[^\s@<>"',;:]+@[^\s@<>"',;:]+\.[^\s@<>"',;:]{2,}$/.test(x) && x.length <= 120;
+const isMin = (x, step) => Number.isInteger(x) && x >= 0 && x <= 1440 && x % step === 0;
+const str2 = (x, n) => { const s = String(x ?? ''); must(s.length <= n, 'Dieser Text ist zu lang.'); return s; };
+const html = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+export class Salon extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    // Neue Spalten oder Tabellen nur ergänzen, nie löschen: So bleiben bei einem Update alle Daten erhalten.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS termine (id TEXT PRIMARY KEY, token TEXT UNIQUE, d TEXT NOT NULL, s INTEGER NOT NULL, st TEXT NOT NULL, until INTEGER, data TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS termine_tag ON termine (d);
+      CREATE TABLE IF NOT EXISTS werte (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS sitzungen (hash TEXT PRIMARY KEY, bis INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS bremse (k TEXT PRIMARY KEY, n INTEGER NOT NULL, bis INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS ausgang (id TEXT PRIMARY KEY, art TEXT NOT NULL, termin TEXT, data TEXT NOT NULL, ab INTEGER NOT NULL, versuche INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS gutscheine (code TEXT PRIMARY KEY, betrag INTEGER NOT NULL, erstellt INTEGER NOT NULL, benutzt INTEGER);
+      CREATE TABLE IF NOT EXISTS zahlungen (sid TEXT PRIMARY KEY, zeit INTEGER NOT NULL, betrag INTEGER NOT NULL, art TEXT NOT NULL, termin TEXT);`);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  /* ---------- Speicher ---------- */
+  get(k, def = null) { const r = this.sql.exec('SELECT v FROM werte WHERE k = ?', k).toArray()[0]; return r ? JSON.parse(r.v) : def; }
+  set(k, v) { this.sql.exec('INSERT INTO werte (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, JSON.stringify(v)); }
+  del(k) { this.sql.exec('DELETE FROM werte WHERE k = ?', k); }
+  cfg() {
+    let c = this.get('cfg'); if (c && !c.v) { c = ausV1(c); this.set('cfg', c); }
+    const r = { ...START, ...c }; for (const k of ['salon', 'mail', 'dep', 'wa', 'bot', 'prof', 'look', 'sprachen', 'produkte']) r[k] = { ...START[k], ...c?.[k] }; return r;
+  }
+  setCfg(c) { this.set('cfg', c); T.configure(c); }
+  row(r) { return r && { ...JSON.parse(r.data), id: r.id, token: r.token, d: r.d, s: r.s, st: r.st, until: r.until }; }
+  rows(where = '1', ...a) { return this.sql.exec(`SELECT * FROM termine WHERE ${where} ORDER BY d, s`, ...a).toArray().map(r => this.row(r)); }
+  byId(id) { return this.rows('id = ?', String(id))[0]; }
+  save(b) {
+    const { id, token, d, s, st, until, ...data } = b;
+    this.sql.exec('INSERT INTO termine (id, token, d, s, st, until, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET token = excluded.token, d = excluded.d, s = excluded.s, st = excluded.st, until = excluded.until, data = excluded.data',
+      id, token ?? null, d, s, st, until ?? null, JSON.stringify(data));
+    return b;
+  }
+  drop(id) { this.sql.exec('DELETE FROM termine WHERE id = ?', id); }
+  active(now = this.now()) { return this.rows('d >= ?', now.d).filter(T.active); }
+  now() { return T.wien(Date.now()); }
+  async secret(name) { const v = this.get('geheim:' + name); return v && K.unseal(this.env.APP_SECRET, v); }
+  has(name) { return this.get('geheim:' + name) != null; }
+  begin() {
+    // Abgelaufene Reservierungen verschwinden sofort. Offene Zahlungen erst, wenn Stripe die Zahlungsseite geschlossen hat.
+    const n = this.sql.exec("DELETE FROM termine WHERE st IN ('hold', 'verify') AND until <= ?", Date.now()).rowsWritten;
+    const c = this.cfg(), aus = this.rows("st = 'vor' AND until <= ?", Date.now()); T.configure(c);
+    for (const b of aus) this.verfallen(b);
+    if (n || aus.length) this.push(c);
+    return c;
+  }
+  // Bremse gegen Massenzugriffe: höchstens max Versuche je Schlüssel und Zeitraum
+  limit(k, max, ms) {
+    const t = Date.now(), r = this.sql.exec('SELECT n, bis FROM bremse WHERE k = ?', k).toArray()[0], live = r && r.bis > t;
+    const n = live ? r.n + 1 : 1;
+    if (n > max) return false;
+    this.sql.exec('INSERT INTO bremse (k, n, bis) VALUES (?, ?, ?) ON CONFLICT (k) DO UPDATE SET n = excluded.n, bis = excluded.bis', k, n, live ? r.bis : t + ms);
+    return true;
+  }
+  async who(req) { // gekürzter, verschlüsselter Schlüssel statt der IP-Adresse selbst
+    const ip = req.headers.get('CF-Connecting-IP') || 'lokal';
+    return (await K.hmac(this.env.APP_SECRET, 'ip:' + (ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip))).slice(0, 16);
+  }
+
+  /* ---------- Sprachen ---------- */
+  eigen(code) { return this.get('sprache:' + code); }
+  // Alle Sprachen, mitgelieferte und eigene. Bei Deutsch zeigt die Flagge das Land des Betriebs.
+  sprachen(c = this.cfg()) {
+    const l = Object.values(PAKETE).map(p => ({ ...p.meta, dabei: true }));
+    for (const r of this.sql.exec("SELECT v FROM werte WHERE k LIKE 'sprache:%'").toArray()) { const p = JSON.parse(r.v), i = l.findIndex(x => x.code === p.meta.code); if (i < 0) l.push({ ...p.meta, dabei: false }); else l[i] = { ...l[i], ...p.meta, geaendert: Object.keys(p.texte).length > 0 }; }
+    return l.map(x => /^de(-sie)?$/.test(x.code) && !this.eigen(x.code)?.meta.flagge ? { ...x, flagge: c.land.toLowerCase() } : x);
+  }
+  // Texte einer Sprache: eigene Änderungen vor dem mitgelieferten Paket, was fehlt, bleibt in der Standardsprache
+  texte(code, c = this.cfg(), luecken) {
+    const da = x => PAKETE[x] || this.eigen(x), namen = B.inhalte(c), eins = x => {
+      const t = { ...PAKETE[x]?.texte, ...this.eigen(x)?.texte }, e = this.eigen(x)?.texte || {};
+      // Übersetzte Namen aus den Vorlagen gelten nur, solange der Betrieb den Namen nicht geändert hat
+      for (const k in t) if (k.startsWith('inhalt.') && (!(k in namen) || (!(k in e) && namen[k] !== B.ORIGINAL[k]))) delete t[k];
+      return t;
+    };
+    if (!da(code)) code = c.sprachen.std;
+    const t = eins(code); if (/^de/.test(code)) for (const k in namen) t[k] ??= namen[k];
+    if (luecken) return t;
+    return { ...DE, ...namen, ...(da(c.sprachen.std) ? eins(c.sprachen.std) : {}), ...t };
+  }
+  waehle(wunsch, req, c) { // Wunsch des Kunden, sonst Sprache des Browsers, sonst Standard
+    const an = c.sprachen.an, kurz = x => x.split('-')[0]; if (an.includes(wunsch)) return wunsch;
+    if (wunsch === 'auto') for (const x of (req.headers.get('Accept-Language') || '').toLowerCase().split(',').map(x => x.split(';')[0].trim())) { if (x && kurz(x) === kurz(c.sprachen.std)) return c.sprachen.std; const hit = an.find(a => a === x) || an.find(a => kurz(a) === kurz(x)); if (x && hit) return hit; }
+    return c.sprachen.std;
+  }
+  paket(code, c = this.cfg()) {
+    const meta = this.sprachen(c).find(x => x.code === code); must(meta, 'Diese Sprache gibt es nicht.', 404);
+    const v = vorlage(c), t = this.texte(code, c, true);
+    return { meta, texte: t, md: S.schreibe(meta, t, plan(c), true), fehlt: Object.keys(v).filter(k => !t[k]), eigen: Object.keys(this.eigen(code)?.texte || {}) };
+  }
+  preis(n, c, l) { return new Intl.NumberFormat(T.LOC(l), { style: 'currency', currency: c.land === 'CH' ? 'CHF' : 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n); }
+
+  /* ---------- Verteiler ---------- */
+  async fetch(req) {
+    try {
+      const url = new URL(req.url), p = url.pathname, post = req.method === 'POST';
+      if (p === '/api/stripe' && post) return await this.stripeHook(req);
+      if (p.startsWith('/kalender/')) return await this.abo(p);
+      if (post || req.headers.get('Upgrade')) must(req.headers.get('Origin') === url.origin, 'Diese Anfrage kommt nicht von der Seite selbst.', 403);
+      const c = this.begin();
+      if (p === '/api/live') return await this.live(req);
+      if (p === '/api/state' && !post) return json(this.pub(c));
+      let body = {};
+      if (post) {
+        const raw = await req.text(); must(raw.length < (p === '/api/admin/op' ? 700000 : 20000), 'Zu viele Daten.', 413);
+        try { body = JSON.parse(raw || '{}'); } catch { throw new Nein('Ungültige Anfrage.'); }
+        must(body && typeof body === 'object' && !Array.isArray(body), 'Ungültige Anfrage.');
+      }
+      if (p.startsWith('/api/sprache/') && !post) { const code = this.waehle(p.slice(13), req, c); return json({ code, texte: this.texte(code, c) }); }
+      if (p === '/api/logo') {
+        const l = this.get('logo'); if (!l) return new Response(null, { status: 404 });
+        return new Response(Uint8Array.from(atob(l.b64), x => x.charCodeAt(0)), { headers: { 'Content-Type': l.typ, 'Cache-Control': 'public, max-age=31536000', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
+      }
+      if (p === '/api/hold' && post) return json(await this.hold(body, req));
+      if (p === '/api/unhold' && post) { this.unhold(body.hid); return json({ ok: true }); }
+      if (p === '/api/book' && post) return json(await this.book(body, req));
+      if (p === '/api/last' && post) return this.last(body);
+      const t = p.match(/^\/api\/t\/([\w-]{20,40})(?:\/(confirm|cancel|move|zusagen|waehlen|termin\.ics))?$/);
+      if (t) return await this.mine(t[1], t[2], body, post);
+      if (p === '/api/start' && post) return await this.start(body, req);
+      if (p === '/api/login' && post) return await this.login(body, req);
+      if (p.startsWith('/api/admin')) {
+        const s = await this.session(req);
+        if (!s) return json({ error: 'login', fresh: !this.get('passwort') }, 401);
+        if (p === '/api/admin' && !post) return json(await this.verwaltung(url.origin));
+        if (p.startsWith('/api/admin/sprache/') && !post) return json(this.paket(p.slice(19)));
+        if (p === '/api/admin/op' && post) return await this.op(body, s);
+      }
+      return json({ error: 'Nicht gefunden.' }, 404);
+    } catch (e) {
+      if (e instanceof Nein) return json({ error: e.message, ...e.more }, e.status);
+      if (e instanceof D.DienstFehler) return json({ error: e.message }, 502);
+      console.error(e?.stack || e);
+      return json({ error: DE['fehler.allgemein'], key: 'fehler.allgemein' }, 500);
+    }
+  }
+
+  /* ---------- Was Kunden sehen dürfen ---------- */
+  pub(c = this.cfg()) {
+    const now = this.now(), rows = this.active(now), full = [];
+    if (c.prof.max) for (const w of new Set(rows.filter(b => b.src === 'web').map(b => T.weekOf(b.d)))) if (T.onlineCount(rows, w) >= c.prof.max) full.push(w);
+    return {
+      t: 'state', ts: Date.now(), web: c.web, neu: c.setup < 9, open: c.open, cancel: c.cancel, frei: c.frei, land: c.land, plaetze: c.plaetze, part: c.prof.part, full,
+      away: c.away.filter(a => a.to >= now.d).map(({ from, to }) => ({ from, to })), // ohne Notiz
+      services: T.SERVICES.map(({ words, ...s }) => s), felder: c.felder, produkte: c.produkte.an ? c.produkte.liste : [], look: c.look, busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
+      sprachen: this.sprachen(c).filter(x => c.sprachen.an.includes(x.code)).map(({ code, name, flagge }) => ({ code, name, flagge })), sprache: c.sprachen.std, sv: this.get('sv', 0), dep: this.depOn(c) ? c.dep.amount : 0,
+      mail: this.mailOn(c), wa: this.waOn(c), bot: this.has('bot') ? c.bot.site : '', salon: { ...c.salon },
+    };
+  }
+  mailOn(c) { return !!(c.mail.ok && this.has('resend')); }
+  // Nur an, solange Meta genau die heutigen Texte freigegeben hat
+  waOn(c) { if (!c.wa.on || !this.has('wa')) return false; const ok = this.get('waOk', []); return Array.isArray(ok) && this.vorlagen(c).every(v => WA_EXTRA.includes(v.kind) || ok.includes(v.name)); }
+  waFrei(c) { const ok = this.get('waOk', []); return this.waOn(c) ? WA_KINDS.filter(k => this.vorlagen(c).every(v => v.kind !== k || ok.includes(v.name))) : []; }
+  depOn(c) { return !!(c.dep.on && this.has('stripe') && this.has('stripeHook')); }
+
+  async live(req) {
+    must(req.headers.get('Upgrade') === 'websocket', 'Nur für Live-Verbindungen.', 426);
+    const admin = new URL(req.url).searchParams.get('admin') === '1' && await this.session(req);
+    must(admin || this.ctx.getWebSockets('kunde').length < MAX_SOCKETS, 'Zu viele Verbindungen.', 503);
+    const { 0: client, 1: server } = new WebSocketPair();
+    this.ctx.acceptWebSocket(server, [admin ? 'admin' : 'kunde']);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  webSocketMessage() {}
+  webSocketClose(ws) { try { ws.close(); } catch {} }
+  push(c = this.cfg()) {
+    const send = (tag, x) => { for (const ws of this.ctx.getWebSockets(tag)) try { ws.send(x); } catch {} };
+    const k = this.ctx.getWebSockets('kunde').length ? JSON.stringify(this.pub(c)) : '';
+    if (k) send('kunde', k);
+    send('admin', '{"t":"neu"}');
+  }
+  // Nach jeder Änderung: alle offenen Seiten auffrischen, Nachrichten losschicken, Wecker stellen
+  async changed() { this.push(); await this.wake(); this.ctx.waitUntil(this.flush()); }
+
+  /* ---------- Buchen ---------- */
+  slot(b, dur, c, now, rows, skip) {
+    kunde(isDay(b.d) && isMin(b.s, 1), 'fehler.allgemein');
+    const ok = T.diff(now.d, b.d) <= T.HORIZON && T.isFree(rows, b.d, b.s, dur, now, T.WEB_LEAD, skip) && T.online(rows, c.prof, b, dur, skip);
+    kunde(ok, 'fehler.vergeben', 409, { taken: true });
+  }
+  unhold(hid) { if (typeof hid === 'string') { const b = this.byId(hid); if (b?.st === 'hold') { this.drop(b.id); this.push(); } } }
+  async hold(x, req) {
+    const c = this.cfg(), ip = await this.who(req);
+    kunde(c.web, 'fehler.aus', 403);
+    this.unhold(x.hid);
+    const now = this.now(), rows = this.active(now), holds = rows.filter(b => b.st === 'hold');
+    const svc = T.svc(x.svc); kunde(svc, 'fehler.allgemein');
+    this.slot(x, T.span(svc), c, now, rows);
+    // Wer zu viel reserviert, darf weiter buchen, blockiert aber niemanden mehr
+    if (holds.length >= MAX_HOLDS || holds.filter(b => b.ip === ip).length >= 3 || !this.limit('hold:' + ip, 60, HOUR)) return { hid: null, until: null };
+    const b = this.save({ id: 'h' + K.random(), d: x.d, s: x.s, dur: svc.dur, puf: svc.puf, plan: svc.plan, st: 'hold', src: 'web', ip, until: Date.now() + HOLD });
+    await this.changed();
+    return { hid: b.id, until: b.until };
+  }
+  async book(x, req) {
+    let c = this.cfg(); const ip = await this.who(req), lang = this.waehle(String(x.lang), req, c);
+    kunde(c.web, 'fehler.aus', 403);
+    const name = str(x.name, 60), phone = str(x.phone, 30), email = str(x.email, 120).toLowerCase(), via = x.via === 'mail' ? 'mail' : 'wa';
+    kunde(name.length >= 2 && !/https?:|www\./i.test(name), 'fehler.name', 400, { field: 'name' });
+    kunde(T.phoneOk(phone), 'fehler.telefon', 400, { field: 'phone' });
+    kunde(!email || isMail(email), 'fehler.email', 400, { field: 'email' });
+    kunde(via === 'wa' || (email && this.mailOn(c)), 'fehler.email', 400, { field: 'email' });
+    if (this.has('bot') && c.bot.site) kunde(await D.turnstile(this.env, await this.secret('bot'), str(x.bot, 3000), req.headers.get('CF-Connecting-IP')).catch(() => false), 'fehler.roboter', 403, { bot: true });
+    // Ab hier bis zum Eintragen ohne Wartezeit
+    c = this.begin();
+    const svc = T.svc(x.svc), now = this.now(), rows = this.active(now), held = rows.find(b => b.id === x.hid && b.st === 'hold');
+    kunde(svc, 'fehler.allgemein');
+    const more = this.angaben(x, svc, c);
+    this.slot(x, T.span(svc), c, now, rows, held?.id);
+    const open = rows.filter(b => b.src === 'web' && b.st !== 'hold' && b.st !== 'done' && (b.d > now.d || b.s > now.m) && (T.phoneKey(b.phone) === T.phoneKey(phone) || (email && b.email === email)));
+    kunde(open.length < MAX_OPEN, 'fehler.zuviele', 409, { field: 'phone', n: MAX_OPEN });
+    const dep = this.depOn(c), voucher = dep && x.pay === 'voucher';
+    if (dep) kunde(x.ok1 === true && x.ok2 === true, 'fehler.hinweise', 400, { field: 'ok1' });
+    const st = voucher ? 'ok' : dep ? 'pay' : via === 'mail' || this.waOn(c) ? 'verify' : 'req';
+    const busy = 'fehler.andrang';
+    if (st === 'req') kunde(rows.filter(b => b.st === 'req').length < MAX_REQ, busy, 429);
+    if (st === 'verify' || st === 'pay') kunde(rows.filter(b => b.st === st).length < MAX_VERIFY, busy, 429);
+    if (st === 'verify') kunde(this.limit('verify:alle', 50, DAY), busy, 429);
+    kunde(this.limit('book:' + ip, 15, DAY), busy, 429);
+    let code = null;
+    if (voucher) {
+      kunde(this.limit('code:' + ip, 10, HOUR), 'fehler.versuche', 429, { field: 'code' });
+      code = str(x.code, 20).toUpperCase();
+      kunde(this.sql.exec('UPDATE gutscheine SET benutzt = ? WHERE code = ? AND benutzt IS NULL', Date.now(), code).rowsWritten > 0, 'fehler.code', 400, { field: 'code' });
+    }
+    if (held) this.drop(held.id);
+    const b = this.save({
+      id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(svc), ...more, name, phone, email, lang, via, src: 'web', st,
+      wait: x.wait === true, created: Date.now(), until: st === 'verify' ? Date.now() + VERIFY : st === 'pay' ? Date.now() + HOLD : null, msg: {},
+      pay: voucher ? 'voucher' : null, amount: dep ? c.dep.amount : 0, ...(dep ? { consent: { at: Date.now(), cancel: c.cancel, amount: c.dep.amount } } : {}), news: st === 'req' ? '' : 'neu',
+    });
+    let url = null;
+    if (st === 'verify') this.notify(b, 'bestaetigen');
+    if (st === 'ok') this.notify(b, 'steht');
+    if (st === 'pay') {
+      try {
+        const tx = this.texte(lang, c), back = `${c.base || new URL(req.url).origin}/#t=${b.token}`;
+        const s = await D.stripe(this.env, await this.secret('stripe'), 'POST', '/checkout/sessions', {
+          mode: 'payment', success_url: back, cancel_url: back, locale: ['de', 'tr', 'en', 'it', 'fr', 'es', 'nl', 'pl', 'hu', 'hr', 'ro', 'cs', 'sk', 'sl', 'pt'].includes(lang.split('-')[0]) ? lang.split('-')[0] : 'auto', expires_at: Math.floor(Date.now() / 1000) + 31 * 60, client_reference_id: b.id, metadata: { termin: b.id }, ...(email ? { customer_email: email } : {}),
+          line_items: [{ quantity: 1, price_data: { currency: c.land === 'CH' ? 'chf' : 'eur', unit_amount: c.dep.amount * 100, product_data: { name: `${tx['buchung.anzahlung']}: ${tx['inhalt.leistung.' + svc.id]}, ${N.when(b, tx)}` } } }],
+        }, 'co-' + b.id);
+        this.save({ ...b, sid: s.id, url: s.url }); url = s.url;
+      } catch (e) { this.drop(b.id); await this.changed(); throw e; }
+    }
+    await this.changed();
+    // Bis zur Bestätigung geht der geheime Link nur per Nachricht raus. Sonst könnte ein Roboter selbst bestätigen.
+    return { token: st === 'verify' ? null : b.token, st, url };
+  }
+  dienst(s) { return { dur: s.dur, puf: s.puf, plan: s.plan, svc: s.id, sname: s.name, price: s.price, ab: s.ab, ort: s.ort }; }
+  // Eigene Felder, Adresse und Produkte des Betriebs prüfen
+  angaben(x, svc, c) {
+    const felder = [], prod = [], adr = svc.ort === 'kunde' ? str(x.adr, 160) : '';
+    kunde(svc.ort !== 'kunde' || adr.length >= 5, 'fehler.adresse', 400, { field: 'adr' });
+    for (const f of c.felder) {
+      const v = x.felder?.[f.id], wert = f.typ === 'janein' ? (v === true ? 'Ja' : '') : f.typ === 'auswahl' ? f.optionen[Number.isInteger(v) ? v : -1] || '' : str(v, f.typ === 'lang' ? 500 : 80);
+      kunde(!f.pflicht || wert, 'fehler.feld', 400, { field: 'f_' + f.id });
+      if (wert) felder.push({ label: f.label, wert });
+    }
+    if (c.produkte.an) for (const p of c.produkte.liste) { const n = Math.min(9, Math.max(0, x.prod?.[p.id] | 0)); if (n) prod.push({ id: p.id, name: p.name, price: p.price, n }); }
+    return { ...(adr ? { adr } : {}), ...(felder.length ? { felder } : {}), ...(prod.length ? { prod } : {}) };
+  }
+  last(x) { // merkt sich nur im Browser des Kunden den letzten Termin, 60 Tage lang
+    const c = 'letzter_termin=', attr = '; Path=/; Secure; SameSite=Lax; Max-Age=';
+    if (!x.d) return json({ ok: true }, 200, { 'Set-Cookie': c + attr + 0 });
+    must(isDay(x.d) && isMin(x.s, 1) && T.svc(x.svc), 'Ungültig.');
+    return json({ ok: true }, 200, { 'Set-Cookie': `${c}${x.d}.${x.s}.${encodeURIComponent(x.svc)}${attr}${60 * 86400}` });
+  }
+
+  /* ---------- Eigener Termin über den persönlichen Link ---------- */
+  titel(b, c) { return S.fuelle(this.texte(b.lang, c)['termin.name'], { betrieb: c.salon.name }); }
+  // Hat der Betrieb abgesagt, trifft den Kunden keine Absagefrist
+  late(b, c) { return b.st !== 'vor' && !b.kulant && T.toMs(b.d, b.s) - Date.now() < c.cancel * HOUR; }
+  view(b, c) {
+    return { d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
+      until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
+  }
+  async mine(token, what, x, post) {
+    let c = this.cfg(), b = this.rows('token = ?', token)[0];
+    kunde(b, 'fehler.weg', 404);
+    if (b.st === 'pay' && b.sid && !what) { await this.checkPay(b).catch(() => {}); b = this.byId(b.id) || b; }
+    if (what === 'termin.ics') return new Response(terminDatei(kennung(this.env), b, c.salon, `${c.base}/#t=${b.token}`, this.titel(b, c)), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="termin.ics"', 'Cache-Control': 'no-store' } });
+    if (!what) return json(this.view(b, c));
+    must(post, 'Nicht erlaubt.', 405);
+    if (what === 'zusagen' || what === 'waehlen') { b = this.antwort(b, x, what, c); this.vergiss(b.id); await this.changed(); return json(this.view(b, c)); }
+    kunde(T.toMs(b.d, b.s) > Date.now(), 'fehler.vorbei', 409);
+    if (what === 'confirm') {
+      if (b.st === 'verify') { b = this.save({ ...b, st: 'ok', until: null }); this.notify(b, 'steht'); await this.changed(); }
+      kunde(b.st === 'ok', 'fehler.geaendert', 409);
+    } else if (what === 'cancel') {
+      kunde(['ok', 'req', 'verify', 'pay', 'vor'].includes(b.st), 'fehler.geaendert', 409);
+      if (b.st === 'pay') { await this.expirePay(b); b = this.byId(b.id); if (!b) { await this.changed(); return json({ st: 'off', gone: true }); } kunde(b.st !== 'pay', 'fehler.zahlung', 409); }
+      if (b.st === 'verify') { this.drop(b.id); await this.changed(); return json({ st: 'off', gone: true }); }
+      const how = x.how === 'revoke' && this.view(b, c).revoke ? 'revoke' : this.late(b, c) ? 'late' : x.how === 'voucher' ? 'voucher' : 'money';
+      b = this.cancel(b, how, 'kunde'); await this.changed();
+    } else if (what === 'move') {
+      kunde(b.st === 'ok', 'fehler.geaendert', 409);
+      kunde(!this.late(b, c), 'fehler.geaendert', 409);
+      this.slot(x, T.span(b), c, this.now(), this.active(), b.id);
+      b = this.move(b, x.d, x.s); b.news = 'verschoben'; this.save(b); this.notify(b, 'verschoben', { nurAuto: true }); await this.changed();
+    }
+    this.vergiss(b.id);
+    return json(this.view(b, c));
+  }
+
+  /* ---------- Absage mit Folgetermin ---------- */
+  // Zustand „vor“: d und s sind schon die neue, reservierte Zeit, alt ist die abgesagte. Ohne Ja des Kunden wird daraus nie ein Termin.
+  antwort(b, x, what, c) {
+    const gleich = x.d === b.d && x.s === b.s;
+    if (what === 'zusagen' && gleich && b.st === 'ok') return b; // zweimal getippt
+    if (what === 'zusagen' && b.st === 'vor') { kunde(gleich, 'fehler.vorschlag', 409); return this.fest(b, b.d, b.s, 'zugesagt'); }
+    // Andere Zeit, auch noch nach der Frist. Die Wochengrenze für Online-Buchungen zählt hier nicht, denn abgesagt hat der Betrieb.
+    kunde(b.st === 'vor' || (b.st === 'off' && b.end?.wahl), 'fehler.geaendert', 409);
+    kunde(this.limit('wahl:' + b.id, 20, DAY), 'fehler.versuche', 429);
+    this.slot(x, T.span(b), { ...c, prof: { ...c.prof, max: 0 } }, this.now(), this.active(), b.id);
+    return this.fest(b, x.d, x.s, 'gewaehlt');
+  }
+  // Der neue Termin steht. Nach einer Rückzahlung läuft er ohne Anzahlung weiter.
+  fest(b, d, s, news, still = true) {
+    const zurueck = b.st === 'off', { alt, sperre, extra, ...r } = b;
+    b = this.save({ ...r, st: 'ok', d, s, until: null, end: null, msg: {}, err: '', news, wait: false, seq: (b.seq || 0) + 1, kulant: this.knapp(d, s), gut: b.end?.code ? { code: b.end.code, wert: b.amount } : b.gut, ...(zurueck ? { pay: null, amount: 0 } : {}) });
+    this.notify(b, 'steht', { nurAuto: still }); return b;
+  }
+  knapp(d, s) { return T.toMs(d, s) - Date.now() < this.cfg().cancel * HOUR; }
+  // Keine Antwort bis zur Frist. Nur wer noch nichts weiß oder Geld zurückbekommt, braucht dazu eine Nachricht.
+  verfallen(b) { this.vergiss(b.id); return this.cancel(b, 'money', 'frist'); }
+  // Die abgesagte Zeit bleibt zu, außer dem Teil, den der neue Termin selbst braucht
+  sperren(alt, plan, neu) {
+    let a = alt.s, e = alt.s + plan; if (neu && neu.d === alt.d && neu.s < e && neu.s + plan > a) { if (neu.s > a) e = neu.s; else a = neu.s + plan; }
+    return e - a < 5 ? null : this.save({ id: 'b' + K.random(9), d: alt.d, s: a, dur: e - a, name: 'Nach Absage gesperrt', svc: null, sname: 'Privat', phone: '', src: 'priv', abs: true, st: 'ok', created: Date.now(), msg: {} });
+  }
+  vergiss(id) { if (this.back?.rows.some(r => r.id === id)) this.back = null; } // der Kunde war schneller, Rückgängig gilt nicht mehr
+  move(b, d, s) { const m = { ...b.msg }; delete m.erinnerung; if (m.verschoben) delete m.verschoben; return this.save({ ...b, d, s, seq: (b.seq || 0) + 1, wait: false, kulant: false, msg: m }); }
+  // how: money, voucher, late (keine Rückgabe), revoke (Widerruf). by: kunde, betrieb oder frist
+  cancel(b, how, by) {
+    const was = b.st, wusste = b.msg?.vorschlag !== 'offen'; if (b.alt) { const { alt, sperre, ...r } = b; b = { ...r, ...alt, seq: (b.seq || 0) + 1 }; } // ohne Folgetermin zählt wieder das alte Datum, auch fürs Löschen
+    const voucherPaid = b.pay === 'voucher'; const c = this.cfg(), tx = this.texte(b.lang, c), preis = this.preis(b.amount || 0, c, b.lang); let extra = '', end = { by: by === 'kunde' ? by : 'betrieb', how: b.pay ? how : 'frei', ...(by !== 'kunde' && ['ok', 'vor'].includes(was) ? { wahl: true } : {}) };
+    if (b.pay && how !== 'late') {
+      if (how === 'voucher' || voucherPaid) {
+        end.how = 'voucher'; end.code = 'GS-' + K.code();
+        this.sql.exec('INSERT INTO gutscheine (code, betrag, erstellt) VALUES (?, ?, ?)', end.code, b.amount, Date.now());
+        extra = S.fuelle(tx['nachricht.gutschein'], { code: end.code, preis });
+      } else {
+        this.queue('refund', b.id, { pi: b.pi, amount: b.amount });
+        extra = S.fuelle(tx['nachricht.geld'], { preis });
+      }
+    }
+    b = this.save({ ...b, st: 'off', until: null, end, news: by === 'kunde' ? (was === 'vor' ? 'ohne' : 'abgesagt') : by === 'frist' && wusste ? 'still' : '', msg: {}, extra: '' });
+    if (by === 'kunde') this.notify(b, 'abgesagt', { nurAuto: true, extra });
+    else if (b.src !== 'priv' && (by === 'betrieb' || !wusste || b.pay)) this.notify(b, was === 'req' ? 'abgelehnt' : 'absage', { extra });
+    return b;
+  }
+
+  /* ---------- Nachrichten ---------- */
+  // Geht automatisch raus, wenn E-Mail oder WhatsApp eingerichtet ist. Sonst steht sie in der Liste des Betriebs zum Selberschicken.
+  notify(b, kind, { nurAuto, extra = '' } = {}) {
+    const how = this.kanal(b, kind);
+    if (how) this.queue(how, b.id, { kind, extra });
+    else if (nurAuto || !b.phone || kind === 'bestaetigen') return;
+    b.msg = { ...b.msg, [kind]: how ? 'auto' : 'offen' }; if (extra) b.extra = extra;
+    this.save(b);
+  }
+  // Womit diese Nachricht automatisch rausgeht: wa, mail oder null
+  kanal(b, kind, c = this.cfg()) {
+    const mail = b.email && this.mailOn(c);
+    const wa = b.via === 'wa' && b.phone && !(mail && kind === 'bestaetigen') && this.waFrei(c).includes(kind);
+    return wa ? 'wa' : mail ? 'mail' : null;
+  }
+  queue(art, termin, data, ab = Date.now()) { this.sql.exec('INSERT INTO ausgang (id, art, termin, data, ab) VALUES (?, ?, ?, ?, ?)', 'n' + K.random(12), art, termin, JSON.stringify(data), ab); }
+  async flush() {
+    if (this.sending) return this.sending;
+    this.sending = (async () => {
+      for (let i = 0; i < 40; i++) {
+        const r = this.sql.exec('SELECT * FROM ausgang WHERE ab <= ? ORDER BY ab LIMIT 1', Date.now()).toArray()[0]; if (!r) break;
+        const x = JSON.parse(r.data);
+        try { await this.deliver(r, x); this.sql.exec('DELETE FROM ausgang WHERE id = ?', r.id); } catch (e) {
+          const n = r.versuche + 1, fest = e.status >= 400 && e.status < 500 && ![408, 409, 429].includes(e.status);
+          if (r.art !== 'refund' && (n >= 5 || fest)) { this.sql.exec('DELETE FROM ausgang WHERE id = ?', r.id); this.failed(r.termin, x.kind, e.message); }
+          else {
+            this.sql.exec('UPDATE ausgang SET versuche = ?, ab = ? WHERE id = ?', n, Date.now() + Math.min(12 * HOUR, MIN * 5 ** Math.min(n, 5)), r.id);
+            if (r.art === 'refund') this.failed(r.termin, null, 'Rückzahlung hat noch nicht geklappt, die App versucht es weiter. ' + e.message);
+          }
+        }
+      }
+    })().finally(() => { this.sending = null; });
+    await this.sending; await this.wake();
+  }
+  failed(id, kind, text) {
+    const b = this.byId(id); if (!b) return;
+    if (kind && kind !== 'bestaetigen' && kind !== 'abgesagt' && b.phone) b.msg = { ...b.msg, [kind]: 'offen' };
+    this.save({ ...b, err: str(text, 240) }); this.push();
+  }
+  async deliver(r, x) {
+    const c = this.cfg(), b = this.byId(r.termin);
+    if (r.art === 'refund') {
+      const s = await D.stripe(this.env, await this.secret('stripe'), 'POST', '/refunds', { payment_intent: x.pi }, 're-' + x.pi);
+      this.sql.exec('INSERT OR IGNORE INTO zahlungen (sid, zeit, betrag, art, termin) VALUES (?, ?, ?, ?, ?)', s.id, Date.now(), -x.amount, 'zurück', r.termin);
+      if (b?.err) { this.save({ ...b, err: '' }); this.push(); } return;
+    }
+    if (!b || (x.kind === 'bestaetigen' && b.st !== 'verify') || (['steht', 'erinnerung', 'verschoben'].includes(x.kind) && b.st !== 'ok') || (x.kind === 'vorschlag' && b.st !== 'vor') || (x.kind === 'absage' && b.st !== 'off')) return; // inzwischen überholt
+    const tx = this.texte(b.lang, c), m = N.message(x.kind, b, { tx, betrieb: c.salon.name, base: c.base, extra: x.extra });
+    if (r.art === 'mail') {
+      const cal = ['steht', 'verschoben'].includes(x.kind), key = await this.secret('resend');
+      if (!key) throw new D.DienstFehler('Der Resend-Schlüssel fehlt.', 400);
+      const links = cal ? T.calendarLinks(b, this.titel(b, c), m.url) : null, s = c.salon, sig = [s.name, s.street, s.city, s.phone].filter(Boolean), f = F.toene(c.look.farbe).hell, kal = n => html(S.fuelle(tx['termin.kalender.ein'], { name: n }));
+      await D.mail(this.env, key, {
+        from: c.mail.from, to: b.email, replyTo: s.email || undefined, subject: m.subject, text: `${m.text}\n\n${m.button}:\n${m.url}\n\n${sig.join('\n')}`,
+        ics: cal ? terminDatei(kennung(this.env), b, s, m.url, this.titel(b, c)) : null,
+        html: `<!DOCTYPE html><html lang="${b.lang}"><body style="margin:0;background:#f4f4f5;padding:24px 12px;font:16px/1.5 Arial,sans-serif;color:#18181b"><div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:28px"><h1 style="font-size:22px;margin:0 0 12px">${html(m.subject)}</h1><p>${html(m.text)}</p><p style="margin:24px 0"><a href="${html(m.url)}" style="background:${f.farbe};color:${f.schrift};text-decoration:none;font-weight:bold;padding:14px 20px;border-radius:12px;display:inline-block">${html(m.button)}</a></p>${links ? `<p><a href="${html(links.google)}" style="color:${f.farbe}">${kal('Google')}</a> · <a href="${html(links.outlook)}" style="color:${f.farbe}">${kal('Outlook')}</a></p>` : ''}<p style="color:#52525b;font-size:14px;margin:24px 0 0">${sig.map(html).join('<br>')}</p></div></body></html>`,
+      }, r.id);
+    } else {
+      const lang = c.sprachen.an.includes(b.lang) ? b.lang : c.sprachen.std, v = this.vorlagen(c).find(v => v.kind === x.kind && v.code === lang), t = this.texte(lang, c);
+      const werte = { name: b.name.split(' ')[0], wann: N.when(b, t, lang), leistung: t['inhalt.leistung.' + b.svc] || b.sname, ...(x.kind === 'vorschlag' ? { alt: N.when(b.alt, t, lang), bis: N.bis(b.until, t, lang) } : {}) };
+      await D.waSend(this.env, await this.secret('wa'), c.wa.phoneId, { to: T.phoneKey(b.phone).slice(1), template: v.name, lang: v.language, vars: v.felder.map(k => werte[k]), token: m.url.includes('#t=') ? b.token : null });
+    }
+  }
+
+  /* ---------- Wecker ---------- */
+  nextTen() { const n = this.now(); return T.toMs(n.m < 600 ? n.d : T.add(n.d, 1), 600); }
+  async wake() {
+    const a = this.sql.exec("SELECT MIN(until) m FROM termine WHERE until IS NOT NULL AND st IN ('hold', 'verify', 'pay', 'vor')").one().m, b = this.sql.exec('SELECT MIN(ab) m FROM ausgang').one().m;
+    const t = Math.max(Date.now() + 500, Math.min(a ?? Infinity, b ?? Infinity, this.nextTen()));
+    if (await this.ctx.storage.getAlarm() !== t) await this.ctx.storage.setAlarm(t);
+  }
+  async alarm() {
+    this.begin();
+    for (const b of this.rows("st = 'pay' AND until <= ?", Date.now())) await this.expirePay(b).catch(() => { const x = this.byId(b.id); if (x?.st === 'pay') this.save({ ...x, until: Date.now() + 5 * MIN }); });
+    const n = this.now();
+    if (n.m >= 600 && this.get('tag') !== n.d) { this.set('tag', n.d); this.remind(n); this.clean(n); }
+    this.push(); await this.flush(); await this.wake();
+  }
+  // Täglich um 10 Uhr: automatisch für morgen, zum Selberschicken schon für den nächsten offenen Tag
+  remind(n) {
+    let next = T.add(n.d, 1); for (let i = 0; i < 14 && !T.hours(next); i++) next = T.add(next, 1);
+    const morgen = T.add(n.d, 1), c = this.cfg();
+    for (const b of this.rows("st = 'ok' AND d > ? AND d <= ?", n.d, next)) {
+      if (b.src === 'priv' || b.msg?.erinnerung) continue;
+      const auto = (b.email && this.mailOn(c)) || (b.via === 'wa' && this.waOn(c));
+      if (auto && b.d !== morgen) continue;
+      if (b.msg?.steht === 'offen') continue; // die Bestätigung steht noch in der Liste, das reicht
+      this.notify(b, 'erinnerung');
+    }
+  }
+  // Kundendaten verschwinden von selbst: 30 Tage nach dem Termin, bei Nicht-Erscheinen mit Anzahlung nach 180 Tagen
+  clean(n) {
+    this.sql.exec("DELETE FROM termine WHERE d < ? AND NOT (st = 'no' AND json_extract(data, '$.pay') IS NOT NULL)", T.add(n.d, -KEEP_DAYS));
+    this.sql.exec('DELETE FROM termine WHERE d < ?', T.add(n.d, -KEEP_PAID_DAYS));
+    this.sql.exec('DELETE FROM bremse WHERE bis < ?', Date.now()); this.sql.exec('DELETE FROM sitzungen WHERE bis < ?', Date.now());
+    this.sql.exec('DELETE FROM zahlungen WHERE zeit < ?', Date.now() - 2920 * DAY);
+    const c = this.cfg(), away = c.away.filter(a => a.to >= T.add(n.d, -KEEP_DAYS)); if (away.length !== c.away.length) this.setCfg({ ...c, away });
+  }
+
+  /* ---------- Anzahlung über Stripe ---------- */
+  async checkPay(b) { await this.settle(await D.stripe(this.env, await this.secret('stripe'), 'GET', '/checkout/sessions/' + b.sid)); }
+  async expirePay(b) {
+    if (!b.sid) { // Absturz zwischen Eintragen und Zahlungsseite: ohne Seite kann niemand zahlen
+      if (Date.now() - b.created > 2 * MIN) { this.drop(b.id); this.push(); } return;
+    }
+    const key = await this.secret('stripe');
+    const s = await D.stripe(this.env, key, 'POST', `/checkout/sessions/${b.sid}/expire`, {}).catch(() => D.stripe(this.env, key, 'GET', '/checkout/sessions/' + b.sid));
+    await this.settle(s);
+  }
+  async settle(s) {
+    const b = this.byId(s.metadata?.termin || s.client_reference_id);
+    if (s.payment_status === 'paid') {
+      const neu = this.sql.exec('INSERT OR IGNORE INTO zahlungen (sid, zeit, betrag, art, termin) VALUES (?, ?, ?, ?, ?)', s.id, Date.now(), Math.round(s.amount_total / 100), 'anzahlung', b?.id || null).rowsWritten > 0;
+      if (b?.st === 'pay') { const x = this.save({ ...b, st: 'ok', until: null, pay: 'card', pi: s.payment_intent, url: '' }); this.notify(x, 'steht'); await this.changed(); }
+      else if (neu) { this.queue('refund', b?.id || null, { pi: s.payment_intent, amount: Math.round(s.amount_total / 100) }); await this.changed(); } // Termin gibt es nicht mehr: Geld zurück
+    } else if (b?.st === 'pay') {
+      if (s.status === 'expired') { this.drop(b.id); await this.changed(); }
+      else if (s.status === 'complete') { this.save({ ...b, until: Date.now() + 30 * MIN }); await this.wake(); } // Überweisung läuft noch
+    }
+  }
+  async stripeHook(req) {
+    const secret = await this.secret('stripeHook'), raw = await req.text(); this.begin();
+    const ev = secret && raw.length < 200000 && await D.stripeEvent(secret, req.headers.get('Stripe-Signature'), raw);
+    if (!ev) return json({ error: 'Ungültige Signatur.' }, 400);
+    const s = ev.data?.object;
+    if (ev.type === 'checkout.session.async_payment_failed') { const b = this.byId(s.metadata?.termin); if (b?.st === 'pay') { this.drop(b.id); await this.changed(); } }
+    else if (ev.type.startsWith('checkout.session.')) await this.settle(s);
+    return json({ ok: true });
+  }
+
+  /* ---------- Zugang zur Verwaltung ---------- */
+  async session(req) {
+    // Ältere Versionen haben dem Namen etwas vorangestellt. Wer damit angemeldet ist, bleibt es.
+    const k = req.headers.get('Cookie') || '', t = (k.match(/(?:^|;\s*)sitzung=([\w-]{20,60})/) || k.match(/(?:^|;\s*)[a-z]+_sitzung=([\w-]{20,60})/))?.[1]; if (!t) return null;
+    const h = await K.sha(t); return this.sql.exec('SELECT hash FROM sitzungen WHERE hash = ? AND bis > ?', h, Date.now()).toArray()[0]?.hash || null;
+  }
+  async signIn() {
+    const t = K.random(32); this.sql.exec('INSERT INTO sitzungen (hash, bis) VALUES (?, ?)', await K.sha(t), Date.now() + SESSION);
+    return json({ ok: true }, 200, { 'Set-Cookie': `sitzung=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION / 1000}` });
+  }
+  // Erster Start oder vergessenes Passwort: nur mit dem Code, den das Einrichtungsskript anzeigt. Jeder Code gilt einmal.
+  async start(x, req) {
+    must(this.limit('start:' + await this.who(req), 10, HOUR), 'Zu viele Versuche. Bitte warte eine Stunde.', 429);
+    const want = this.env.SETUP_CODE || '', used = this.get('codeBenutzt'), h = await K.sha('code:' + want);
+    must(want.length >= 16 && used !== h && await K.same(str(x.code, 80), want), 'Dieser Einrichtungslink gilt nicht mehr. Lass dir von Claude Code einen neuen geben.', 403);
+    const pw = String(x.password ?? ''); must(pw.length >= 10 && pw.length <= 200, 'Das Passwort braucht mindestens 10 Zeichen.');
+    const p = await K.hashPassword(pw, this.env.APP_SECRET);
+    must(this.get('codeBenutzt') !== h, 'Dieser Einrichtungslink gilt nicht mehr.', 403);
+    this.set('passwort', p); this.set('codeBenutzt', h); this.sql.exec('DELETE FROM sitzungen');
+    return this.signIn();
+  }
+  async login(x, req) {
+    const k = 'login:' + await this.who(req), p = this.get('passwort');
+    must(this.limit(k, 8, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
+    must(p && await K.checkPassword(String(x.password ?? '').slice(0, 200), this.env.APP_SECRET, p), 'Das Passwort stimmt nicht.', 401);
+    this.sql.exec('DELETE FROM bremse WHERE k = ?', k);
+    return this.signIn();
+  }
+  async verwaltung(origin) {
+    if (this.env.HOST) origin = 'https://' + this.env.HOST; // nach einem Umzug gilt die neue Adresse, auch in alten Fenstern
+    let c = this.cfg(); const n = this.now();
+    // Die Adresse, unter der der Betrieb die App öffnet, steht in allen Links an Kunden. Eine eigene Domain gewinnt gegen workers.dev.
+    if (c.base !== origin && (!c.base || !origin.endsWith('.workers.dev'))) { c = { ...c, base: origin }; this.setCfg(c); }
+    if (!this.get('abo')) this.set('abo', K.random(24));
+    const { mail, wa, bot, ...rest } = c;
+    return { ts: Date.now(), cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.length])), sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, abo: `${c.base}/kalender/${this.get('abo')}.ics`,
+      rows: this.rows('d >= ?', T.add(n.d, -KEEP_DAYS)).map(({ consent, ip, sid, pi, url, ...b }) => b), offen: this.sql.exec("SELECT COUNT(*) n FROM ausgang WHERE art = 'refund'").one().n };
+  }
+  async abo(p) {
+    const t = p.match(/^\/kalender\/([\w-]{20,60})\.ics$/)?.[1], want = this.get('abo');
+    if (!t || !want || !await K.same(t, want)) return new Response('Nicht gefunden', { status: 404 });
+    const c = this.begin();
+    return new Response(aboDatei(kennung(this.env), this.rows('d >= ?', T.add(this.now().d, -KEEP_DAYS)).filter(b => ['ok', 'done', 'req', 'vor'].includes(b.st)), c.away, c.salon.name), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
+
+  /* ---------- Was der Betrieb tun kann ---------- */
+  snap(...rows) { this.back = { id: K.random(6), rows }; return this.back.id; } // [vorher] zum Rückgängigmachen, { id, neu } für neue Einträge
+  async op(x, session) {
+    const c = this.cfg(), now = this.now(), rows = this.active(now), id = x.id && String(x.id); let b = id ? this.byId(id) : null, undo = null, out = {};
+    const need = (...st) => must(b && (!st.length || st.includes(b.st)), 'Diesen Termin gibt es so nicht mehr. Die Ansicht ist jetzt wieder aktuell.', 409);
+    const free = (d, s, dur, skip, rs = rows) => { must(isDay(d) && isMin(s, 1), 'Diese Zeit gibt es nicht.'); must(T.isFree(rs, d, s, dur, now, 0, skip), 'Diese Zeit ist inzwischen belegt.', 409); };
+    const auto = (b, kind) => this.kanal(b, kind, c) || b.pay === 'card';
+    // Absagen: alte Zeit sperren oder eine frühere Sperre an die neue Zeit anpassen. Gibt zurück, was Rückgängig dafür braucht.
+    const alteZeit = (neu, will) => {
+      const vor = b.st === 'vor', da = vor && b.sperre && rows.find(r => r.id === b.sperre), z = da ? [b, da] : [b]; if (da) this.drop(da.id);
+      const r = (vor ? da : will) && this.sperren(vor ? b.alt : { d: b.d, s: b.s }, T.span(b), neu); return { id: r?.id || null, z: r ? [{ id: r.id, neu: true }, ...z] : z };
+    }, ohne = () => rows.filter(r => r.id !== b.id && r.id !== b.sperre), nochVor = () => must(b.st !== 'ok' || T.toMs(b.d, b.s) > Date.now(), 'Dieser Termin hat schon begonnen.', 409);
+    const laenge = n => { must(Number.isInteger(n) && n >= 5 && n <= 600 && n % 5 === 0, 'Bitte prüf die Dauer.'); return n; };
+    switch (x.op) {
+      case 'add': {
+        const phone = str(x.phone, 30), name = str(x.name, 60) || 'Telefonkunde', svc = T.svc(x.svc);
+        must(svc, 'Bitte wähl eine Leistung.'); must(!phone || T.phoneOk(phone), 'Bitte prüf die Handynummer.');
+        const dur = x.dur ? laenge(x.dur) : svc.dur, plan = x.dur ? T.planen(dur) + svc.puf : svc.plan; free(x.d, x.s, plan);
+        b = this.save({ id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(svc), dur, plan, ...(svc.ort === 'kunde' && x.adr ? { adr: str(x.adr, 160) } : {}), ...(x.notiz ? { notiz: str(x.notiz, 300) } : {}), name, phone, email: '', lang: c.sprachen.an.includes(x.lang) ? x.lang : c.sprachen.std, via: 'wa', src: 'tel', st: 'ok', created: Date.now(), msg: {}, pay: null, amount: 0 });
+        this.notify(b, 'steht'); out.id = b.id; if (!auto(b, 'steht')) undo = this.snap({ id: b.id, neu: true }); break;
+      }
+      // Eigene Zeit: frei wählbar, auch außerhalb der Öffnung, an mehreren Tagen oder wiederholt. Bestehende Termine bleiben stehen.
+      case 'block': {
+        const from = x.from, to = b ? from : x.to || from, dauer = x.e - x.s, wdh = b ? 0 : x.wdh || 0;
+        must(isDay(from) && isDay(to) && from >= now.d && from <= to && T.diff(from, to) < 60 && T.diff(now.d, from) < 400, 'Bitte prüf den Tag.');
+        must(Number.isInteger(x.s) && Number.isInteger(x.e) && x.s >= 0 && x.e <= 1440 && dauer >= 5 && (from > now.d || x.e > now.m), 'Bitte prüf die Uhrzeit.');
+        must([0, 1, 2, 4].includes(wdh) && (!wdh || [3, 6, 12].includes(x.monate)), 'Bitte prüf die Wiederholung.');
+        const daten = { s: x.s, dur: dauer, name: str(x.titel, 60) || 'Privat', voll: c.plaetze > 1 && x.voll === true };
+        if (b) { need('ok'); must(b.src === 'priv', 'Das ist ein Kundentermin.'); undo = this.snap(b); this.save({ ...b, ...daten, d: from, seq: (b.seq || 0) + 1 }); break; }
+        const tage = new Set(); for (let d = from; d <= to; d = T.add(d, 1)) if (from === to || T.OPEN[T.wd(d)]) for (let w = 0; w <= (wdh ? x.monate * 30.5 : 0); w += wdh * 7 || 1) tage.add(T.add(d, w));
+        must(tage.size, 'In diesen Tagen ist ohnehin zu.'); must(tage.size <= 160, 'Das sind zu viele Tage auf einmal. Bitte teil sie auf.');
+        const serie = tage.size > 1 ? 's' + K.random(6) : undefined, neu = [...tage].map(d => this.save({ id: 'b' + K.random(9), d, ...daten, ...(serie ? { serie } : {}), svc: null, sname: 'Privat', phone: '', src: 'priv', st: 'ok', created: Date.now(), msg: {} }));
+        out.anzahl = neu.length; undo = this.snap(...neu.map(r => ({ id: r.id, neu: true }))); break;
+      }
+      case 'blockWeg': {
+        need('ok'); must(b.src === 'priv', 'Das ist ein Kundentermin.'); const l = x.alle && b.serie ? rows.filter(r => r.serie === b.serie && r.st === 'ok' && r.d >= b.d) : [b];
+        undo = this.snap(...l); for (const r of l) this.save({ ...r, st: 'off' }); break;
+      }
+      // tel: am Telefon mit dem Kunden geklärt, weil der Betrieb absagen muss
+      case 'move': {
+        need('ok', 'vor'); free(x.d, x.s, T.span(b), null, ohne()); const vor = b.st === 'vor', frei = !auto(b, vor ? 'steht' : 'verschoben'), alt = vor || (x.tel && b.src !== 'priv') ? alteZeit(x, x.sperren === true) : { z: [b] };
+        if (frei) undo = this.snap(...alt.z);
+        if (vor) { this.fest(b, x.d, x.s, '', false); break; }
+        b = this.move(b, x.d, x.s); if (x.tel && this.knapp(x.d, x.s)) b = this.save({ ...b, kulant: true }); if (b.src !== 'priv') this.notify(b, 'verschoben'); break;
+      }
+      // Absagen und gleich eine neue Zeit freihalten, oder einen offenen Vorschlag ändern
+      case 'vorschlag': {
+        need('ok', 'vor'); must(b.src !== 'priv', 'Das ist deine eigene Zeit.'); nochVor(); const selbst = !this.kanal(b, 'vorschlag', c), bis = T.frist(Date.now(), x.d, x.s);
+        must(!selbst || b.phone, 'Ohne Handynummer geht das nur am Telefon.'); must(x.d !== b.d || x.s !== b.s, 'Das ist die bisherige Zeit.');
+        free(x.d, x.s, T.span(b), null, ohne()); must(bis, 'So kurzfristig geht das nur am Telefon.');
+        const vor = b.st === 'vor', alt = vor ? b.alt : { d: b.d, s: b.s }, { id: sperre, z } = alteZeit(x, x.sperren !== false);
+        // Von Hand geschickt, zählt die Frist erst, wenn WhatsApp geöffnet wurde. Bis dahin bleibt die Zeit bis kurz vorher frei gehalten.
+        b = this.save({ ...b, st: 'vor', d: x.d, s: x.s, alt, sperre, runde: (b.runde || 0) + !vor, until: selbst ? T.toMs(x.d, x.s) - 3 * HOUR : bis, seq: (b.seq || 0) + 1, wait: false, news: '', err: '', extra: '', msg: {} });
+        this.notify(b, 'vorschlag'); if (selbst) undo = this.snap(...z); break;
+      }
+      case 'confirm': need('req'); if (!auto(b, 'steht')) undo = this.snap(b); b = this.save({ ...b, st: 'ok', news: '' }); this.notify(b, 'steht'); break;
+      case 'cancel': {
+        need('ok', 'req', 'vor'); nochVor(); const frei = !auto(b, b.st === 'req' ? 'abgelehnt' : 'absage') && !b.pay, z = b.st === 'ok' && x.sperren === true ? alteZeit(null, true).z : [b];
+        if (frei) undo = this.snap(...z); this.cancel(b, 'money', 'betrieb'); break;
+      }
+      case 'done': need('ok'); undo = this.snap(b); this.save({ ...b, st: 'done' }); break;
+      case 'noshow': need('ok'); undo = this.snap(b); this.save({ ...b, st: 'no' }); break;
+      case 'mark': need(); must(b.msg?.[x.kind], 'Diese Nachricht gibt es nicht.'); undo = this.snap(b);
+        if (x.kind === 'vorschlag') { // die Frist, die im Text steht
+          need('vor'); const max = T.frist(Date.now(), b.d, b.s); must(max || x.how === 'weg', 'Dafür ist es zu knapp. Ruf bitte an.', 409); if (max) b.until = Number.isInteger(x.bis) && x.bis > Date.now() ? Math.min(x.bis, max) : max;
+        }
+        this.save({ ...b, msg: { ...b.msg, [x.kind]: x.how === 'weg' ? 'weg' : 'auf' }, err: '' }); break;
+      case 'seen': need(); this.save({ ...b, news: '', err: '' }); break;
+      case 'lang': need(); must(c.sprachen.an.includes(x.lang), 'Diese Sprache ist nicht aktiv.'); this.save({ ...b, lang: x.lang }); break;
+      case 'notiz': need(); this.save({ ...b, notiz: str(x.notiz, 300) }); break;
+      case 'undo': {
+        const u = this.back; must(u && u.id === x.undo, 'Das lässt sich nicht mehr rückgängig machen.', 409);
+        for (const r of u.rows) {
+          if (r.neu) { this.drop(r.id); continue; }
+          must(r.src === 'priv' || !T.active(r) || r.d < now.d || !T.busy(this.active(now), r.d, r.id).some(([a, e]) => a < r.s + T.span(r) && e > r.s), 'Die alte Zeit ist inzwischen vergeben.', 409);
+          this.save(r);
+        }
+        this.back = null; break;
+      }
+      case 'away': {
+        must(isDay(x.from) && isDay(x.to) && x.from <= x.to && T.diff(x.from, x.to) < 400, 'Bitte prüf die Tage.');
+        this.setCfg({ ...c, away: [...c.away, { id: 'a' + K.random(6), from: x.from, to: x.to, note: str(x.note, 40) || 'Geschlossen' }].sort((a, b) => a.from < b.from ? -1 : 1) }); break;
+      }
+      case 'awayDel': this.setCfg({ ...c, away: c.away.filter(a => a.id !== x.away) }); break;
+      case 'cfg': { const n = this.patch(c, x.set || {}); this.veraltet(c, n); this.setCfg(n); this.set('sv', this.get('sv', 0) + 1); break; }
+      case 'branche': {
+        const v = B.BRANCHEN.find(v => v.id === x.branche); must(v, 'Diese Vorlage gibt es nicht.');
+        const n = { ...c, branche: v.id, services: v.services, felder: v.felder, open: v.open, plaetze: v.plaetze, slot: v.slot, sicher: 0, produkte: { an: false, liste: v.produkte }, look: { ...c.look, farbe: v.farbe, icon: v.icon }, salon: { ...c.salon, taetigkeit: v.taetigkeit, kammer: v.kammer },
+          sprachen: { std: v.sprache, an: [v.sprache, ...c.sprachen.an.filter(s => !/^de/.test(s))] } };
+        this.veraltet(c, n); this.setCfg(n); this.set('sv', this.get('sv', 0) + 1); break;
+      }
+      case 'logo': {
+        if (!x.daten) { this.del('logo'); this.setCfg({ ...c, look: { ...c.look, logo: 0 } }); break; }
+        const m = String(x.daten).match(/^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/]+=*)$/); must(m && m[2].length < 400000, 'Das Bild ist zu groß oder kein PNG, JPG oder WebP.');
+        this.set('logo', { typ: m[1], b64: m[2] }); this.setCfg({ ...c, look: { ...c.look, logo: Date.now() } }); break;
+      }
+      // Sprachpaket einlesen. Mit probe wird nur geprüft und berichtet.
+      case 'sprache': {
+        const p = S.lies(str2(x.md, 200000)), q = S.pruefe(p, vorlage(c)); must(!q.fehler.length, q.fehler.join(' '));
+        const { code } = p.meta, gut = Object.fromEntries(Object.entries(p.texte).filter(([k]) => !q.unbekannt.includes(k) && !q.falsch.includes(k)).map(([k, v]) => [k, str(v, 1200)]));
+        Object.assign(out, { code, name: p.meta.name, flagge: p.meta.flagge, da: !!(PAKETE[code] || this.eigen(code)), anzahl: Object.keys(gut).length, fehlt: q.fehlt, unbekannt: q.unbekannt, falsch: q.falsch });
+        if (x.probe) return json({ ok: true, ...out });
+        must(this.eigen(code) || this.sprachen(c).length < 40, 'Mehr als 40 Sprachen gehen nicht.');
+        const alt = { ...PAKETE[code]?.texte }, neu = PAKETE[code] ? Object.fromEntries(Object.entries(gut).filter(([k, v]) => alt[k] !== v)) : gut;
+        this.set('sprache:' + code, { meta: { code, name: str(p.meta.name, 40), flagge: p.meta.flagge }, texte: neu }); this.set('sv', this.get('sv', 0) + 1); break;
+      }
+      case 'spracheText': { // einzelnen Text ändern, leer = zurück zum mitgelieferten
+        const v = vorlage(c), m = this.sprachen(c).find(s => s.code === x.code); must(m && x.key in v, 'Diesen Text gibt es nicht.');
+        const e = this.eigen(x.code) || { meta: { code: m.code, name: m.name, ...(/^de/.test(m.code) ? {} : { flagge: m.flagge }) }, texte: {} }, t = str(x.text, 1200);
+        if (!t) delete e.texte[x.key]; else { must(S.platzhalter(t) === S.platzhalter(v[x.key]), `Diese Platzhalter müssen im Text vorkommen: ${S.platzhalter(v[x.key]) || 'keine'}`); e.texte[x.key] = t; }
+        this.set('sprache:' + x.code, e); this.set('sv', this.get('sv', 0) + 1); break;
+      }
+      case 'spracheWeg': {
+        must(PAKETE[x.code] || !c.sprachen.an.includes(x.code), 'Schalte die Sprache zuerst aus.');
+        this.del('sprache:' + x.code); this.set('sv', this.get('sv', 0) + 1); break;
+      }
+      case 'secret': {
+        must(['resend', 'stripe', 'wa', 'bot'].includes(x.name), 'Unbekannter Schlüssel.');
+        const v = str(x.value, 600), next = { ...c };
+        if (x.name === 'resend') next.mail = { ...c.mail, ok: false }; if (x.name === 'wa') next.wa = { ...c.wa, on: false };
+        if (!v) { this.del('geheim:' + x.name); if (x.name === 'stripe') { this.del('geheim:stripeHook'); next.dep = { ...c.dep, on: false }; } this.setCfg(next); break; }
+        must(!/\s/.test(v) && v.length >= 10, 'Das sieht nicht wie ein vollständiger Schlüssel aus.');
+        if (x.name === 'resend') must(v.startsWith('re_'), 'Ein Resend-Schlüssel beginnt mit re_.');
+        if (x.name === 'stripe') {
+          must(/^(sk|rk)_(test|live)_/.test(v), 'Ein geheimer Stripe-Schlüssel beginnt mit sk_ oder rk_.');
+          must(!this.sql.exec("SELECT 1 FROM termine WHERE st = 'pay' LIMIT 1").toArray().length, 'Gerade bezahlt jemand. Bitte versuch es in ein paar Minuten noch einmal.', 409);
+          const h = await D.stripe(this.env, v, 'POST', '/webhook_endpoints', { url: c.base + '/api/stripe', enabled_events: ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired'] });
+          this.set('geheim:stripeHook', await K.seal(this.env.APP_SECRET, h.secret));
+        }
+        this.set('geheim:' + x.name, await K.seal(this.env.APP_SECRET, v)); this.setCfg({ ...this.cfg(), ...(x.name === 'resend' ? { mail: next.mail } : {}), ...(x.name === 'wa' ? { wa: next.wa } : {}) }); break;
+      }
+      case 'mailTest': {
+        const key = await this.secret('resend'); must(key, 'Trag zuerst den Resend-Schlüssel ein.'); must(c.mail.from, 'Trag zuerst den Absender ein.'); must(isMail(c.salon.email), 'Trag zuerst bei „Dein Betrieb“ deine eigene E-Mail-Adresse ein.');
+        const wer = c.salon.name; must(this.limit('mailtest', 10, HOUR), 'Zu viele Testmails. Bitte warte eine Stunde.', 429);
+        await D.mail(this.env, key, { from: c.mail.from, to: c.salon.email, subject: 'Testmail aus deiner Termin-App', text: `Wenn du das liest, funktionieren die E-Mails von ${wer} an deine Kunden.`, html: `<p>Wenn du das liest, funktionieren die E-Mails von ${html(wer)} an deine Kunden.</p>` });
+        const eigene = !/@resend\.dev>?$/i.test(c.mail.from); const n = this.cfg(); this.setCfg({ ...n, mail: { ...n.mail, ok: eigene } }); out.eigene = eigene; break;
+      }
+      case 'waTemplates': case 'waCheck': {
+        const key = await this.secret('wa'); must(key && c.wa.phoneId && c.wa.wabaId, 'Trag zuerst alle drei Angaben von Meta ein.');
+        const have = new Map((await D.waStatus(this.env, key, c.wa.wabaId)).data?.map(t => [t.name + ' ' + t.language, t.status]) || []); const l = this.vorlagen(c), frei = [];
+        for (const v of l) { const st = have.get(`${v.name} ${v.language}`); if (st === 'APPROVED') frei.push(v.name); else if (x.op === 'waTemplates' && !st) await D.waTemplate(this.env, key, c.wa.wabaId, { name: v.name, language: v.language, category: 'UTILITY', components: v.components }); }
+        const ok = frei.length, all = l.length; this.set('waOk', frei); Object.assign(out, { ok, all }); break;
+      }
+      case 'aboNeu': this.set('abo', K.random(24)); break;
+      case 'password': {
+        must(this.limit('pw', 8, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
+        must(await K.checkPassword(String(x.old ?? '').slice(0, 200), this.env.APP_SECRET, this.get('passwort')), 'Das bisherige Passwort stimmt nicht.');
+        const pw = String(x.password ?? ''); must(pw.length >= 10 && pw.length <= 200, 'Das neue Passwort braucht mindestens 10 Zeichen.');
+        this.set('passwort', await K.hashPassword(pw, this.env.APP_SECRET)); this.sql.exec('DELETE FROM sitzungen WHERE hash <> ?', session); break;
+      }
+      case 'testTag': { // nur in der lokalen Testumgebung: tut so, als wäre es an diesem Tag 10 Uhr
+        must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const n = { d: x.d, m: 600 }; this.remind(n); this.clean(n); break;
+      }
+      case 'testFrist': must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); need('vor'); this.save({ ...b, until: Date.now() - 1 }); this.begin(); break;
+      case 'logout': this.sql.exec('DELETE FROM sitzungen WHERE hash = ?', session); return json({ ok: true }, 200, { 'Set-Cookie': 'sitzung=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
+      default: throw new Nein('Das kennt die App nicht.');
+    }
+    await this.changed();
+    return json({ ok: true, undo, ...out });
+  }
+  // WhatsApp-Vorlagen für alle aktiven Sprachen. Der Name enthält eine Prüfsumme: Ändert sich ein Text, braucht es eine neue Freigabe.
+  vorlagen(c) {
+    const merk = [this.get('sv', 0), c.salon.name, c.base, c.sprachen.an.join()].join('|'); if (this.wv?.merk === merk) return this.wv.l;
+    const l = c.sprachen.an.flatMap(code => { const t = this.texte(code, c); return WA_KINDS.map(kind => {
+      const body = S.fuelle(t[`nachricht.${kind}.text`], { betrieb: c.salon.name }), button = S.fuelle(t[`nachricht.${kind}.knopf`], { betrieb: c.salon.name }).slice(0, 25), felder = [...new Set((body.match(/\{(name|wann|leistung|alt|bis)\}/g) || []).map(x => x.slice(1, -1)))];
+      const bsp = { name: 'Mehmet', wann: N.when({ d: '2027-01-14', s: 900 }, t, code), alt: N.when({ d: '2027-01-12', s: 900 }, t, code), bis: N.when({ d: '2027-01-13', s: 1020 }, t, code), leistung: t['inhalt.leistung.' + c.services[0].id] || c.services[0].name }, own = N.eigen(kind); let h = 5381; for (const x of body + button + c.base + (kind === 'absage' ? '#t' : '')) h = (h * 33 ^ x.charCodeAt(0)) >>> 0;
+      return { kind, code, felder, language: code.split('-')[0], name: `termin_${kind}_${code.replace(/-/g, '_')}_${h.toString(36)}`, components: [
+        { type: 'BODY', text: body.replace(/\{(name|wann|leistung|alt|bis)\}/g, (_, k) => `{{${felder.indexOf(k) + 1}}}`), example: { body_text: [felder.map(k => bsp[k])] } },
+        { type: 'BUTTONS', buttons: [{ type: 'URL', text: button, url: own ? c.base + '/#t={{1}}' : c.base + '/', ...(own ? { example: [c.base + '/#t=beispiel'] } : {}) }] }] };
+    }); });
+    this.wv = { merk, l }; return l;
+  }
+  // Ändert der Betrieb einen Namen, passen alte Übersetzungen davon nicht mehr
+  veraltet(alt, neu) {
+    const a = B.inhalte(alt), n = B.inhalte(neu), weg = Object.keys(n).filter(k => k in a && a[k] !== n[k]); if (!weg.length) return;
+    for (const { code } of this.sprachen(alt)) { const e = this.eigen(code); if (e && weg.some(k => k in e.texte)) { for (const k of weg) delete e.texte[k]; this.set('sprache:' + code, e); } }
+  }
+  // Prüft jede Einstellung einzeln und übernimmt nur Bekanntes
+  patch(c, set) {
+    const n = structuredClone(c), kennung = (x, p, i) => /^[a-z][a-z0-9_-]{0,30}$/.test(x || '') ? x : p + K.code(6).toLowerCase(), symbol = x => /^[a-z][a-z0-9-]{1,40}$/.test(x || '') ? x : 'calendar-days', einmal = l => must(new Set(l.map(x => x.id)).size === l.length, 'Ungültig.'), geld = (x, t) => { const p = Number(x); must(Number.isFinite(p) && p >= 0 && p <= 20000, t); return Math.round(p * 100) / 100; }, pick = (v, list, t) => { must(list.includes(v), t); return v; };
+    for (const [k, v] of Object.entries(set)) {
+      if (k === 'open') {
+        n.open = {}; for (const [d, o] of Object.entries(v || {})) { must(/^[0-6]$/.test(d) && Array.isArray(o) && [2, 4].includes(o.length) && o.every(m => isMin(m, 15)) && o[0] < o[1] && (o.length === 2 || (o[0] < o[2] && o[2] < o[3] && o[3] < o[1])), 'Bitte prüf die Öffnungszeiten. Die Pause muss dazwischen liegen.'); n.open[d] = o.slice(); }
+      } else if (k === 'plaetze') n.plaetze = pick(v, [1, 2, 3, 4, 5, 6], 'Bitte prüf die Zahl der Termine gleichzeitig.');
+      else if (k === 'slot') { must(Number.isInteger(v) && v >= 5 && v <= 480 && v % 5 === 0, 'Bitte prüf die Slotlänge.'); n.slot = v; }
+      else if (k === 'sicher') { must(Number.isInteger(v) && v >= -50 && v <= 100, 'Die Sicherheit geht von -50 bis +100 Prozent.'); n.sicher = v; }
+      else if (k === 'land') n.land = pick(v, ['AT', 'DE', 'CH'], 'Dieses Land kennt die App nicht.');
+      else if (k === 'look') { n.look = { ...n.look, design: /^[a-z][a-z0-9-]{0,30}$/.test(v?.design ?? n.look.design) ? v?.design ?? n.look.design : 'shadcn', icon: symbol(v?.icon ?? n.look.icon), farbe: String(v?.farbe ?? n.look.farbe).toLowerCase() }; must(F.ok(n.look.farbe), 'Bitte prüf die Farbe.'); }
+      else if (k === 'sprachen') {
+        const da = this.sprachen(c).map(s => s.code), an = [...new Set(Array.isArray(v?.an) ? v.an : [])].filter(x => da.includes(x)); must(da.includes(v?.std), 'Diese Sprache gibt es nicht.');
+        n.sprachen = { std: v.std, an: [v.std, ...an.filter(x => x !== v.std)] };
+      } else if (k === 'felder') {
+        must(Array.isArray(v) && v.length <= 8, 'Mehr als acht eigene Fragen gehen nicht.');
+        n.felder = v.map(f => { const label = str(f?.label, 80), typ = pick(f?.typ, ['text', 'lang', 'janein', 'auswahl'], 'Ungültig.'), optionen = typ === 'auswahl' ? (Array.isArray(f.optionen) ? f.optionen : []).map(o => str(o, 60)).filter(Boolean).slice(0, 12) : []; must(label.length >= 2, 'Jede Frage braucht einen Text.'); must(typ !== 'auswahl' || optionen.length >= 2, `„${label}“ braucht mindestens zwei Antworten zur Auswahl.`); return { id: kennung(f.id, 'f'), label, typ, pflicht: f.pflicht === true, optionen }; }); einmal(n.felder);
+      } else if (k === 'produkte') {
+        must(Array.isArray(v?.liste) && v.liste.length <= 40, 'Mehr als 40 Produkte gehen nicht.');
+        n.produkte = { an: v.an === true, liste: v.liste.map(p => { const name = str(p?.name, 60); must(name.length >= 2, 'Jedes Produkt braucht einen Namen.'); return { id: kennung(p.id, 'p'), name, icon: symbol(p.icon), price: geld(p.price, `Bitte prüf den Preis bei „${name}“.`) }; }) }; einmal(n.produkte.liste);
+      }
+      else if (k === 'cancel') n.cancel = pick(v, [0, 12, 24, 48, 72], 'Bitte prüf die Absagefrist.');
+      else if (k === 'web' || k === 'frei') n[k] = v === true;
+      else if (k === 'setup') n.setup = Math.max(n.setup, pick(v, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'Ungültig.'));
+      else if (k === 'prof') n.prof = { part: pick(v?.part, ['all', 'am', 'pm'], 'Ungültig.'), max: pick(v?.max, [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20], 'Ungültig.') };
+      else if (k === 'services') {
+        must(Array.isArray(v) && v.length >= 1 && v.length <= 30, 'Es braucht mindestens eine und höchstens 30 Leistungen.');
+        n.services = v.map(s => {
+          const name = str(s?.name, 60), dur = s?.dur ? Number(s.dur) : null, puf = Number(s?.puf || 0); must(name.length >= 2, 'Jede Leistung braucht einen Namen.');
+          must((dur === null || (Number.isInteger(dur) && dur >= 5 && dur <= 600 && dur % 5 === 0)) && Number.isInteger(puf) && puf >= 0 && puf <= 120 && puf % 5 === 0, `Bitte prüf die Dauer bei „${name}“.`);
+          return { id: kennung(s.id, 's'), name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160) };
+        }); einmal(n.services);
+      } else if (k === 'salon') { for (const f of Object.keys(START.salon)) if (f in v) n.salon[f] = str(v[f], 100); must(n.salon.name.length >= 2, 'Bitte gib den Namen deines Betriebs ein.'); must(!n.salon.whatsapp || T.phoneOk(n.salon.whatsapp), 'Bitte prüf die WhatsApp-Nummer.'); must(!n.salon.email || isMail(n.salon.email), 'Bitte prüf deine E-Mail-Adresse.'); }
+      else if (k === 'mail') { const f = str(v?.from, 140), a = f.match(/<([^<>]+)>$/)?.[1] || f; must(isMail(a), 'Bitte prüf den Absender, zum Beispiel termine@deine-domain.at.'); const from = f.includes('<') ? f : `${n.salon.name.replace(/[<>"]/g, '')} <${f}>`; n.mail = { from, ok: from === c.mail.from && c.mail.ok }; }
+      else if (k === 'dep') { const a = Number(v?.amount ?? n.dep.amount); must(Number.isInteger(a) && a >= 1 && a <= 200, 'Bitte prüf die Höhe der Anzahlung.'); must(!v.on || (this.has('stripe') && this.has('stripeHook')), 'Trag zuerst den Stripe-Schlüssel ein.'); n.dep = { on: v.on === true, amount: a }; }
+      else if (k === 'wa') {
+        const f = x => { const s = str(x, 30); must(!s || /^\d{5,30}$/.test(s), 'Die beiden Meta-Nummern bestehen nur aus Ziffern.'); return s; };
+        const phoneId = f(v.phoneId ?? n.wa.phoneId), wabaId = f(v.wabaId ?? n.wa.wabaId), gleich = phoneId === c.wa.phoneId && wabaId === c.wa.wabaId;
+        must(!v.on || (gleich && this.has('wa') && this.waOn({ ...c, wa: { ...c.wa, on: true } })), 'Erst müssen alle Vorlagen von Meta freigegeben sein.'); n.wa = { on: v.on === true, phoneId, wabaId }; if (!gleich) this.del('waOk');
+      } else if (k === 'bot') n.bot = { site: str(v?.site, 80) };
+      else throw new Nein('Unbekannte Einstellung.');
+    }
+    const sum = n.services.reduce((m, s) => s.price ? Math.min(m, s.price) : m, Infinity); must(!n.dep.on || n.dep.amount <= sum, 'Die Anzahlung ist höher als deine günstigste Leistung.');
+    return n;
+  }
+}

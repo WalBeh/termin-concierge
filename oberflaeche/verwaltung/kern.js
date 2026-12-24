@@ -1,0 +1,60 @@
+// Gemeinsames für die Verwaltung: Zeitlogik, Aufgabenliste, Stammkunden.
+import '#/logic.js';
+import '#/sprache.js';
+import '#/branchen.js';
+import '#/nachrichten.js';
+import { createContext, useContext } from 'react';
+import { jetzt } from '@/lib/server';
+import { geld } from '@/lib/utils';
+export const T = globalThis.Termin, N = globalThis.Nachricht, S = globalThis.Sprache, B = globalThis.Branchen;
+export const Kontext = createContext(null), useApp = () => useContext(Kontext);
+export const now = () => T.wien(jetzt());
+export const tagText = d => `${T.dayName(d, now())}, ${T.dateText(d)}`;
+export const wann = b => `${tagText(b.d)}, ${T.hm(b.s)} Uhr`;
+export const kurz = b => `${T.diff(now().d, b.d) < 2 && b.d >= now().d ? T.dayName(b.d, now()) : T.dayShort(b.d) + ', ' + T.dateText(b.d)}, ${T.hm(b.s)}`;
+export const kommt = b => { const n = now(); return b.d > n.d || (b.d === n.d && b.s > n.m); };
+export const KIND = { steht: 'Bestätigung', erinnerung: 'Erinnerung', verschoben: 'Neue Zeit mitteilen', vorschlag: 'Vorschlag mitteilen', absage: 'Absage mitteilen', abgelehnt: 'Absage der Anfrage' };
+const NEWS = { neu: 'Neu online gebucht', abgesagt: 'Hat abgesagt', verschoben: 'Hat verschoben', zugesagt: 'Hat zugesagt', gewaehlt: 'Hat eine andere Zeit gewählt', ohne: 'Möchte keinen neuen Termin', still: 'Keine Antwort' };
+// Diese Kunden rechnen noch mit ihrem alten Termin. Das steht ganz oben und bleibt, bis es erledigt ist.
+export const EILIG = ['vorschlag', 'absage'];
+// Alles, worum sich der Betrieb kümmern sollte: Anfragen zuerst, dann Nachrichten, dann Neuigkeiten
+export function aufgaben(rows) {
+  const r = [];
+  for (const b of rows) {
+    if (b.st === 'req' && kommt(b)) r.push({ art: 'anfrage', b, p: 0 });
+    for (const k in KIND) if (b.msg?.[k] === 'offen' && (EILIG.includes(k) || kommt(b))) r.push({ art: EILIG.includes(k) ? 'eilig' : 'nachricht', kind: k, b, p: EILIG.includes(k) ? -1 : 1 });
+    if (NEWS[b.news] || b.err) r.push({ art: 'news', b, text: NEWS[b.news] || 'Hinweis', p: 2 });
+  }
+  return r.sort((x, y) => x.p - y.p || (x.b.d + x.b.s.toString().padStart(4, '0')).localeCompare(y.b.d + y.b.s.toString().padStart(4, '0')));
+}
+// Stammkunden ergeben sich nur aus den Terminen, eine eigene Kundenliste gibt es nicht
+export function kunden(rows) {
+  const m = new Map(), offen = new Set();
+  for (const b of rows) {
+    if (b.src === 'priv' || !b.name || b.name === 'Telefonkunde') continue;
+    const k = b.phone ? T.phoneKey(b.phone) : b.name.toLowerCase();
+    m.set(k, { id: k, name: b.name, phone: b.phone, svc: b.svc, lang: b.lang, adr: b.adr }); if (b.st === 'ok' && kommt(b)) offen.add(k);
+  }
+  return [...m.values()].reverse().sort((a, b) => offen.has(a.id) - offen.has(b.id));
+}
+// Was in den Einstellungen noch fehlt: [Seite, kurzer Text]. Nur Dinge, die Kunden merken oder die ins Impressum müssen.
+export function fehlend({ cfg, on, luecken: ohne = {}, sprachen }) {
+  const s = cfg.salon, r = [], da = k => String(s[k] || '').trim(), n = [['owner', 'dein voller Name'], ['street', 'die Straße'], ['city', 'PLZ und Ort'], ['phone', 'die Telefonnummer'], ['email', 'deine E-Mail-Adresse']].filter(([k]) => !da(k)).map(x => x[1]);
+  if (n.length) r.push(['betrieb', `Bei „Dein Betrieb“ fehlt ${n.length > 1 ? n.slice(0, -1).join(', ') + ' und ' + n.at(-1) : n[0]}.`]);
+  if (!Object.values(cfg.open).some(Boolean)) r.push(['zeiten', 'Kein Tag ist geöffnet, deshalb kann niemand buchen.']);
+  if (cfg.mail.from && !on.mail) r.push(['mail', 'E-Mail ist noch nicht fertig eingerichtet. Schick dir eine Testmail.']);
+  if (cfg.dep.on && !on.dep) r.push(['dep', 'Die Anzahlung ist eingeschaltet, aber Stripe ist noch nicht verbunden.']);
+  if (on.waNeu) r.push(['wa', 'Für automatisches WhatsApp gibt es neue Nachrichten. Reich sie bei Meta ein.']);
+  if (cfg.wa.on && !on.wa) r.push(['wa', 'Automatisches WhatsApp wartet noch auf die Freigabe von Meta.']);
+  for (const [code, z] of Object.entries(ohne)) if (z) r.push(['sprachen', `${sprachen.find(x => x.code === code)?.name || code}: ${z === 1 ? 'Ein Text ist' : `${z} Texte sind`} noch nicht übersetzt.`]);
+  return r;
+}
+export function luecken(rows, d, plaetze) {
+  const o = T.hours(d), n = now(); if (!o || d < n.d) return [];
+  let t = d === n.d ? Math.max(o[0], Math.ceil(n.m / 15) * 15) : o[0]; const r = [], min = Math.min(15, T.cfg.dur);
+  for (const [a, b] of T.busy(rows, d, null, plaetze)) { if (a - t >= min) r.push([t, a]); t = Math.max(t, b); }
+  if (o[1] - t >= min) r.push([t, o[1]]); return r;
+}
+export const dauer = n => n < 60 ? `${n} Min.` : `${Math.floor(n / 60)} Std.${n % 60 ? ` ${n % 60} Min.` : ''}`;
+export const DAUERN = [5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 105, 120, 150, 180, 240, 300, 360, 480];
+export const preis = (s, land) => s.price == null ? (s.ab ? 'nach Aufwand' : '') : !s.price ? 'kostenlos' : (s.ab ? 'ab ' : '') + geld(s.price, land);

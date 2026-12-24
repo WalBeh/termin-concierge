@@ -1,0 +1,86 @@
+# Termin-App zum Selbstbuchen
+
+Du bist Claude Code auf dem Computer eines Betriebs. Dieser Ordner enthält eine fertige App: Kunden buchen online Termine, der Betrieb verwaltet sie unter `/admin`. Sie passt für Friseur, Arzt, Werkstatt, Handwerk, Beratung und andere. Jeder Betrieb hat seine eigene Installation: ein Cloudflare Worker mit einem Durable Object (SQLite) im kostenlosen Tarif. „Inhaber“ heißt hier die Person, der der Betrieb gehört, zum Beispiel ein Friseur. Sie ist meist kein Entwickler. Sprich Deutsch, in kurzen einfachen Sätzen, immer nur ein Schritt auf einmal.
+
+## Regeln
+
+- **Bestehendes nicht anfassen.** Keine vorhandenen DNS-Einträge, Worker, Tunnel, Access-Regeln oder Einstellungen im Cloudflare-Konto ändern oder löschen.
+- **Zum Hochladen nur `einrichten.mjs` benutzen**, nie `wrangler deploy` direkt. Ohne interaktives Terminal ersetzt Wrangler vorhandene DNS-Einträge ohne Rückfrage. Das Skript prüft vorher und hält an.
+- **Hält das Skript an, umgeh die Prüfung nicht.** Erklär, was dort steht, und frag nach einer anderen Adresse oder einem anderen Namen.
+- **Nichts anlegen, bevor der Inhaber Konto und Adresse bestätigt hat.**
+- **Anmelden, zustimmen und Passwörter eingeben macht der Inhaber selbst.** Schlüssel (Resend, Stripe, Meta) gehören in die Einstellungen der App, nie in diesen Chat und nie in eine Datei.
+- `wrangler delete`, das Löschen des Durable Objects und Änderungen an `migrations`, `class_name` oder `idFromName('salon')` vernichten alle Termine. Nicht tun.
+- `APP_SECRET` nie neu setzen. Damit sind Passwort und Schlüssel verschlüsselt.
+
+## Erstinstallation
+
+1. **Voraussetzungen.** Node.js 22 oder neuer (`node -v`). Fehlt es, hilf bei der Installation von nodejs.org.
+2. In diesem Ordner: `npm ci --omit=dev`
+3. **Anmeldung.** `npx wrangler login` öffnet den Browser. Der Inhaber meldet sich bei Cloudflare an und stimmt selbst zu. Hat er noch kein Konto, legt er es selbst auf dash.cloudflare.com an und bestätigt seine E-Mail-Adresse.
+4. `node einrichten.mjs pruefen` zeigt die Konten. Frag:
+   - Welches Konto ist seines? Auch dann fragen, wenn nur eines da ist.
+   - Unter welcher Adresse sollen Kunden buchen? Vorschlag: `termine.` plus seine Domain. Die Domain muss in demselben Konto liegen und aktiv sein. Hat er keine Domain bei Cloudflare, geht vorerst `--domain keine` (kostenlose workers.dev-Adresse). Ein späterer Umzug auf eine andere Adresse ist möglich, siehe unten.
+5. **Plan zeigen**, noch ohne etwas anzulegen:
+   `node einrichten.mjs installieren --konto <ID> --domain termine.beispiel.at`
+   Zeig Konto und Adresse und warte auf ein Ja.
+6. **Installieren:** derselbe Befehl mit `--ja` am Ende. Das kann einige Minuten dauern, nimm ein langes Zeitlimit (10 Minuten).
+7. Gib dem Inhaber den **Einrichtungslink** aus der Ausgabe. Dort legt er sein Passwort fest und wird durch kurze Schritte geführt: Branche, Betrieb, Leistungen und Preise, Zeitplanung, Öffnungszeiten, Aussehen, E-Mail (freiwillig), Online-Buchung einschalten. Der Link gilt genau einmal.
+8. `node einrichten.mjs status` muss „Speicher antwortet“ melden. Nenn zum Schluss beide Adressen: die Kundenseite und `/admin`. Am Handy kann man `/admin` zum Home-Bildschirm hinzufügen.
+
+Die Kundenseite zeigt anfangs, dass Online-Buchung noch aus ist. Das ist richtig so, der Inhaber schaltet sie selbst ein.
+
+### Wenn etwas hakt
+
+| Meldung | Was tun |
+|---|---|
+| Hochladen bricht ab, weil eine workers.dev-Subdomain fehlt | Der Inhaber öffnet im Cloudflare-Dashboard einmal „Workers & Pages“, dann `aktualisieren` (siehe unten) |
+| Worker ist hochgeladen, aber die Adresse wurde abgelehnt | Prüfen, ob die Domain wirklich in diesem Konto liegt. Dann `node einrichten.mjs aktualisieren --konto <ID> --domain <Adresse>` und danach `neuer-zugang` für einen frischen Link |
+| Seite antwortet noch nicht | Zertifikat und DNS brauchen manchmal ein paar Minuten, danach `status` |
+| `registry.npmjs.org` nicht erreichbar | Internetverbindung oder Firmennetz prüfen |
+
+## Neue Version einspielen
+
+Zuerst den Ordner `public` löschen, darin liegt nur die alte fertige Oberfläche. Dann das neue ZIP in **denselben Ordner** entpacken und Dateien ersetzen (die Datei mit den Angaben zur Installation, `.installation.json`, bleibt dabei erhalten, darin stehen nur Konto, Name und Adresse). Dann:
+
+```
+npm ci --omit=dev
+node einrichten.mjs aktualisieren
+```
+
+Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen Ordner zusätzlich `--konto` und `--domain` angeben.
+
+### Auf eine andere Adresse umziehen
+
+`node einrichten.mjs aktualisieren --domain <neue Adresse>` zeigt den Plan, mit `--ja` am Ende wird umgezogen. Termine und Einstellungen bleiben. Die bisherige Adresse leitet auf die neue weiter, schon verschickte Links gelten also weiter.
+
+## Passwort vergessen
+
+`node einrichten.mjs neuer-zugang` erzeugt einen neuen Einrichtungslink. Termine und Einstellungen bleiben, alle Geräte werden abgemeldet.
+
+## Was der Inhaber in der App selbst einstellt
+
+- **Zeitplanung:** Slotlänge (zum Beispiel 15 oder 60 Minuten), Sicherheit von −50 bis +100 % und wie viele Termine gleichzeitig gehen. Bei 15 Minuten plant +20 % je Termin 18 Minuten ein, −20 % nur 12.
+- **Eigene Zeiten:** Im Kalender „Termin eintragen“, „Für mich“. Einzelne Stunden, mehrere Tage oder wiederholt. Kunden sehen nur, dass belegt ist. Ganze Tage stehen unter „Urlaub und freie Tage“.
+- **Absagen mit Folgetermin:** Im Termin auf „Absagen“. Die App schlägt drei Zeiten vor, hält die gewählte für den Kunden frei und öffnet WhatsApp mit fertigem Text. Der Kunde sagt über seinen Link zu, wählt eine andere Zeit oder möchte keinen neuen Termin.
+  - Ohne Ja des Kunden gibt es keinen Termin. Die neue Zeit ist 48 Stunden reserviert, höchstens bis 3 Stunden vorher. Die Frist zählt ab dem Öffnen von WhatsApp. Danach wird die Zeit frei, der Link gilt aber weiter.
+  - Die alte Zeit bleibt gesperrt, bis der Betrieb sie im Kalender freigibt oder den Schalter vor dem Absagen ausmacht.
+  - „Am Telefon geklärt“ trägt die neue Zeit sofort fest ein. Bei Festnetznummern und sehr kurzfristigen Terminen ist das der einzige Weg.
+  - Eine Anzahlung bleibt bis zur Antwort beim Termin und zieht mit um. Antwortet der Kunde nicht, geht sie zurück.
+  - Wer automatisches WhatsApp nutzt, reicht nach dem Update einmal „Nachrichten einreichen“ ein. Bis zur Freigabe stehen nur Absagen und Vorschläge in der Liste zum Selberschicken, alles andere läuft weiter.
+- **Sprachen:** Standardsprache wählen, weitere einschalten, Texte ändern. Neue Sprache: Auftrag kopieren, in eine beliebige KI einfügen, Antwort zurückkopieren. Die App selbst braucht keinen KI-Schlüssel.
+
+- **E-Mail:** braucht ein Resend-Konto und eine eigene, bei Resend bestätigte Domain. Resend zeigt dafür DNS-Einträge an, die **zusätzlich** eingetragen werden. Hat die Domain schon E-Mail, bestehende MX- und SPF-Einträge nicht ersetzen, sondern bei Resend eine Unterdomain wie `mail.beispiel.at` nehmen.
+- **WhatsApp:** funktioniert sofort. Die App öffnet WhatsApp mit fertigem Text, man tippt dort nur noch auf Senden. Es ist nichts einzurichten.
+- **Unter „Erweitert“, anfangs aus:** Anzahlung über Stripe, automatisches WhatsApp über Meta, Schutz vor Robotern. Stripe und Meta sind vorbereitet, aber noch nie mit echten Konten gelaufen. Erst mit Testschlüsseln ausprobieren.
+- **Impressum und Datenschutz** entstehen aus „Dein Betrieb“ und sind Entwürfe. Vor dem Start prüfen lassen. Englische und türkische Texte sollte jemand mit dieser Muttersprache lesen. Arztpraxen: Schon die Art eines Termins kann ein Gesundheitsdatum sein, das vor dem Start klären lassen.
+
+## Aufbau, falls etwas geändert werden soll
+
+- `oberflaeche/` Oberfläche: React, Tailwind, shadcn/ui. `kunde/` ist die Kundenseite, `verwaltung/` der Bereich unter `/admin` (nur Deutsch).
+- **Neues Design:** eine Datei `oberflaeche/designs/<id>.css` mit Farben, Schrift und Rundung für hell und dunkel, in `stil.css` einbinden, Eintrag in `designs/index.js`. Danach steht es unter „Aussehen“ zur Auswahl. Beim Design GOV.UK nie die Schrift „GDS Transport“, die Krone oder das Logo einbauen, die sind gov.uk vorbehalten.
+- **Neue Sprache fest einbauen:** `sprachen/<code>.md` nach dem Vorbild von `de.md`, Eintrag in `src/pakete.js`. Wörter in `{Klammern}` müssen bleiben. Ton: freundlich und unkompliziert wie ein guter Concierge.
+- **Neue Branchenvorlage:** Eintrag in `gemeinsam/branchen.js`, Übersetzungen der Leistungen in die Sprachdateien.
+- `public/` ist das fertig gebaute Ergebnis. Nicht von Hand ändern. Nach Änderungen an `oberflaeche/` oder `gemeinsam/`: `npm ci`, `npm run bauen`, `npm test`, dann `node einrichten.mjs aktualisieren`.
+- `src/salon.js` ist der Server mit allen Regeln, `src/dienste.js` spricht mit Resend, Meta und Stripe, `gemeinsam/` sind Zeitlogik und Texte für beide Seiten.
+- `npm test` startet eine lokale Umgebung mit nachgestellten Diensten. Es geht nichts nach draußen und nichts in die echte App.
+- Daten: höchstens 30 Tage nach dem Termin werden Kundendaten automatisch gelöscht (mit Anzahlung nicht erschienen: 180 Tage).

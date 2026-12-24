@@ -1,0 +1,95 @@
+// Wie der Betrieb nach außen auftritt: Angaben, Aussehen, Sprachen.
+import { ClipboardCopy, Download, FileUp, ImageUp, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Rueckfrage } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item';
+import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from '@/components/ui/sonner';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Feld } from '@/components/feld';
+import { Flagge, Marke } from '@/components/piktogramm';
+import { DESIGNS } from '@/designs';
+import { api } from '@/lib/server';
+import { cn } from '@/lib/utils';
+import { S, useApp } from './kern.js';
+import { Symbolwahl } from './angebot.jsx';
+import { Form, Speichern } from './teile.jsx';
+
+const LAENDER = [['AT', 'Österreich'], ['DE', 'Deutschland'], ['CH', 'Schweiz']];
+export function Betrieb({ knopf, danach, kurz }) {
+  const { cfg, tu } = useApp(), [s, set] = useState(cfg.salon), [land, setLand] = useState(cfg.land), f = (k, label, x) => <Feld key={k} label={label} value={s[k]} onChange={v => set({ ...s, [k]: v })} fehler={!kurz && ['owner', 'street', 'city', 'phone', 'email'].includes(k) && !s[k]?.trim() && 'Fehlt noch'} {...x} />;
+  return <Form onSubmit={async () => { if (await tu('cfg', { set: { salon: s, land } }, { ok: 'Gespeichert.' })) danach?.(); }}>{f('name', 'Name des Betriebs')}{!kurz && f('slogan', 'Satz darunter', { zusatz: 'freiwillig', hint: 'Steht oben auf der Seite für Kunden.' })}{f('owner', 'Dein voller Name', { autoComplete: 'name', hint: 'Muss im Impressum stehen.' })}{f('street', 'Straße und Hausnummer', { autoComplete: 'street-address' })}{f('city', 'PLZ und Ort')}
+    <Feld label="Land" liste={LAENDER} value={land} onChange={setLand} hint="Bestimmt Feiertage, Währung und Vorwahl." />{f('phone', 'Telefonnummer für Kunden', { type: 'tel', autoComplete: 'tel' })}{f('whatsapp', 'WhatsApp-Nummer für Kunden', { type: 'tel', zusatz: 'freiwillig', hint: 'Damit können dir Kunden schreiben, die keinen Termin finden. Leer lassen, wenn es die Handynummer oben ist.' })}{f('email', 'Deine E-Mail-Adresse', { type: 'email', autoComplete: 'email', hint: 'Steht im Impressum. Antworten von Kunden landen hier.' })}
+    {!kurz && <>{f('taetigkeit', 'Tätigkeit', { hint: 'So steht sie im Impressum.' })}{f('kammer', 'Kammer oder Verband', { zusatz: 'freiwillig' })}{f('uid', 'UID-Nummer', { zusatz: 'freiwillig' })}</>}<Speichern text={knopf} /></Form>;
+}
+
+const FARBEN = ['#334155', '#2546c7', '#4338ca', '#7e22ce', '#be185d', '#b91c1c', '#c2410c', '#b45309', '#15803d', '#0f766e', '#0e7490', '#1d70b8'];
+// Verkleinert das Logo im Browser, damit es überall schnell lädt
+async function lade(datei) {
+  const url = URL.createObjectURL(datei), i = new Image(); i.src = url; await i.decode(); const m = Math.min(1, 480 / Math.max(i.naturalWidth || 480, i.naturalHeight || 480)), c = document.createElement('canvas');
+  c.width = Math.round((i.naturalWidth || 480) * m); c.height = Math.round((i.naturalHeight || 480) * m); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL('image/png');
+}
+export function Aussehen({ knopf, danach }) {
+  const { cfg, tu } = useApp(), l = cfg.look, datei = useRef(null), setze = x => tu('cfg', { set: { look: x } }, { leise: true });
+  return <div className="grid gap-6">
+    <div className="grid gap-2"><span className="font-medium" id="des">Design</span><RadioGroup aria-labelledby="des" value={l.design} onValueChange={design => setze({ design })} className="sm:grid-cols-2">{DESIGNS.map(d => <RadioCard key={d.id} value={d.id}><span className="grid"><b>{d.name}</b><span className="text-sm font-normal text-muted-foreground">{d.text}</span></span></RadioCard>)}</RadioGroup><p className="text-sm text-muted-foreground">Hell und dunkel gibt es immer. Jeder stellt das oben rechts für sich selbst ein. Weitere Designs folgen.</p></div>
+    <div className="grid gap-2"><span className="font-medium" id="far">Hauptfarbe</span><div role="radiogroup" aria-labelledby="far" className="flex flex-wrap gap-2">{FARBEN.map(f => <button key={f} type="button" role="radio" aria-checked={l.farbe === f} aria-label={f} onClick={() => setze({ farbe: f })} style={{ background: f }} className={cn('size-10 rounded-full ring-offset-2 ring-offset-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60', l.farbe === f && 'ring-2 ring-foreground')} />)}
+      <label className="flex h-10 items-center gap-2 rounded-full border px-3 focus-within:ring-[3px] focus-within:ring-ring/50"><input type="color" className="size-6 cursor-pointer border-0 bg-transparent p-0" value={l.farbe} onChange={e => { clearTimeout(window.farbzeit); const farbe = e.target.value; window.farbzeit = setTimeout(() => setze({ farbe }), 350); }} />Eigene</label></div><p className="text-sm text-muted-foreground">Die App macht zu blasse Farben von selbst kräftiger, damit alles lesbar bleibt.</p></div>
+    <div className="grid gap-2"><span className="font-medium">Logo oder Piktogramm</span><div className="flex flex-wrap items-center gap-3"><Symbolwahl wert={l.icon} onChange={icon => setze({ icon })} /><Button variant="outline" onClick={() => datei.current.click()}><ImageUp />{l.logo ? 'Anderes Logo' : 'Logo hochladen'}</Button>{l.logo > 0 && <Button variant="ghost" onClick={() => tu('logo', {}, { ok: 'Logo entfernt.' })}><Trash2 />Entfernen</Button>}
+      <input ref={datei} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await tu('logo', { daten: await lade(f) }, { ok: 'Logo gespeichert.' }); } catch { toast.error('Dieses Bild kann ich nicht lesen. Nimm bitte ein PNG oder JPG.'); } }} /></div></div>
+    <div className="grid gap-2 rounded-xl border p-4"><span className="text-sm text-muted-foreground">So sehen es deine Kunden</span><Marke look={l} name={cfg.salon.name} /><div className="flex flex-wrap gap-2"><Button tabIndex={-1}>Termin buchen</Button><Button tabIndex={-1} variant="outline">15:30</Button></div></div>
+    {danach && <Button size="lg" onClick={danach}>{knopf}</Button>}
+  </div>;
+}
+
+const laden = async md => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md.md], { type: 'text/markdown' })); a.download = md.meta.code + '.md'; a.click(); };
+async function kopiere(text) { try { await navigator.clipboard.writeText(text); toast.success('Kopiert. Füg das jetzt in deine KI ein.'); } catch { toast.error('Kopieren geht hier nicht. Lad die Datei stattdessen herunter.'); } }
+
+function NeueSprache({ start = '', onFertig }) {
+  const { tu, cfg } = useApp(), [ziel, setZiel] = useState(''), [md, setMd] = useState(start), [p, setP] = useState(null), [laeuft, setL] = useState(false), datei = useRef(null);
+  const pruefe = async (text = md) => { setMd(text); setL(true); setP(await tu('sprache', { md: text, probe: true }, { leise: true })); setL(false); };
+  return <div className="grid gap-5">
+    {!start && <div className="grid gap-3"><b>1. Übersetzen lassen</b><Feld label="Welche Sprache soll dazu?" placeholder="z. B. Italienisch" value={ziel} onChange={setZiel} /><Button variant="outline" className="justify-self-start" disabled={!ziel.trim()} onClick={async () => { const v = await api('/admin/sprache/' + cfg.sprachen.std); kopiere(S.auftrag(ziel.trim(), v.md)); }}><ClipboardCopy />Auftrag für die KI kopieren</Button><p className="text-sm text-muted-foreground">Füg den Auftrag in Claude, ChatGPT oder eine andere KI ein. Er enthält alle Texte und die Regeln. Du brauchst dafür keinen Schlüssel.</p></div>}
+    <div className="grid gap-3"><div className="flex items-center justify-between gap-2"><Label htmlFor="md" className="font-bold">{start ? 'Sprachpaket als Markdown' : '2. Antwort hier einfügen'}</Label><Button variant="ghost" size="sm" onClick={() => datei.current.click()}><FileUp />Datei</Button><input ref={datei} type="file" accept=".md,.txt,text/*" hidden onChange={async e => { const f = e.target.files[0]; e.target.value = ''; if (f) pruefe(await f.text()); }} /></div>
+      <Textarea id="md" spellCheck={false} className="h-52 font-mono text-sm" value={md} onChange={e => { setMd(e.target.value); setP(null); }} />
+      {!p && <Button className="justify-self-start" disabled={!md.trim() || laeuft} onClick={() => pruefe()}>Prüfen</Button>}</div>
+    {p && <div className="grid gap-3"><Alert variant={p.fehlt.length || p.falsch.length ? 'warnung' : 'gut'}><AlertDescription className="grid gap-1.5"><span className="flex items-center gap-2 font-semibold"><Flagge code={p.flagge} className="size-6" />{p.name}: {p.anzahl} Texte passen</span>
+        {p.fehlt.length > 0 && <span>{p.fehlt.length === 1 ? 'Ein Text fehlt und bleibt' : `${p.fehlt.length} fehlen und bleiben`} vorerst in deiner Standardsprache.</span>}{p.falsch.length > 0 && <span>{p.falsch.length === 1 ? 'Ein Text wird' : `${p.falsch.length} werden`} nicht übernommen, weil dort Platzhalter wie {'{betrieb}'} fehlen: {p.falsch.slice(0, 4).join(', ')}{p.falsch.length > 4 && ' …'}</span>}{p.unbekannt.length > 0 && <span>{p.unbekannt.length === 1 ? 'Eine unbekannte Zeile wird' : `${p.unbekannt.length} unbekannte Zeilen werden`} übersprungen.</span>}</AlertDescription></Alert>
+      <Button size="lg" onClick={async () => { const r = await tu('sprache', { md }, { ok: `${p.name} ist gespeichert.` }); if (r) { if (!cfg.sprachen.an.includes(r.code) && !p.da) await tu('cfg', { set: { sprachen: { std: cfg.sprachen.std, an: [...cfg.sprachen.an, r.code] } } }, { ok: `${p.name} ist gespeichert und für Kunden sichtbar.` }); onFertig(); } }}>{p.da ? 'Änderungen übernehmen' : 'Sprache hinzufügen'}</Button></div>}
+  </div>;
+}
+
+function Text({ k, vorlage, wert, code, eigen, onNeu }) {
+  const { tu } = useApp(), [v, setV] = useState(wert || ''), id = 'tx-' + k; useEffect(() => setV(wert || ''), [wert]);
+  return <div className="grid gap-1.5 border-t py-3"><Label htmlFor={id} className="font-normal text-muted-foreground">{vorlage}</Label><Textarea id={id} rows={1} className="min-h-11 [field-sizing:content]" placeholder="Noch nicht übersetzt" value={v} onChange={e => setV(e.target.value)} />
+    {(v !== (wert || '') || eigen) && <div className="flex gap-1">{v !== (wert || '') && <Button size="sm" onClick={async () => { if (await tu('spracheText', { code, key: k, text: v }, { ok: 'Gespeichert.' })) onNeu(); }}>Speichern</Button>}{eigen && <Button size="sm" variant="ghost" onClick={async () => { if (await tu('spracheText', { code, key: k, text: '' }, { ok: 'Zurückgesetzt.' })) onNeu(); }}>Zurücksetzen</Button>}</div>}</div>;
+}
+function SpracheBlatt({ code, onZu }) {
+  const { cfg, tu, sprachen } = useApp(), [p, setP] = useState(null), [vor, setVor] = useState(null), [q, setQ] = useState(''), m = sprachen.find(s => s.code === code), std = cfg.sprachen.std;
+  const lade = () => Promise.all([api('/admin/sprache/' + code), api('/admin/sprache/' + (code === std ? 'de' : std))]).then(([a, b]) => { setP(a); setVor(b); }, e => toast.error(e.message)); useEffect(() => { lade(); }, [code]);
+  const gruppen = useMemo(() => { if (!vor) return []; const f = q.trim().toLowerCase(), r = {}; for (const [k, g] of S.gliederung(vor.md)) { const a = vor.texte[k] || p.texte[k] || ''; if (f && ![a, p.texte[k] || ''].some(x => x.toLowerCase().includes(f))) continue; if (f !== '' || !p.fehlt.length || p.fehlt.includes(k) || q === ' ') (r[g] ||= []).push([k, a]); } return Object.entries(r); }, [p, vor, q]);
+  if (!p) return <Skeleton className="h-72" />;
+  return <Tabs defaultValue="texte"><TabsList><TabsTrigger value="texte"><Pencil />Einzelne Texte</TabsTrigger><TabsTrigger value="md"><FileUp />Als Datei</TabsTrigger></TabsList>
+    <TabsContent value="texte" className="grid gap-3"><div className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" /><Input className="pl-10" aria-label="Text suchen" placeholder="Text suchen" value={q} onChange={e => setQ(e.target.value)} /></div>
+      {p.fehlt.length > 0 && !q && <Alert variant="warnung"><AlertDescription>{p.fehlt.length === 1 ? 'Ein Text fehlt noch. Hier steht nur dieser.' : `${p.fehlt.length} Texte fehlen noch. Hier stehen nur diese.`} <Button variant="link" className="min-h-0" onClick={() => setQ(' ')}>Alle zeigen</Button></AlertDescription></Alert>}
+      <p className="text-sm text-muted-foreground">Wörter in Klammern wie {'{betrieb}'} ersetzt die App. Sie müssen im Text bleiben.</p>
+      {gruppen.map(([g, l]) => <section key={g}><h3 className="pb-2 font-bold">{g}</h3>{l.map(([k, a]) => <Text key={k} k={k} vorlage={a} wert={p.texte[k]} code={code} eigen={p.eigen.includes(k)} onNeu={lade} />)}</section>)}{!gruppen.length && <p className="text-muted-foreground">Dazu gibt es keinen Text.</p>}</TabsContent>
+    <TabsContent value="md" className="grid gap-5"><Button variant="outline" className="justify-self-start" onClick={() => laden(p)}><Download />{code}.md herunterladen</Button><NeueSprache key={p.md} start={p.md} onFertig={lade} />
+      {(!m.dabei || m.geaendert) && <Rueckfrage titel={m.dabei ? 'Alle Änderungen zurücknehmen?' : `${m.name} löschen?`} text={m.dabei ? 'Danach gelten wieder die mitgelieferten Texte.' : 'Das Sprachpaket ist danach weg. Lad es vorher herunter, wenn du es behalten willst.'} ja={m.dabei ? 'Zurücknehmen' : 'Löschen'} onJa={async () => { if (await tu('spracheWeg', { code }, { ok: 'Erledigt.' })) m.dabei ? lade() : onZu(); }}><Button variant="ghost" className="justify-self-start text-destructive"><Trash2 />{m.dabei ? 'Eigene Änderungen verwerfen' : 'Sprache löschen'}</Button></Rueckfrage>}</TabsContent></Tabs>;
+}
+export function Sprachen() {
+  const { cfg, tu, sprachen } = useApp(), { std, an } = cfg.sprachen, [auf, setAuf] = useState(null), setze = (x, ok) => tu('cfg', { set: { sprachen: { std, an, ...x } } }, { ok });
+  return <div className="grid gap-5">
+    <Feld label="Standardsprache" hint="Gilt, wenn der Browser eines Kunden keine der aktiven Sprachen spricht." liste={sprachen.map(s => [s.code, s.name])} value={std} onChange={v => setze({ std: v, an: an.filter(x => x !== std || !/^de/.test(v) || !/^de/.test(std)) }, 'Standardsprache geändert.')} />
+    <div className="grid gap-2"><span className="font-medium">Sprachen für Kunden</span><p className="text-sm text-muted-foreground">Kunden sehen nur die Flaggen. Tipp auf den Stift, um Texte zu ändern.</p><ItemGroup>{[...sprachen].sort((a, b) => an.includes(b.code) - an.includes(a.code)).map(s => <Item key={s.code}><Flagge code={s.flagge} className="size-8" /><ItemContent><ItemTitle>{s.name}</ItemTitle>{(s.code === std || !s.dabei) && <ItemDescription>{s.code === std ? 'Standard' : 'Von dir'}</ItemDescription>}</ItemContent><ItemActions><Button variant="ghost" size="icon" aria-label={`${s.name} bearbeiten`} onClick={() => setAuf(s.code)}><Pencil /></Button><Switch aria-label={`${s.name} für Kunden`} disabled={s.code === std} checked={an.includes(s.code)} onCheckedChange={v => setze({ an: v ? [...an, s.code] : an.filter(x => x !== s.code) }, v ? `${s.name} ist an.` : `${s.name} ist aus.`)} /></ItemActions></Item>)}</ItemGroup></div>
+    <Button variant="outline" className="justify-self-start" onClick={() => setAuf('neu')}><Plus />Neue Sprache mit KI</Button>
+    <Sheet open={!!auf} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neue Sprache' : sprachen.find(s => s.code === auf)?.name || ''}>{auf === 'neu' ? <NeueSprache onFertig={() => setAuf(null)} /> : auf && <SpracheBlatt code={auf} onZu={() => setAuf(null)} />}</SheetContent></Sheet></div>;
+}

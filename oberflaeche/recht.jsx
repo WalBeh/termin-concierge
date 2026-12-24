@@ -1,0 +1,28 @@
+// Impressum und Datenschutz, gefüllt aus den Angaben des Betriebs. Entwürfe: vor dem Start prüfen lassen.
+import { useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ThemaKnopf } from '@/components/thema';
+import { useLaden } from '@/lib/server';
+import { zeigeLook } from '@/lib/look';
+import { Marke } from '@/components/piktogramm';
+const T = ({ h, children }) => <section className="grid gap-1.5"><h2 className="text-xl font-bold">{h}</h2>{children}</section>;
+const LAND = { AT: 'Österreich', DE: 'Deutschland', CH: 'Schweiz' };
+function Impressum({ s, land }) {
+  return <><T h={s.name}><p>{s.owner && <>{s.owner}<br /></>}{s.street}<br />{s.city}<br />{LAND[land]}</p></T><T h="Kontakt"><p>{s.phone && <>Telefon: {s.phone}<br /></>}{s.email && <>E-Mail: {s.email}</>}</p></T><T h="Unternehmen"><p>{s.taetigkeit && <>Tätigkeit: {s.taetigkeit}<br /></>}{s.uid && <>UID-Nummer: {s.uid}<br /></>}{s.kammer && <>Kammer oder Verband: {s.kammer}<br /></>}{land === 'AT' && <>Österreichische Rechtsvorschriften: <a className="text" href="https://www.ris.bka.gv.at">ris.bka.gv.at</a></>}</p></T></>;
+}
+function Datenschutz({ st }) {
+  const s = st.salon;
+  return <><T h="Wer ist verantwortlich?"><p>{[s.name, s.owner, s.street, s.city].filter(Boolean).join(', ')}{s.email && <>, {s.email}</>}</p></T>
+    <T h="Was wird gespeichert?"><p>Für einen Termin: dein Name, deine Handynummer, wenn du sie angibst deine E-Mail-Adresse, dazu Leistung, Tag, Uhrzeit und Sprache.{st.services.some(x => x.ort === 'kunde') && ' Bei Terminen bei dir auch deine Adresse.'}{st.felder.length > 0 && ` Außerdem deine Antworten auf: ${st.felder.map(f => f.label).join(', ')}.`}{st.produkte.length > 0 && ' Und Produkte, die du dazu bestellst.'} Diese Angaben brauchen wir, um den Termin mit dir zu vereinbaren und dich daran zu erinnern (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Kundenkartei, keine Werbung und keine Auswertung deines Verhaltens.</p></T>
+    <T h="Wie lange?"><p>Die Daten zu deinem Termin werden 30 Tage nach dem Termin automatisch gelöscht.{st.dep > 0 && ' Bist du mit einer Anzahlung nicht gekommen, bleiben sie 180 Tage. Zahlungsbelege ohne Namen bleiben wegen der gesetzlichen Aufbewahrungspflicht sieben Jahre plus das laufende Jahr.'} Ein nicht bestätigter Termin verschwindet nach 30 Minuten.</p></T>
+    <T h="Wer hilft dabei?"><p>Die Seite und der Kalender laufen bei Cloudflare, die Termine liegen in der EU.{st.mail && ' E-Mails verschickt Resend (USA).'}{st.dep > 0 && ' Zahlungen wickelt Stripe ab, wir sehen deine Kartendaten nie.'}{st.bot && ' Cloudflare Turnstile prüft beim Buchen, ob ein Mensch bucht.'} Nachrichten per WhatsApp laufen über Meta, dafür gilt deine Einwilligung beim Buchen. Schreibst du uns über „Schreib uns“, öffnet sich dein eigenes WhatsApp oder Mailprogramm, die Seite selbst speichert davon nichts. Du kannst sie jederzeit bei uns widerrufen.</p></T>
+    <T h="Was merkt sich dein Browser?"><p>Sprache und Hell oder Dunkel, wenn du sie umstellst. Deinen letzten Termin nur, wenn du das beim Buchen ankreuzt, höchstens 60 Tage. Mit „Vergessen“ löschst du ihn sofort.</p></T>
+    <T h="Schutz vor Missbrauch"><p>Damit niemand den Kalender mit falschen Buchungen füllt, zählt der Server Anfragen je Anschluss. Dafür speichert er höchstens einen Tag lang eine verschlüsselte Kennung statt der IP-Adresse (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).</p></T>
+    <T h="Deine Rechte"><p>Du kannst Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten verlangen oder widersprechen. Schreib oder ruf dafür einfach bei uns an. {st.land === 'AT' ? <>Beschweren kannst du dich bei der Österreichischen Datenschutzbehörde, <a className="text" href="https://www.dsb.gv.at">dsb.gv.at</a>.</> : 'Beschweren kannst du dich bei der zuständigen Datenschutzbehörde.'}</p></T></>;
+}
+function App() {
+  const { stand: st } = useLaden('/state'), imp = location.pathname.startsWith('/impressum'); useEffect(() => { if (st) zeigeLook(st.look, `${imp ? 'Impressum' : 'Datenschutz'}, ${st.salon.name}`); }, [st]);
+  return <div className="mx-auto max-w-2xl px-4 pb-16"><header className="flex items-center justify-between py-3"><a href="/" aria-label="Zur Terminbuchung">{st && <Marke look={st.look} name={st.salon.name} />}</a><ThemaKnopf /></header><main className="grid gap-7 pt-4"><h1 className="text-4xl font-bold">{imp ? 'Impressum' : 'Datenschutz'}</h1>{!st ? <Skeleton className="h-64" /> : imp ? <Impressum s={st.salon} land={st.land} /> : <Datenschutz st={st} />}</main></div>;
+}
+createRoot(document.getElementById('app')).render(<App />);

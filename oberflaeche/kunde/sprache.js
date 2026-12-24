@@ -1,0 +1,18 @@
+import '#/logic.js';
+import '#/sprache.js';
+export const T = globalThis.Termin;
+const S = globalThis.Sprache;
+export const macheT = texte => (k, a) => S.fuelle(texte?.[k] ?? '', a);
+export const tagText = (b, now, lang) => `${T.dayName(b.d, now, lang)}, ${T.dateText(b.d, lang)}`;
+export const wann = (b, c) => `${tagText(b, c.now, c.lang)}, ${c.t('zeit.uhr', { zeit: T.hm(b.s) })}`;
+// Immer mit Wochentag und Datum, für Zeiten mitten im Satz
+export const fest = (b, c) => `${T.dayName(b.d, { d: '2000-01-01' }, c.lang)}, ${T.dateText(b.d, c.lang)}, ${c.t('zeit.uhr', { zeit: T.hm(b.s) })}`;
+// Namen, die der Betrieb vergeben hat, in der Sprache des Kunden
+export const name = (c, b) => c.t('inhalt.leistung.' + (b.svc || b.id)) || b.sname || b.name;
+export const dauer = (c, n) => n < 60 || n % 60 && n < 120 ? c.t('zeit.minuten', { n }) : c.t('zeit.stunden', { n: (n / 60).toLocaleString(T.LOC(c.lang)) });
+export const preis = (c, s) => s.price == null ? (s.ab ? c.t('preis.offen') : '') : !s.price ? c.t('preis.frei') : s.ab ? c.t('preis.ab', { preis: c.geld(s.price) }) : c.geld(s.price);
+// Letzter Termin für den nächsten Besuch: steht nur in einem Cookie dieses Browsers
+export function letzter() {
+  const m = document.cookie.match(/(?:^|;\s*)letzter_termin=(\d{4}-\d\d-\d\d)\.(\d{1,4})\.([^;]+)/);
+  return m && T.svc(decodeURIComponent(m[3])) ? { d: m[1], s: +m[2], svc: decodeURIComponent(m[3]) } : null;
+}

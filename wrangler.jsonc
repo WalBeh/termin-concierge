@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "termin-concierge",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  // Seiten, Schriften und Skripte liefert Cloudflare direkt aus. Nur diese Pfade laufen durch das Programm.
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/kalender/*"] },
+  // Hier liegen alle Termine. Name und Eintrag nie ändern oder löschen, sonst sind die Daten weg.
+  "durable_objects": { "bindings": [{ "name": "SALON", "class_name": "Salon" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salon"] }],
+  // Sprachpakete werden als Text eingebaut
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false }
+}
