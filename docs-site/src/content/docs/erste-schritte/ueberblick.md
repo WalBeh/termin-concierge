@@ -5,7 +5,7 @@ description: Die zwei Seiten der App, der Weg einer Buchung und die Zustände ei
 
 Die App hat zwei Seiten:
 
-- **Kundenseite** (`/`): Kunden wählen Leistung und Zeit und buchen ohne Konto.
+- **Kundenseite** (`/`): Kunden wählen Angebot und Zeit und buchen ohne Konto.
 - **Verwaltung** (`/admin`): Du siehst den Kalender, trägst Termine ein und stellst alles ein. Sie ist mit deinem Passwort geschützt.
 
 Beide Seiten zeigen immer denselben Stand. Bucht jemand, während du zuschaust, erscheint der Termin von selbst.
@@ -13,7 +13,7 @@ Beide Seiten zeigen immer denselben Stand. Bucht jemand, während du zuschaust, 
 ## Der Weg einer Buchung
 
 <ol class="flow-diagram">
-  <li>Leistung wählen</li>
+  <li>Angebot wählen</li>
   <li>Zeit wählen, 10 Minuten reserviert</li>
   <li>Angaben ausfüllen</li>
   <li>Bestätigen</li>

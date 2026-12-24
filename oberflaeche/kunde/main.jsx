@@ -14,7 +14,7 @@ import { cn, geld } from '@/lib/utils';
 import { Kontakt } from './kontakt.jsx';
 import { MeineTermine, useMeine } from './mein.jsx';
 import { Buchen } from './buchen.jsx';
-import { T, macheT } from './sprache.js';
+import { T, angebot, macheT } from './sprache.js';
 import { Gesendet, MeinTermin } from './termin.jsx';
 import { Leistungen, Wann, Wieder } from './zeiten.jsx';
 
@@ -37,16 +37,19 @@ function App() {
   if (!st || !texte) return <main className="mx-auto max-w-4xl px-4 py-6">{fehler && !st ? <Alert variant="warnung"><AlertTitle>{fehler.status === 503 ? 'Hier entsteht gerade eine Terminbuchung.' : 'Die Seite lädt gerade nicht. · The page can’t load right now.'}</AlertTitle><AlertDescription><Button variant="outline" className="mt-2" onClick={laden}>Noch einmal · Try again</Button></AlertDescription></Alert> : <div className="grid gap-4"><Skeleton className="h-12 w-56" /><Skeleton className="h-44" /><Skeleton className="h-80" /></div>}</main>;
   const c = { st, bs, t, lang, now: T.wien(jetzt()), setLangEinmal: setWahl, geld: n => geld(n, st.land, T.LOC(lang)), fehler: e => (e.daten?.key && t(e.daten.key, e.daten)) || t(e.status === 0 ? 'fehler.netz' : 'fehler.allgemein'),
     online: dur => x => T.erlaubt(st.halb[x.d], x.s, dur) && !st.full.includes(T.weekOf(x.d)) };
-  const leistung = T.svc(svc) ? svc : T.SERVICES[0].id, zuWann = () => setTimeout(() => document.getElementById('wann')?.scrollIntoView({ behavior: 'smooth' }));
+  // Ohne Wahl zuerst etwas, das schon ab heute zu haben ist
+  const da = angebot(c.now), leistung = da.some(s => s.id === svc) ? svc : (da.find(s => T.spanne(s, c.now)[0] === c.now.d) || da[0])?.id, zuWann = () => setTimeout(() => document.getElementById('wann')?.scrollIntoView({ behavior: 'smooth' }));
   const heim = () => { if (location.hash) history.pushState(null, '', '/'); setToken(null); setZeit(null); setGesendet(null); scrollTo(0, 0); };
   const zuSpaet = x => { setZeit(null); setHalten(null); setWunsch(null); setUm(x); setKnapp(true); setSeite('schnell'); laden(); zuWann(); };
   async function waehle(x) {
     if (wartet) return; setWartet(true);
-    try { const h = await api('/hold', { d: x.d, s: x.s, svc: x.svc || leistung, hid: halten?.hid }); if (x.svc) setSvc(x.svc); setHalten(h); setZeit({ d: x.d, s: x.s }); setKnapp(false); scrollTo(0, 0); }
+    try { const h = await api('/hold', { d: x.d, s: x.s, svc: x.svc || leistung, hid: halten?.hid }); setSvc(x.svc || leistung); setHalten(h); setZeit({ d: x.d, s: x.s }); setKnapp(false); scrollTo(0, 0); }
     catch (e) { if (e.daten.taken) zuSpaet(x); else toast.error(c.fehler(e)); } finally { setWartet(false); }
   }
   const loslassen = () => { if (halten?.hid) api('/unhold', { hid: halten.hid }).catch(() => {}); setHalten(null); setZeit(null); scrollTo(0, 0); };
   const vergessen = async () => { await api('/last', { alles: true }).catch(() => {}); neu(n => n + 1); toast(t('wieder.geloescht')); };
+  // Der Betrieb hat die Leistung abgeschaltet, während das Formular offen war: nie still auf eine andere wechseln
+  if (zeit && svc !== leistung) return <Weg onWeg={() => { loslassen(); toast.error(t('fehler.leistung')); }} />;
   let inhalt;
   if (token) inhalt = <MeinTermin key={token} token={token} c={c} onHome={heim} onWieder={b => { heim(); if (T.svc(b.svc)) setSvc(b.svc); setUm({ d: T.add(b.d, 35), s: b.s }); setWunsch(null); setSeite('schnell'); zuWann(); }} />;
   else if (gesendet) inhalt = <Gesendet b={gesendet} c={c} onHome={heim} />;
@@ -57,10 +60,10 @@ function App() {
     <div className="grid min-w-0 grid-cols-1 gap-9">
       <div className="grid gap-1.5"><p className="flex items-center gap-2 font-medium text-primary"><ConciergeBell className="size-5" />{t(c.now.m < 660 ? 'start.gruss.morgen' : c.now.m < 1050 ? 'start.gruss.tag' : 'start.gruss.abend')}</p><h1 className="text-3xl leading-tight font-bold text-balance sm:text-4xl">{t('start.titel', { betrieb: st.salon.name })}</h1><p className="text-lg text-muted-foreground">{t('inhalt.slogan') || t('start.text')}</p></div>
       {meine && !st.neu && <MeineTermine c={c} meine={meine} onVergessen={vergessen} />}
-      {st.web ? <>
+      {st.web && leistung ? <>
         {meine && <Wieder c={c} meine={meine} onPick={waehle} onVergessen={vergessen} />}
         <Leistungen c={c} svc={leistung} setSvc={setSvc} />
-        <Wann c={c} dur={T.svc(leistung).plan} wunsch={wunsch} setWunsch={v => { setWunsch(v); setUm(null); setKnapp(false); }} um={um} knapp={knapp} seite={seite} setSeite={setSeite} onPick={waehle} />
+        <Wann c={c} s={T.svc(leistung)} dur={T.svc(leistung).plan} wunsch={wunsch} setWunsch={v => { setWunsch(v); setUm(null); setKnapp(false); }} um={um} knapp={knapp} seite={seite} setSeite={setSeite} onPick={waehle} />
       </> : <Alert><Phone /><AlertTitle>{t(st.neu ? 'start.neu' : 'start.aus')}</AlertTitle><AlertDescription>{st.salon.phone ? <>{t('start.anrufen')} <a className="text" href={'tel:' + st.salon.phone.replace(/\s/g, '')}>{st.salon.phone}</a></> : t('start.spaeter')}</AlertDescription></Alert>}
       {!st.neu && <Kontakt c={c} svc={svc} vorname={form.name} />}
     </div>);
@@ -75,6 +78,7 @@ function App() {
     </div>
   );
 }
+function Weg({ onWeg }) { useEffect(onWeg, []); return null; }
 // Sprachen nur als Flaggen. Der Name steht für Vorleseprogramme dabei. Bei mehr als dreien klappt eine Auswahl auf.
 function Sprachen({ liste, lang, setze, t }) {
   if (liste.length < 2) return null;

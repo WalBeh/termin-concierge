@@ -77,6 +77,9 @@ flagge: tr
 - wahl.abend: Akşamüstü
 - wahl.woche: Gelecek hafta
 - wahl.nichts: Maalesef önümüzdeki sekiz haftada bunun için boş yer yok. Bizi ara, belki yine de bir şey buluruz.
+- wahl.nichts.zeitraum: Maalesef bu tarihlerde boş yer kalmadı. Bizi ara, belki yine de bir şey buluruz.
+- wahl.zeitraum: Yalnızca {tage}
+- wahl.ab: Yeniden randevu: {tag} itibarıyla
 - wahl.unklar: Bunu anlayamadım. Şöyle dene: “yarın 15’ten sonra” veya “cuma sabah”.
 - wahl.nah: Tam o saatte maalesef boş yer yok. İsteğine en yakın olanlar:
 - wahl.vergeben: Kıl payı! Biri senden biraz daha hızlıydı. En yakın saatler:
@@ -240,6 +243,7 @@ flagge: tr
 - fehler.hinweise: Lütfen iki bilgiyi de onayla.
 - fehler.code: Bu kod geçerli değil veya daha önce kullanılmış.
 - fehler.vergeben: Bu saat az önce doldu.
+- fehler.leistung: Bu şu anda internetten alınamıyor. Lütfen başka bir şey seç.
 - fehler.zuviele: Bu numara veya e-posta ile zaten {n} açık randevu var. Daha fazlası için lütfen kısaca ara.
 - fehler.andrang: Şu anda onay bekleyen çok sayıda randevu var. Lütfen daha sonra tekrar dene veya kısaca ara.
 - fehler.versuche: Çok fazla deneme. Lütfen bir saat bekle.

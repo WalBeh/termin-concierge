@@ -13,7 +13,7 @@ Die Anzahlung ist vorbereitet, aber noch nie mit einem echten Konto gelaufen. Pr
 
 1. Konto bei [stripe.com](https://stripe.com) anlegen.
 2. Den geheimen Schlüssel unter „Anzahlung“ einfügen.
-3. Die Höhe festlegen, 1 bis 200 Euro oder Franken in ganzen Beträgen, höchstens so viel wie deine günstigste Leistung mit Preis.
+3. Die Höhe festlegen, 1 bis 200 Euro oder Franken in ganzen Beträgen, höchstens so viel wie dein günstigstes Angebot mit Preis.
 4. „Anzahlung verlangen“ einschalten.
 
 ## Ablauf

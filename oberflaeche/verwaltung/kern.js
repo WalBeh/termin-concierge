@@ -33,7 +33,7 @@ export function kunden(rows) {
   for (const b of rows) {
     if (b.src === 'priv' || !b.name || b.name === 'Telefonkunde') continue;
     const k = b.phone ? T.phoneKey(b.phone) : b.name.toLowerCase();
-    m.set(k, { id: k, name: b.name, phone: b.phone, svc: b.svc, lang: b.lang, adr: b.adr }); if (b.st === 'ok' && kommt(b)) offen.add(k);
+    m.set(k, { id: k, name: b.name, phone: b.phone, svc: b.svc, lang: b.lang, adr: b.ort === 'kunde' ? b.adr : '' }); if (b.st === 'ok' && kommt(b)) offen.add(k);
   }
   return [...m.values()].reverse().sort((a, b) => offen.has(a.id) - offen.has(b.id));
 }
@@ -42,12 +42,23 @@ export function fehlend({ cfg, on, luecken: ohne = {}, sprachen }) {
   const s = cfg.salon, r = [], da = k => String(s[k] || '').trim(), n = [['owner', 'dein voller Name'], ['street', 'die Straße'], ['city', 'PLZ und Ort'], ['phone', 'die Telefonnummer'], ['email', 'deine E-Mail-Adresse']].filter(([k]) => !da(k)).map(x => x[1]);
   if (n.length) r.push(['betrieb', `Bei „Dein Betrieb“ fehlt ${n.length > 1 ? n.slice(0, -1).join(', ') + ' und ' + n.at(-1) : n[0]}.`]);
   if (!Object.values(cfg.open).some(Boolean)) r.push(['zeiten', 'Kein Tag ist geöffnet, deshalb kann niemand buchen.']);
+  if (cfg.web && !T.SERVICES.some(s => T.angeboten(s, now()))) r.push(['leistungen', 'Alle Angebote sind aus oder vorbei, deshalb kann niemand online buchen.']);
   if (cfg.mail.from && !cfg.mail.aus && !on.mail) r.push(['mail', 'E-Mail ist noch nicht fertig eingerichtet. Schick dir eine Testmail.']);
   if (cfg.dep.on && !on.dep) r.push(['dep', 'Die Anzahlung ist eingeschaltet, aber Stripe ist noch nicht verbunden.']);
   if (on.waNeu) r.push(['wa', 'Für automatisches WhatsApp gibt es neue Nachrichten. Reich sie bei Meta ein.']);
   if (cfg.wa.on && !on.wa) r.push(['wa', 'Automatisches WhatsApp wartet noch auf die Freigabe von Meta.']);
   for (const [code, z] of Object.entries(ohne)) if (z) r.push(['sprachen', `${sprachen.find(x => x.code === code)?.name || code}: ${z === 1 ? 'Ein Text ist' : `${z} Texte sind`} noch nicht übersetzt.`]);
   return r;
+}
+// Was die App dem Betrieb für eine Leistung vorschlägt: nur Tage, an denen es sie gibt. Ist sie ganz aus oder vorbei, zählt jeder Tag.
+export const regel = b => { const s = T.svc(b.svc || b.id) || b; return T.angeboten(s, now()) ? s : undefined; };
+export const tagKurz = d => T.zeitraum(d, d, now());
+// Stand einer Leistung in Worten. aus: Kunden können sie heute nicht buchen, weil sie abgeschaltet ist.
+export function stand(s) {
+  const n = now(), p = s.pause, vorbei = !!s.bis && s.bis < n.d, weg = !!p?.ab && p.ab <= n.d, aus = !!p && !weg && p.von <= n.d;
+  const r = s.von ? [vorbei ? `vorbei seit ${tagKurz(s.bis)}` : `nur ${T.zeitraum(s.von, s.bis, n)}`] : [];
+  if (p && !weg && !vorbei) r.push(aus ? p.ab ? `aus, ab ${tagKurz(p.ab)} wieder da` : 'aus' : p.ab ? `Pause ${T.zeitraum(p.von, T.add(p.ab, -1), n)}` : `aus ab ${tagKurz(p.von)}`);
+  return { vorbei, aus, text: r.join(', ') };
 }
 export function luecken(rows, d, plaetze) {
   const o = T.hours(d), n = now(); if (!o || d < n.d) return [];

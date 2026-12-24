@@ -82,10 +82,10 @@ export function MeinTermin({ token, c, onHome, onWieder }) {
         </div>
       </div>
       <Sheet open={blatt === 'move'} onOpenChange={zu}><SheetContent zu={z} title={t('termin.neuezeit')} description={t('termin.bisher', { wann: wann(b, c) })}>
-        <Monatskalender c={ohne} dur={b.plan} eng onPick={x => !laeuft && tu('move', x, () => toast.success(t('termin.verschoben', { wann: wann(x, c) }), { description: t('termin.verschoben.text') }))} />
+        <Monatskalender c={ohne} s={b.regel} dur={b.plan} eng onPick={x => !laeuft && tu('move', x, () => toast.success(t('termin.verschoben', { wann: wann(x, c) }), { description: t('termin.verschoben.text') }))} />
       </SheetContent></Sheet>
       <Sheet open={blatt === 'waehlen'} onOpenChange={zu}><SheetContent zu={z} title={t('termin.neuezeit')}>
-        <Monatskalender c={ohne} dur={b.plan} eng onPick={x => !laeuft && tu('waehlen', x)} />
+        <Monatskalender c={ohne} s={b.regel} dur={b.plan} eng onPick={x => !laeuft && tu('waehlen', x)} />
       </SheetContent></Sheet>
       <Sheet open={blatt === 'cancel'} onOpenChange={zu}><SheetContent zu={z} title={t(vor ? 'termin.vorschlag.nein.frage' : 'termin.absagen.frage')} description={wann(b, c)}>
         {b.pay && b.late && <p>{t('termin.absagen.spaet', { betrieb })}</p>}

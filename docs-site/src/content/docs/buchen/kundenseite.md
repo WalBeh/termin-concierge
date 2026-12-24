@@ -1,11 +1,11 @@
 ---
 title: Kundenseite
-description: Wie Kunden Leistung und Zeit wählen und welche Zeiten sie sehen.
+description: Wie Kunden Angebot und Zeit wählen und welche Zeiten sie sehen.
 ---
 
 ## Zeit finden
 
-Zuerst wählt der Kunde eine Leistung. Danach gibt es drei Wege:
+Zuerst wählt der Kunde ein Angebot. Danach gibt es drei Wege:
 
 - **Unser Vorschlag:** eine passende Zeit, die mit einem Tipp genommen ist.
 - **Kalender:** Der Balken unter jedem Tag zeigt, wo noch frei ist.
@@ -16,7 +16,8 @@ Passt nichts, führt „Schreib uns“ zu WhatsApp oder zum Mailprogramm mit fer
 ## Welche Zeiten Kunden sehen
 
 - Nur innerhalb deiner Öffnungszeiten, ohne Pausen, Urlaub und Feiertage.
-- Frühestens 60 Minuten im Voraus, höchstens acht Wochen.
+- Frühestens 60 Minuten im Voraus, höchstens acht Wochen. Angebote mit einem [Zeitraum](/docs/einstellungen/angebot/#nur-in-einem-zeitraum) sind auch weiter voraus buchbar.
+- Angebote, die [ausgeschaltet](/docs/einstellungen/angebot/#ein--und-ausschalten) oder vorbei sind, sehen Kunden nicht. Ist bekannt, ab wann es sie wieder gibt, steht das Datum dabei.
 - Im Viertelstundentakt, dazu Zeiten, die direkt an einen anderen Termin anschließen. So entstehen weniger Lücken.
 - Der ganze Termin samt Pause danach muss hineinpassen.
 

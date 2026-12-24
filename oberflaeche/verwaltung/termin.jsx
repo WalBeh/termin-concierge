@@ -8,7 +8,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Flagge } from '@/components/piktogramm';
 import { geld } from '@/lib/utils';
 import { Absagen } from './absagen.jsx';
-import { KIND, N, T, dauer, now, preis, useApp, wann } from './kern.js';
+import { KIND, N, T, dauer, now, preis, regel, useApp, wann } from './kern.js';
 import { Frueher, Sms, WhatsApp } from './nachricht.jsx';
 import { Reservieren } from './reservieren.jsx';
 import { Verlaengern } from './verlaengern.jsx';
@@ -17,7 +17,7 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
   const { rows, tu, cfg, sprachen } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
   if (!b) return null;
   const zu = () => { onZu(); setNeu(false); setText(''); }, mach = async (op, x, o) => { if (await tu(op, { id: b.id, ...x }, o)) zu(); }, priv = b.src === 'priv', begonnen = b.d < n.d || (b.d === n.d && b.s <= n.m);
-  const l = neu ? T.quick(rows, T.span(b), n, T.parse(text, n), 7, b.id).list.filter(x => !(x.d === b.d && x.s === b.s)).slice(0, 6) : [], offen = Object.keys(KIND).filter(k => b.msg?.[k] === 'offen');
+  const l = neu ? T.quick(rows, T.span(b), n, T.parse(text, n), 7, b.id, regel(b)).list.filter(x => !(x.d === b.d && x.s === b.s)).slice(0, 6) : [], offen = Object.keys(KIND).filter(k => b.msg?.[k] === 'offen');
   return (
     <Sheet open onOpenChange={v => !v && zu()}><SheetContent title={lang ? `${b.name} verlängern` : !ab ? b.name : b.st === 'vor' ? `Vorschlag für ${b.name} ändern` : `${b.name} absagen`} description={`${wann(b)}${priv ? '' : `, ${b.sname}, ${dauer(b.dur)}`}`}>
       {ab && ['ok', 'vor'].includes(b.st) ? <Absagen b={b} onZu={zu} onZurueck={() => setAb(false)} setTag={setTag} />

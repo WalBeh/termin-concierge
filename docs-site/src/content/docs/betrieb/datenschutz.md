@@ -5,7 +5,7 @@ description: Welche Daten die App speichert und wann sie verschwinden.
 
 ## Was gespeichert wird
 
-Je Termin: Name, Handynummer, Leistung, Zeit und Sprache. Dazu, wenn angegeben, E-Mail, Adresse, Antworten auf deine Fragen, Produkte und deine Notiz. Die Daten liegen in der EU.
+Je Termin: Name, Handynummer, Angebot, Zeit und Sprache. Dazu, wenn angegeben, E-Mail, Adresse, Antworten auf deine Fragen, Produkte und deine Notiz. Die Daten liegen in der EU.
 
 ## Wann gelöscht wird
 

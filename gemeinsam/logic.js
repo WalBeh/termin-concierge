@@ -33,6 +33,17 @@
   const holiday = d => FEST[cfg.land]?.[d.slice(5)] || BEWEGLICH[cfg.land]?.[diff(easter(+d.slice(0, 4)), d)];
   const hours = d => awayOn(d) ? undefined : OPEN[wd(d)];
   const STEP = 15, HORIZON = 56, WEB_LEAD = 60;
+  // Wann eine Leistung online buchbar ist. Es zählt der Tag des Termins, nicht der Tag der Buchung.
+  // von, bis: gibt es nur in diesem Zeitraum. pause { von, ab }: abgeschaltet ab dem Tag von, ab dem Tag ab wieder da, ab null = bis der Betrieb sie einschaltet.
+  const passt = (s, d) => !s || ((!s.von || (s.von <= d && d <= s.bis)) && !(s.pause && s.pause.von <= d && (!s.pause.ab || d < s.pause.ab)));
+  // Erster und letzter Tag für Kunden: acht Wochen ab heute, bei einem späteren Zeitraum acht Wochen ab dessen Beginn, nie mehr als ein Jahr voraus. Erster nach letztem = gar nicht.
+  function spanne(s, now) {
+    let von = s?.von > now.d ? s.von : now.d; const bis = [add(von, HORIZON), add(now.d, 365), s?.bis || '9999-12-31'].sort()[0];
+    while (von <= bis && !passt(s, von)) von = add(von, 1);
+    return [von, bis];
+  }
+  const buchbar = (s, d, now) => { const [von, bis] = spanne(s, now); return von <= d && d <= bis && passt(s, d); };
+  const angeboten = (s, now) => { const [von, bis] = spanne(s, now); return von <= bis; };
   const SERVICES = [];
   // Suchwörter für die schnelle Eingabe. Jede Leistung wird außerdem an ihrem Namen erkannt.
   const WORDS = {
@@ -62,6 +73,9 @@
   const dayShort = (k, l) => gross(fmt(l, { weekday: 'short' }).format(toDate(k)).replace(/\.$/, ''), l);
   const month = (k, l) => gross(fmt(l, { month: 'long' }).format(toDate(k)), l);
   const dateText = (k, l) => fmt(l, { day: 'numeric', month: 'long' }).format(toDate(k));
+
+  // „2.–8. August“, mit Jahr, wenn es nicht das heutige ist
+  const zeitraum = (von, bis, now, l) => fmt(l, { day: 'numeric', month: 'long', ...(von.slice(0, 4) === now.d.slice(0, 4) && bis.slice(0, 4) === now.d.slice(0, 4) ? {} : { year: 'numeric' }) }).formatRange(toDate(von), toDate(bis));
 
   // belegt den Platz: fest, erledigt, kurz reserviert, Anfrage an den Betrieb, wartet auf E-Mail-Bestätigung, wartet auf Zahlung, vorgeschlagener Folgetermin
   const ACTIVE = ['ok', 'done', 'hold', 'req', 'verify', 'pay', 'vor'];
@@ -245,18 +259,19 @@
   const onlineCount = (bs, d, skip) => bs.filter(b => b.src === 'web' && active(b) && b.id !== skip && weekOf(b.d) === weekOf(d)).length;
   // c: Einstellungen mit profile, std, tage und prof.max (höchstens so viele online gebuchte Termine pro Woche)
   const online = (c, bs, x, dur, skip) => erlaubt(haelften(c, bs, x.d, skip), x.s, dur) && (!c.prof.max || onlineCount(bs, x.d, skip) < c.prof.max);
-  function candidates(bs, dur, now, lead, wish = {}, skip) {
-    const r = [];
-    for (let i = 0; i <= HORIZON; i++) for (const c of daySlots(bs, add(now.d, i), dur, now, lead, skip)) if (matches(wish, c, dur)) r.push(c);
+  // s: die Leistung, wenn nur ihre Tage zählen sollen
+  function candidates(bs, dur, now, lead, wish = {}, skip, s) {
+    const r = [], [von, bis] = spanne(s, now);
+    for (let d = von; d <= bis; d = add(d, 1)) if (passt(s, d)) for (const c of daySlots(bs, d, dur, now, lead, skip)) if (matches(wish, c, dur)) r.push(c);
     return r;
   }
 
   // Bis zu drei Vorschläge für Kunden, jeder mit ehrlichem Grund
   function suggest(bs, dur, now, wish = {}, opt = {}) {
     const ok = opt.ok || (() => true);
-    let c = candidates(bs, dur, now, opt.lead ?? WEB_LEAD, wish, opt.skip).filter(ok), exact = true;
-    if (!c.length) { exact = false; c = candidates(bs, dur, now, opt.lead ?? WEB_LEAD, { ...wish, days: null, svc: null }, opt.skip).filter(ok); }
-    if (!c.length) c = candidates(bs, dur, now, opt.lead ?? WEB_LEAD, {}, opt.skip).filter(ok);
+    let c = candidates(bs, dur, now, opt.lead ?? WEB_LEAD, wish, opt.skip, opt.s).filter(ok), exact = true;
+    if (!c.length) { exact = false; c = candidates(bs, dur, now, opt.lead ?? WEB_LEAD, { ...wish, days: null, svc: null }, opt.skip, opt.s).filter(ok); }
+    if (!c.length) c = candidates(bs, dur, now, opt.lead ?? WEB_LEAD, {}, opt.skip, opt.s).filter(ok);
     if (!c.length) return { list: [], exact: false };
     const neat = c.filter(x => !waste(bs, x.d, x.s, dur, opt.skip).bad); if (neat.length) c = neat;
     const target = wish.days ? wish.days[0] : opt.around ? opt.around.d : null;
@@ -275,7 +290,7 @@
     const pool = exact || !target ? c : [...c].sort((x, y) => Math.abs(diff(target, x.d)) - Math.abs(diff(target, y.d)));
     const first = pool.find(x => x.w.bad === 0 && x.d === pool[0].d && x.s - pool[0].s <= 30) || pool[0];
     put(first, exact ? (first.s === pool[0].s ? 'frueh' : 'bald') : 'nah', 'zap');
-    const near = pool.filter(x => diff(now.d, x.d) <= 14 || wish.days);
+    const start = spanne(opt.s, now)[0], near = pool.filter(x => diff(start, x.d) <= 14 || wish.days);
     put(near.filter(x => x.w.touch && !x.w.bad).find(x => !out.some(o => o.d === x.d)) || near.find(x => x.w.touch && !x.w.bad && Math.abs(x.s - first.s) >= 60),
       'luecke', 'puzzle');
     const quiet = [...near].filter(x => !out.some(o => o.d === x.d)).sort((a, b) => load(bs, a.d) - load(bs, b.d) || a.w.bad - b.w.bad)[0];
@@ -320,10 +335,10 @@
   // Absage mit Folgetermin: Bis wann ein Vorschlag gilt, 48 Stunden, höchstens bis 3 Stunden davor. null = zu knapp, das geht nur am Telefon.
   function frist(ms, d, s) { let e = Math.min(ms + 48 * 36e5, toMs(d, s) - 3 * 36e5); e -= e % 9e5; return e > ms + 9e5 ? e : null; }
   // Bis zu n Folgetermine an verschiedenen Tagen nach dem alten Termin, bald und möglichst zur selben Uhrzeit
-  function folge(bs, alt, dur, ms, skip, n = 3, ok = () => true) {
-    const now = wien(ms), r = []; let tage = 0;
-    for (let d = add(alt.d < now.d ? now.d : alt.d, 1); diff(now.d, d) <= HORIZON; d = add(d, 1)) {
-      if (!hours(d)) continue;
+  function folge(bs, alt, dur, ms, skip, n = 3, ok = () => true, s) {
+    const now = wien(ms), r = [], [von, bis] = spanne(s, now), ab = add(alt.d < now.d ? now.d : alt.d, 1); let tage = 0;
+    for (let d = ab > von ? ab : von; d <= bis; d = add(d, 1)) {
+      if (!hours(d) || !passt(s, d)) continue;
       const x = daySlots(bs, d, dur, now, 0, skip).filter(x => frist(ms, x.d, x.s) && ok(x)).sort((a, b) => Math.abs(a.s - alt.s) - Math.abs(b.s - alt.s) || waste(bs, d, a.s, dur, skip).bad - waste(bs, d, b.s, dur, skip).bad)[0];
       if (x) r.push({ ...x, w: Math.abs(x.s - alt.s) + 30 * tage }); tage++;
     }
@@ -331,9 +346,11 @@
   }
 
   // Für den Betrieb am Telefon: bis zu n Zeiten, gestreut, lückenarm, nah am Wunsch
-  function quick(bs, dur, now, wish = {}, n = 6, skip) {
-    let c = candidates(bs, dur, now, 0, wish, skip), exact = c.length > 0;
-    if (!exact) c = candidates(bs, dur, now, 0, {}, skip);
+  // Nennt der Betrieb selbst einen Tag, gilt der, auch weit voraus oder außerhalb des Zeitraums der Leistung s
+  function quick(bs, dur, now, wish = {}, n = 6, skip, s) {
+    const tage = wish.days?.length ? [...wish.days].sort() : null;
+    let c = candidates(bs, dur, now, 0, wish, skip, tage ? { von: tage[0], bis: tage.at(-1) } : s), exact = c.length > 0;
+    if (!exact) c = candidates(bs, dur, now, 0, {}, skip, s);
     const base = wish.days ? wish.days[0] : c[0]?.d;
     c.forEach(x => { x.w = waste(bs, x.d, x.s, dur, skip); });
     if (wish.at != null) {
@@ -362,5 +379,5 @@
   const mobil = p => { const k = phoneKey(p || ''); return phoneOk(p || '') && (!/^\+(43|49|41)/.test(k) || /^\+(436|491[567]|417[4-9])/.test(k)); };
 
   configure(DEFAULTS);
-  root.Termin = { frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
+  root.Termin = { passt, spanne, buchbar, angeboten, zeitraum, frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
 })(globalThis);

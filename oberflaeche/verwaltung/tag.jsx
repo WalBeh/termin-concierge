@@ -11,7 +11,7 @@ import { Countdown } from '@/kunde/buchen.jsx';
 const anzahl = (rows, d) => rows.filter(b => b.d === d && T.active(b) && b.src !== 'priv').length;
 // Monat mit Auslastung und Zahl der Termine je Tag
 export function Uebersicht({ tag, setTag }) {
-  const { rows, cfg } = useApp(), n = now(), von = T.add(n.d, -28), bis = T.add(n.d, 180);
+  const { rows, cfg } = useApp(), n = now(), von = T.add(n.d, -28), bis = T.add(n.d, 400);
   const info = d => {
     if (d < von || d > bis) return null;
     const z = anzahl(rows, d), x = balken(rows, d, d === n.d ? { d: '', m: 0 } : n), text = `${z} ${z === 1 ? 'Termin' : 'Termine'}`, p = d >= n.d && T.ausnahme(cfg, d); if (!x) return { art: 'zu', text: 'geschlossen' };
