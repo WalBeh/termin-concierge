@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHmac } from 'node:crypto';
-import { mkdtempSync, rmSync, existsSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import a from 'node:assert/strict';
@@ -147,6 +147,8 @@ try {
   // Umbenannte Leistung: alte Übersetzung gilt nicht mehr
   const cf = (await verwaltung()).cfg; await gut(op('cfg', { set: { services: cf.services.map(x => x.id === 'bart' ? { ...x, name: 'Bart deluxe' } : x) } })); a.equal((await sp('tr')).texte['inhalt.leistung.bart'], 'Bart deluxe');
 
+  // Verwaltung und Einrichtungsskript nennen dieselbe Version wie package.json
+  { const soll = JSON.parse(readFileSync('package.json', 'utf8')).version; a.equal((await verwaltung()).version, soll); a.equal((await gut(req('/api/version'))).version, soll); }
   // Andere Branche: eigene Dauer, Puffer, Adresse, Fragen, Produkte, mehrere Plätze, Logo
   await gut(op('branche', { branche: 'handwerk' })); await gut(op('cfg', { set: { produkte: { an: true, liste: [{ name: 'Steckdose', price: 12.5, icon: 'plug' }] }, look: { design: 'govuk', farbe: '#1D70B8' }, land: 'DE' } }));
   const hw = (await req('/api/state')).j, pid = hw.produkte[0].id; a.equal(hw.look.design, 'govuk'); a.equal(hw.sprachen[0].flagge, 'de'); const tag3 = [8, 9, 10, 11, 12, 13].map(i => T.add(tag, i)).find(d => T.hours(d) && T.wd(d) < 6 && T.wd(d) > 0);

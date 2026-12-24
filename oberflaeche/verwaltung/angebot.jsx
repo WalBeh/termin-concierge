@@ -1,4 +1,4 @@
-// Was der Betrieb anbietet: Leistungen, Zeitplanung, Fragen an Kunden, Produkte.
+// Was der Betrieb anbietet: Leistungen, Zeitplanung, Fragen an Kunden, Artikel zum Mitnehmen (im Code „produkte“).
 import { ChevronRight, Clock, ImageUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -122,8 +122,8 @@ export function Fragen() {
 export function Produkte() {
   const { cfg, tu } = useApp(), [l, set] = useState(cfg.produkte.liste.map(p => ({ ...p, price: text(p.price) }))), an = (i, y) => set(l.map((p, j) => j === i ? { ...p, ...y } : p));
   const sichern = (an, ok) => tu('cfg', { set: { produkte: { an, liste: l.map(p => ({ ...p, price: zahl(p.price) ?? NaN })) } } }, { ok }).then(r => { if (r) set(o => o); });
-  return <div className="grid gap-5"><Schalter hint="Kunden wählen beim Buchen dazu, was bereitliegen soll. Bezahlt wird bei dir." checked={cfg.produkte.an} onCheckedChange={v => sichern(v, v ? 'Produkte sind sichtbar.' : 'Produkte sind ausgeblendet.')}>Produkte anbieten</Schalter>
+  return <div className="grid gap-5"><Schalter hint="Kunden wählen beim Buchen dazu, was bereitliegen soll. Bezahlt wird bei dir." checked={cfg.produkte.an} onCheckedChange={v => sichern(v, v ? 'Artikel sind sichtbar.' : 'Artikel sind ausgeblendet.')}>Artikel zum Mitnehmen anbieten</Schalter>
     <Form onSubmit={() => sichern(cfg.produkte.an, 'Gespeichert.')}>
-      {l.map((p, i) => <div key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b pb-3 sm:grid-cols-[auto_1fr_6rem_auto] sm:border-0 sm:pb-0"><Symbolwahl wert={p.icon} onChange={icon => an(i, { icon })} /><Input aria-label="Produkt" placeholder="Produkt" value={p.name} onChange={e => an(i, { name: e.target.value })} /><Input className="max-sm:order-last max-sm:col-start-2" aria-label={`Preis ${p.name}`} placeholder={`Preis in ${waehrung(cfg.land)}`} inputMode="decimal" value={p.price} onChange={e => an(i, { price: e.target.value })} /><Button variant="ghost" size="icon" aria-label={`${p.name} löschen`} onClick={() => set(l.filter((_, j) => j !== i))}><Trash2 /></Button></div>)}
-      <Button variant="outline" className="justify-self-start" onClick={() => set([...l, { id: '', name: '', icon: 'package', price: '' }])}><Plus />Produkt dazu</Button><Speichern /></Form></div>;
+      {l.map((p, i) => <div key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b pb-3 sm:grid-cols-[auto_1fr_6rem_auto] sm:border-0 sm:pb-0"><Symbolwahl wert={p.icon} onChange={icon => an(i, { icon })} /><Input aria-label="Artikel" placeholder="Artikel" value={p.name} onChange={e => an(i, { name: e.target.value })} /><Input className="max-sm:order-last max-sm:col-start-2" aria-label={`Preis ${p.name}`} placeholder={`Preis in ${waehrung(cfg.land)}`} inputMode="decimal" value={p.price} onChange={e => an(i, { price: e.target.value })} /><Button variant="ghost" size="icon" aria-label={`${p.name} löschen`} onClick={() => set(l.filter((_, j) => j !== i))}><Trash2 /></Button></div>)}
+      <Button variant="outline" className="justify-self-start" onClick={() => set([...l, { id: '', name: '', icon: 'package', price: '' }])}><Plus />Artikel dazu</Button><Speichern /></Form></div>;
 }

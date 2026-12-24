@@ -11,6 +11,7 @@ import * as K from './krypto.js';
 import * as D from './dienste.js';
 import { terminDatei, aboDatei } from './kalender.js';
 import { kennung } from './kennung.js';
+import { VERSION } from './version.js';
 import { brief, terminBox } from './post.js';
 import { PAKETE, DE, vorlage, plan } from './pakete.js';
 
@@ -614,7 +615,7 @@ export class Salon extends DurableObject {
     if (c.base !== origin && (!c.base || !origin.endsWith('.workers.dev'))) { c = { ...c, base: origin }; this.setCfg(c); }
     if (!this.get('abo')) this.set('abo', K.random(24));
     const { mail, wa, bot, ...rest } = c;
-    return { ts: Date.now(), cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.length])), sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, abo: `${c.base}/kalender/${this.get('abo')}.ics`,
+    return { ts: Date.now(), version: VERSION, cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.length])), sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, abo: `${c.base}/kalender/${this.get('abo')}.ics`,
       rows: this.rows('d >= ?', T.add(n.d, -KEEP_DAYS)).map(({ consent, ip, sid, pi, url, ...b }) => b), offen: this.sql.exec("SELECT COUNT(*) n FROM ausgang WHERE art = 'refund'").one().n };
   }
   async abo(p) {
@@ -857,8 +858,8 @@ export class Salon extends DurableObject {
         must(Array.isArray(v) && v.length <= 8, 'Mehr als acht eigene Fragen gehen nicht.');
         n.felder = v.map(f => { const label = str(f?.label, 80), typ = pick(f?.typ, ['text', 'lang', 'janein', 'auswahl'], 'Ungültig.'), optionen = typ === 'auswahl' ? (Array.isArray(f.optionen) ? f.optionen : []).map(o => str(o, 60)).filter(Boolean).slice(0, 12) : []; must(label.length >= 2, 'Jede Frage braucht einen Text.'); must(typ !== 'auswahl' || optionen.length >= 2, `„${label}“ braucht mindestens zwei Antworten zur Auswahl.`); return { id: kennung(f.id, 'f'), label, typ, pflicht: f.pflicht === true, optionen }; }); einmal(n.felder);
       } else if (k === 'produkte') {
-        must(Array.isArray(v?.liste) && v.liste.length <= 40, 'Mehr als 40 Produkte gehen nicht.');
-        n.produkte = { an: v.an === true, liste: v.liste.map(p => { const name = str(p?.name, 60); must(name.length >= 2, 'Jedes Produkt braucht einen Namen.'); return { id: kennung(p.id, 'p'), name, icon: symbol(p.icon), price: geld(p.price, `Bitte prüf den Preis bei „${name}“.`) }; }) }; einmal(n.produkte.liste);
+        must(Array.isArray(v?.liste) && v.liste.length <= 40, 'Mehr als 40 Artikel gehen nicht.');
+        n.produkte = { an: v.an === true, liste: v.liste.map(p => { const name = str(p?.name, 60); must(name.length >= 2, 'Jeder Artikel braucht einen Namen.'); return { id: kennung(p.id, 'p'), name, icon: symbol(p.icon), price: geld(p.price, `Bitte prüf den Preis bei „${name}“.`) }; }) }; einmal(n.produkte.liste);
       }
       else if (k === 'cancel') n.cancel = pick(v, [0, 12, 24, 48, 72], 'Bitte prüf die Absagefrist.');
       else if (['web', 'frei', 'adrSpaet', 'aboNeutral'].includes(k)) n[k] = v === true;

@@ -1,5 +1,5 @@
 ---
-title: Angebote, Fragen, Produkte
+title: Angebote, Fragen, Artikel
 description: Was Kunden buchen können und was du dabei wissen möchtest.
 ---
 
@@ -71,6 +71,6 @@ Name und Handynummer fragt die App immer. Dazu kannst du bis zu acht eigene Frag
 
 Frag nur, was du wirklich brauchst. Fragen nach Beschwerden oder Diagnosen gehören nicht hierher, Gesundheitsdaten sind besonders geschützt.
 
-## Produkte
+## Artikel zum Mitnehmen
 
-Kunden können dazu bestellen, was bereitliegen soll, höchstens neun Stück je Produkt. Bezahlt wird bei dir. Einen Lagerstand führt die App nicht.
+Kunden können dazu bestellen, was bereitliegen soll, höchstens neun Stück je Artikel. Bezahlt wird bei dir. Einen Lagerstand führt die App nicht.

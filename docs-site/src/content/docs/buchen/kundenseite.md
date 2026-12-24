@@ -29,7 +29,7 @@ Name und Handynummer sind immer nötig. Dazu kommen je nach Einstellung:
 
 - Adresse, wenn du zum Kunden kommst
 - deine [eigenen Fragen](/docs/einstellungen/angebot/#fragen-beim-buchen)
-- [Produkte](/docs/einstellungen/angebot/#produkte), die bereitliegen sollen
+- [Artikel zum Mitnehmen](/docs/einstellungen/angebot/#artikel-zum-mitnehmen), die bereitliegen sollen
 - E-Mail-Adresse, wenn der Kunde Nachrichten per E-Mail möchte
 - die [Anzahlung](/docs/verbindungen/anzahlung/)
 

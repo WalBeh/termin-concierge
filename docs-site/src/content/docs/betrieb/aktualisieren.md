@@ -16,6 +16,8 @@ node einrichten.mjs aktualisieren
 
 Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten.
 
+Welche Version läuft, steht danach in der Verwaltung unten unter „Einstellungen“. `node einrichten.mjs status` zeigt sie auch.
+
 ## Andere Adresse
 
 ```sh

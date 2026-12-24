@@ -10,6 +10,12 @@ import a from 'node:assert/strict';
 const DOCS = 'public/docs'; a(existsSync(DOCS + '/index.html'), 'Die Dokumentation fehlt. Bitte „npm run doku“ ausführen.');
 const alle = readdirSync(DOCS, { recursive: true, withFileTypes: true }).filter(x => x.isFile()).map(x => join(x.parentPath, x.name)), seiten = alle.filter(f => f.endsWith('.html'));
 
+// Die Version steht nur in package.json. Changelog, Lockdatei und die gebaute Dokumentation müssen dazu passen.
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')), lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+a.deepEqual([lock.version, lock.packages[''].version], [version, version], 'package-lock.json hat eine andere Version');
+a.equal(readFileSync('docs-site/src/content/docs/changelog.mdx', 'utf8').match(/^## (\S+)/m)[1], version, 'Der oberste Eintrag in changelog.mdx ist nicht die Version aus package.json');
+a(readFileSync(DOCS + '/index.html', 'utf8').includes('Stand Version ' + version), 'Die Dokumentation ist nicht neu gebaut. Bitte „npm run doku“ ausführen.');
+
 // Links zwischen den Seiten: Ziel und Abschnitt müssen da sein
 const datei = pfad => pfad.endsWith('/') ? pfad + 'index.html' : pfad, ids = f => new Set([...readFileSync(f, 'utf8').matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
 for (const f of seiten) for (const [, ziel] of readFileSync(f, 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)) {
