@@ -1,0 +1,44 @@
+---
+title: Kundenseite
+description: Wie Kunden Leistung und Zeit wählen und welche Zeiten sie sehen.
+---
+
+## Zeit finden
+
+Zuerst wählt der Kunde eine Leistung. Danach gibt es drei Wege:
+
+- **Unser Vorschlag:** eine passende Zeit, die mit einem Tipp genommen ist.
+- **Kalender:** Der Balken unter jedem Tag zeigt, wo noch frei ist.
+- **Vorschläge:** Vormittag, Nachmittag, nächste Woche oder ein Wunsch in eigenen Worten, zum Beispiel „Freitag nach der Arbeit“. Das versteht die App auf Deutsch, Englisch und Türkisch.
+
+Passt nichts, führt „Schreib uns“ zu WhatsApp oder zum Mailprogramm mit fertigem Text. Die App speichert davon nichts.
+
+## Welche Zeiten Kunden sehen
+
+- Nur innerhalb deiner Öffnungszeiten, ohne Pausen, Urlaub und Feiertage.
+- Frühestens 60 Minuten im Voraus, höchstens acht Wochen.
+- Im Viertelstundentakt, dazu Zeiten, die direkt an einen anderen Termin anschließen. So entstehen weniger Lücken.
+- Der ganze Termin samt Pause danach muss hineinpassen.
+
+Kunden sehen nur, dass eine Zeit belegt ist, nie warum oder von wem.
+
+## Angaben beim Buchen
+
+Name und Handynummer sind immer nötig. Dazu kommen je nach Einstellung:
+
+- Adresse, wenn du zum Kunden kommst
+- deine [eigenen Fragen](/docs/einstellungen/angebot/#fragen-beim-buchen)
+- [Produkte](/docs/einstellungen/angebot/#produkte), die bereitliegen sollen
+- E-Mail-Adresse, wenn der Kunde Nachrichten per E-Mail möchte
+- die [Anzahlung](/docs/verbindungen/anzahlung/)
+
+Freiwillig kann der Kunde ankreuzen:
+
+- **Sag mir Bescheid, wenn vorher etwas frei wird.** Wird eine Zeit frei, schlägt dir die App diese Kunden vor.
+- **Meine Termine auf diesem Gerät merken.** Siehe [Meine Termine](/docs/buchen/mein-termin/#meine-termine-auf-der-startseite).
+
+## Wenn jemand schneller war
+
+Sobald der Kunde eine Zeit antippt, ist sie 10 Minuten für ihn reserviert. Ist sie genau in diesem Moment vergeben worden, zeigt die Seite die nächstgelegenen freien Zeiten.
+
+Läuft die Reservierung ab, wird die Zeit wieder frei und der Kunde wählt neu.

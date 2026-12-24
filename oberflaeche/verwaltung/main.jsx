@@ -1,4 +1,4 @@
-import { CalendarDays, CircleAlert, ExternalLink, ListTodo, LockKeyhole, Plus, Settings } from 'lucide-react';
+import { CalendarDays, CircleAlert, CircleQuestionMark, ExternalLink, ListTodo, LockKeyhole, Plus, Settings } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Button } from '@/components/ui/button';
@@ -21,10 +21,11 @@ import { Tag, Uebersicht } from './tag.jsx';
 import { TerminBlatt } from './termin.jsx';
 
 const TABS = [['tag', 'Kalender', CalendarDays], ['tun', 'Zu erledigen', ListTodo], ['set', 'Einstellungen', Settings]];
+const OBEN = 'flex min-h-11 items-center gap-1.5 text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50';
 // Bleibt beim Scrollen stehen, damit niemand die Verwaltung mit der Kundenseite verwechselt
 const Leiste = ({ titel }) => <div data-slot="leiste" className="sticky top-0 z-20 border-b bg-foreground text-background dark:bg-muted dark:text-foreground"><div className="mx-auto flex min-h-11 max-w-7xl items-center justify-between gap-3 px-4">
   <p className="flex min-w-0 items-center gap-2 font-semibold"><LockKeyhole className="size-4.5 shrink-0" /><span className="truncate">{titel}</span><span className="hidden font-normal opacity-80 sm:inline">nur für dich sichtbar</span></p>
-  <a href="/" target="_blank" rel="noopener" className="flex min-h-11 shrink-0 items-center gap-1.5 text-sm underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">Kundenseite<ExternalLink className="size-4" /></a></div></div>;
+  <span className="flex shrink-0 items-center gap-4"><a href="/docs/" target="_blank" rel="noopener" className={OBEN}><CircleQuestionMark className="size-5 sm:size-4" /><span className="max-sm:sr-only">Hilfe</span></a><a href="/" target="_blank" rel="noopener" className={cn(OBEN, 'underline')}>Kundenseite<ExternalLink className="size-4" /></a></span></div></div>;
 function App() {
   const code = location.hash.match(/^#start=([\w-]{16,80})$/)?.[1], [neu, setNeu] = useState(!!code);
   const { stand: s, setStand, fehler, laden } = useLaden('/admin', !neu);

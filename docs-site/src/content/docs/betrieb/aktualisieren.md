@@ -1,0 +1,39 @@
+---
+title: Aktualisieren und umziehen
+description: Neue Version einspielen, Adresse wechseln, Passwort zurücksetzen.
+---
+
+## Neue Version
+
+1. Den Ordner `public` löschen. Darin liegt nur die alte fertige Oberfläche.
+2. Die neue Version in denselben Ordner entpacken und Dateien ersetzen. `.installation.json` bleibt dabei erhalten.
+3. Ausführen:
+
+```sh
+npm ci --omit=dev
+node einrichten.mjs aktualisieren
+```
+
+Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten.
+
+## Andere Adresse
+
+```sh
+node einrichten.mjs aktualisieren --domain neue.adresse.at
+```
+
+Das zeigt den Plan, mit `--ja` wird umgezogen. Die bisherige Adresse leitet weiter, verschickte Links gelten also weiter.
+
+:::caution
+Von der kostenlosen workers.dev-Adresse auf eine eigene Domain ist es anders: Der Befehl wirkt sofort, ohne Plan, und die alte Adresse hört auf. Schon verschickte Links gehen dann nicht mehr. Zieh am besten um, bevor Kunden buchen.
+:::
+
+Bei automatischem WhatsApp steht die Adresse in den freigegebenen Nachrichten. Reich sie nach einem Umzug neu ein. Kommst du von einer workers.dev-Adresse und nutzt die Anzahlung, trag auch den Stripe-Schlüssel noch einmal ein, damit Stripe Zahlungen an die neue Adresse meldet.
+
+## Passwort vergessen
+
+```sh
+node einrichten.mjs neuer-zugang
+```
+
+Du bekommst einen neuen Einrichtungslink. Termine und Einstellungen bleiben, alle Geräte werden abgemeldet.

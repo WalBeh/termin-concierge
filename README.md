@@ -15,10 +15,11 @@ Gebraucht wird Node.js 22 oder neuer.
 ```
 npm ci
 npm run bauen   # baut oberflaeche/ nach public/
-npm test        # Zeitlogik und Server, mit nachgestellten Diensten
+npm run doku    # baut docs-site/ nach public/docs/
+npm test        # Zeitlogik, Dokumentation und Server, mit nachgestellten Diensten
 ```
 
-`public/` ist mit eingecheckt, damit die App ohne Bauen installiert werden kann. Nach Änderungen an `oberflaeche/` oder `gemeinsam/` neu bauen und mit einchecken.
+`public/` ist mit eingecheckt, damit die App ohne Bauen installiert werden kann. Nach Änderungen an `oberflaeche/` oder `gemeinsam/` neu bauen und mit einchecken, nach Änderungen an `docs-site/` ebenso mit `npm run doku`.
 
 | Ordner | Inhalt |
 |---|---|
@@ -26,6 +27,7 @@ npm test        # Zeitlogik und Server, mit nachgestellten Diensten
 | `gemeinsam/` | Zeitlogik, Branchenvorlagen und Texte für beide Seiten |
 | `oberflaeche/` | Kundenseite, Verwaltung und Designs |
 | `sprachen/` | Sprachpakete |
+| `docs-site/` | Dokumentation, in der App unter `/docs/` |
 | `test/` | Tests |
 
 Schlüssel, Passwörter und die Angaben zur Installation (`.installation.json`) gehören nicht ins Repo.
