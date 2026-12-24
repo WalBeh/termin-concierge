@@ -71,6 +71,7 @@ Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen
 - **Sprachen:** Standardsprache wählen, weitere einschalten, Texte ändern. Neue Sprache: Auftrag kopieren, in eine beliebige KI einfügen, Antwort zurückkopieren. Die App selbst braucht keinen KI-Schlüssel.
 
 - **E-Mail:** braucht ein Resend-Konto und eine eigene, bei Resend bestätigte Domain. Resend zeigt dafür DNS-Einträge an, die **zusätzlich** eingetragen werden. Hat die Domain schon E-Mail, bestehende MX- und SPF-Einträge nicht ersetzen, sondern bei Resend eine Unterdomain wie `mail.beispiel.at` nehmen.
+  Mit dem Schalter „E-Mails an Kunden schicken“ lässt sich E-Mail jederzeit abschalten, Schlüssel und Absender bleiben gespeichert.
 - **WhatsApp:** funktioniert sofort. Die App öffnet WhatsApp mit fertigem Text, man tippt dort nur noch auf Senden. Es ist nichts einzurichten.
 - **Unter „Erweitert“, anfangs aus:** Anzahlung über Stripe, automatisches WhatsApp über Meta, Schutz vor Robotern. Stripe und Meta sind vorbereitet, aber noch nie mit echten Konten gelaufen. Erst mit Testschlüsseln ausprobieren.
 - **Impressum und Datenschutz** entstehen aus „Dein Betrieb“ und sind Entwürfe. Vor dem Start prüfen lassen. Englische und türkische Texte sollte jemand mit dieser Muttersprache lesen. Arztpraxen: Schon die Art eines Termins kann ein Gesundheitsdatum sein, das vor dem Start klären lassen.

@@ -22,7 +22,7 @@ const START = {
   ...T.DEFAULTS, v: 2, branche: '', services: B.BRANCHEN.find(b => b.id === 'leer').services, felder: [], produkte: { an: false, liste: [] }, prof: { part: 'all', max: 0 }, web: false, setup: 0,
   salon: { name: 'Mein Betrieb', slogan: '', taetigkeit: '', kammer: '', owner: '', street: '', city: '', phone: '', whatsapp: '', email: '', uid: '' },
   look: { design: 'shadcn', farbe: '#334155', icon: 'calendar-days', logo: 0 }, sprachen: { std: 'de', an: ['de'] },
-  mail: { from: '', ok: false }, dep: { on: false, amount: 20 }, wa: { on: false, phoneId: '', wabaId: '' }, bot: { site: '' }, base: '',
+  mail: { from: '', ok: false, aus: false }, dep: { on: false, amount: 20 }, wa: { on: false, phoneId: '', wabaId: '' }, bot: { site: '' }, base: '',
 };
 // Einstellungen aus Version 1 (nur Friseur, Deutsch und Türkisch, eine Dauer für alles) in die heutige Form bringen
 const ICONS = Object.fromEntries(B.BRANCHEN[0].services.map(s => [s.id, s.icon]));
@@ -197,7 +197,8 @@ export class Salon extends DurableObject {
       mail: this.mailOn(c), wa: this.waOn(c), bot: this.has('bot') ? c.bot.site : '', salon: { ...c.salon },
     };
   }
-  mailOn(c) { return !!(c.mail.ok && this.has('resend')); }
+  // aus: vom Betrieb abgeschaltet, Schlüssel und Absender bleiben gespeichert
+  mailOn(c) { return !!(c.mail.ok && !c.mail.aus && this.has('resend')); }
   // Nur an, solange Meta genau die heutigen Texte freigegeben hat
   waOn(c) { if (!c.wa.on || !this.has('wa')) return false; const ok = this.get('waOk', []); return Array.isArray(ok) && this.vorlagen(c).every(v => WA_EXTRA.includes(v.kind) || ok.includes(v.name)); }
   waFrei(c) { const ok = this.get('waOk', []); return this.waOn(c) ? WA_KINDS.filter(k => this.vorlagen(c).every(v => v.kind !== k || ok.includes(v.name))) : []; }
@@ -464,6 +465,7 @@ export class Salon extends DurableObject {
     if (!b || (x.kind === 'bestaetigen' && b.st !== 'verify') || (['steht', 'erinnerung', 'verschoben'].includes(x.kind) && b.st !== 'ok') || (x.kind === 'vorschlag' && b.st !== 'vor') || (x.kind === 'absage' && b.st !== 'off')) return; // inzwischen überholt
     const tx = this.texte(b.lang, c), m = N.message(x.kind, b, { tx, betrieb: c.salon.name, base: c.base, extra: x.extra });
     if (r.art === 'mail') {
+      if (c.mail.aus) throw new D.DienstFehler('E-Mail ist ausgeschaltet.', 400); // stand noch im Ausgang, landet in der Liste zum Selberschicken
       const cal = ['steht', 'verschoben'].includes(x.kind), key = await this.secret('resend');
       if (!key) throw new D.DienstFehler('Der Resend-Schlüssel fehlt.', 400);
       const links = cal ? T.calendarLinks(b, this.titel(b, c), m.url) : null, s = c.salon, sig = [s.name, s.street, s.city, s.phone].filter(Boolean), kal = n => S.fuelle(tx['termin.kalender.ein'], { name: n });
@@ -800,7 +802,7 @@ export class Salon extends DurableObject {
           return { id: kennung(s.id, 's'), name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160) };
         }); einmal(n.services);
       } else if (k === 'salon') { for (const f of Object.keys(START.salon)) if (f in v) n.salon[f] = str(v[f], 100); must(n.salon.name.length >= 2, 'Bitte gib den Namen deines Betriebs ein.'); must(!n.salon.whatsapp || T.phoneOk(n.salon.whatsapp), 'Bitte prüf die WhatsApp-Nummer.'); must(!n.salon.email || isMail(n.salon.email), 'Bitte prüf deine E-Mail-Adresse.'); }
-      else if (k === 'mail') { const f = str(v?.from, 140), a = f.match(/<([^<>]+)>$/)?.[1] || f; must(isMail(a), 'Bitte prüf den Absender, zum Beispiel termine@deine-domain.at.'); const from = f.includes('<') ? f : `${n.salon.name.replace(/[<>"]/g, '')} <${f}>`; n.mail = { from, ok: from === c.mail.from && c.mail.ok }; }
+      else if (k === 'mail') { if (typeof v?.aus === 'boolean') n.mail = { ...n.mail, aus: v.aus }; if (v?.from === undefined) continue; const f = str(v.from, 140), a = f.match(/<([^<>]+)>$/)?.[1] || f; must(isMail(a), 'Bitte prüf den Absender, zum Beispiel termine@deine-domain.at.'); const from = f.includes('<') ? f : `${n.salon.name.replace(/[<>"]/g, '')} <${f}>`; n.mail = { ...n.mail, from, ok: from === c.mail.from && c.mail.ok }; }
       else if (k === 'dep') { const a = Number(v?.amount ?? n.dep.amount); must(Number.isInteger(a) && a >= 1 && a <= 200, 'Bitte prüf die Höhe der Anzahlung.'); must(!v.on || (this.has('stripe') && this.has('stripeHook')), 'Trag zuerst den Stripe-Schlüssel ein.'); n.dep = { on: v.on === true, amount: a }; }
       else if (k === 'wa') {
         const f = x => { const s = str(x, 30); must(!s || /^\d{5,30}$/.test(s), 'Die beiden Meta-Nummern bestehen nur aus Ziffern.'); return s; };

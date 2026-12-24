@@ -33,7 +33,9 @@ function Schluessel({ name, label, hint, onOk }) { // Schlüssel gehen verschlü
 export function EMail() {
   const { cfg, has, on, tu } = useApp(), [from, set] = useState(cfg.mail.from.match(/<(.+)>/)?.[1] || cfg.mail.from);
   return <div className="grid gap-5">
-    {on.mail && <Alert variant="gut"><Check /><AlertDescription>E-Mails sind eingeschaltet. Bestätigung und Erinnerung gehen automatisch raus.</AlertDescription></Alert>}
+    {has.resend && cfg.mail.from && <Schalter checked={!cfg.mail.aus} onCheckedChange={v => tu('cfg', { set: { mail: { aus: !v } } }, { ok: v ? 'E-Mails an Kunden sind an.' : 'E-Mails an Kunden sind aus.' })}>E-Mails an Kunden schicken</Schalter>}
+    {cfg.mail.aus ? <Alert><AlertDescription>E-Mails sind aus. Kunden buchen nur noch mit WhatsApp, und Nachrichten schickst du selbst. Sie stehen unter „Zu erledigen“. Schlüssel und Absender bleiben gespeichert.</AlertDescription></Alert>
+      : on.mail && <Alert variant="gut"><Check /><AlertDescription>E-Mails sind eingeschaltet. Bestätigung und Erinnerung gehen automatisch raus.</AlertDescription></Alert>}
     <ol className="grid list-decimal gap-1 pl-5"><li>Bei <Link href="https://resend.com">resend.com</Link> kostenlos anmelden.</li><li>Dort unter „Domains“ deine eigene Domain eintragen und bestätigen. Ohne eigene Domain kommen Mails nur bei dir selbst an.</li><li>Unter „API Keys“ einen Schlüssel erstellen und hier einfügen.</li></ol>
     <Schluessel name="resend" label="Resend-Schlüssel" hint="Beginnt mit re_" />
     <Form onSubmit={() => tu('cfg', { set: { mail: { from } } }, { ok: 'Gespeichert. Schick dir jetzt eine Testmail.' })}><Feld label="Absender" hint="Zum Beispiel termine@deine-domain.at" type="email" value={from} onChange={set} /><Speichern variant="secondary" disabled={!from} /></Form>

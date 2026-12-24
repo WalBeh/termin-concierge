@@ -239,6 +239,14 @@ try {
     await gut(op('vorschlag', { id: bx.id, d: d1, s: 900 })); m = await mein(); a.deepEqual([m[1].st, m[1].s, m[1].alt.s], ['vor', 900, 600]); await gut(op('cancel', { id: by.id })); a.equal((await mein())[0].st, 'off', 'vom Betrieb abgesagt bleibt sichtbar');
     await gut(req('/api/t/' + x.token + '/cancel', {})); a.deepEqual((await mein()).map(b => b.token), [y.token], 'selbst abgesagt verschwindet'); await ruf('/api/last', { alles: true }); a.deepEqual(await mein(), []); }
 
+  // E-Mail abschalten, obwohl Schlüssel und Absender gespeichert sind
+  { const an = async () => (await verwaltung()).on.mail; a.equal(await an(), true); const von = (await verwaltung()).cfg.mail.from; await gut(op('cfg', { set: { mail: { aus: true } } }));
+    let v = await verwaltung(); a.deepEqual([v.on.mail, v.has.resend, v.cfg.mail.from, v.cfg.mail.ok], [false, true, von, true]); a.equal((await req('/api/state')).j.mail, false);
+    let d2 = T.add(T.wien(Date.now()).d, 40); while (!T.hours(d2) || T.wd(d2) > 5) d2 = T.add(d2, 1); a.equal((await req('/api/book', kunde(91, d2, 600, { via: 'mail', email: 'aus@test.at' }), { from: '10.31.0.1' })).s, 400);
+    await gut(op('mailTest')); a.equal(await an(), false, 'Testmail schaltet nicht ein'); await gut(op('cfg', { set: { mail: { from: von } } })); a.equal(await an(), false);
+    await gut(op('cfg', { set: { mail: { aus: false } } })); a.equal(await an(), true); a.equal((await gut(req('/api/book', kunde(91, d2, 600, { via: 'mail', email: 'aus@test.at' }), { from: '10.31.0.1' }))).st, 'verify');
+    const r = (await verwaltung()).rows.find(x => x.email === 'aus@test.at'); await gut(req(`/api/t/${r.token}/confirm`, {})); await gut(op('cfg', { set: { mail: { aus: true } } })); const vorher = post.length; await gut(op('cancel', { id: r.id })); a.equal((await verwaltung()).rows.find(x => x.id === r.id).msg.absage, 'offen', 'Absage steht zum Selberschicken bereit'); await warte(300); a.equal(post.slice(vorher).filter(p => p.path === '/emails').length, 0); await gut(op('cfg', { set: { mail: { aus: false } } })); }
+
   // Zu viele Passwortversuche
   let gesperrt = 0; for (let i = 0; i < 10; i++) if ((await req('/api/login', { password: 'falschfalsch' }, { from: '10.9.0.1' })).s === 429) gesperrt++; a(gesperrt >= 2);
   console.log('Servertests ok');
