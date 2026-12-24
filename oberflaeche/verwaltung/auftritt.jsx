@@ -31,7 +31,7 @@ export function Betrieb({ knopf, danach, kurz }) {
     {!kurz && <>{f('taetigkeit', 'Tätigkeit', { hint: 'So steht sie im Impressum.' })}{f('kammer', 'Kammer oder Verband', { zusatz: 'freiwillig' })}{f('uid', 'UID-Nummer', { zusatz: 'freiwillig' })}</>}<Speichern text={knopf} /></Form>;
 }
 
-const FARBEN = ['#334155', '#2546c7', '#4338ca', '#7e22ce', '#be185d', '#b91c1c', '#c2410c', '#b45309', '#15803d', '#0f766e', '#0e7490', '#1d70b8'];
+const FARBEN = ['#2546c7', '#334155', '#4338ca', '#7e22ce', '#be185d', '#b91c1c', '#c2410c', '#b45309', '#15803d', '#0f766e', '#0e7490', '#1d70b8'];
 // Verkleinert das Logo im Browser, damit es überall schnell lädt
 async function lade(datei) {
   const url = URL.createObjectURL(datei), i = new Image(); i.src = url; await i.decode(); const m = Math.min(1, 480 / Math.max(i.naturalWidth || 480, i.naturalHeight || 480)), c = document.createElement('canvas');

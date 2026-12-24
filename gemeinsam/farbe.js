@@ -11,5 +11,6 @@
     const h = lesbar(f, hell, '#000000'), d = lesbar(f, dunkel, '#ffffff', 5.5);
     return { hell: { farbe: h, schrift: schrift(h) }, dunkel: { farbe: d, schrift: schrift(d) } };
   }
-  root.Farbe = { toene, kontrast, schrift, ok: x => /^#[0-9a-f]{6}$/.test(x) };
+  const STANDARD = '#2546c7'; // Hauptfarbe, bis der Betrieb eine eigene wählt. Dieselbe steht in designs/shadcn.css, statisch/icon.svg und docs-site/src/styles/custom.css
+  root.Farbe = { STANDARD, toene, kontrast, schrift, ok: x => /^#[0-9a-f]{6}$/.test(x) };
 })(globalThis);

@@ -14,7 +14,7 @@ Name, Adresse und Kontakt stehen auf der Kundenseite. Daraus entstehen auch [Imp
 ## Aussehen
 
 - **Design:** die Grundgestaltung der Seite.
-- **Hauptfarbe:** eine der Vorgaben oder eine eigene. Zu blasse Farben macht die App kräftiger, damit alles lesbar bleibt.
+- **Hauptfarbe:** am Anfang Blau. Du kannst eine der Vorgaben oder eine eigene nehmen. Zu blasse Farben macht die App kräftiger, damit alles lesbar bleibt.
 - **Logo oder Piktogramm:** PNG, JPG oder WebP. Die App verkleinert das Bild selbst.
 
 Hell und dunkel gibt es immer. Jeder stellt das oben rechts für sich ein.

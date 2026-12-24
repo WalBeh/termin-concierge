@@ -21,7 +21,7 @@ const MAX_OPEN = 2, MAX_REQ = 8, MAX_VERIFY = 10, MAX_HOLDS = 15, MAX_SOCKETS = 
 const START = {
   ...T.DEFAULTS, v: 2, branche: '', services: B.BRANCHEN.find(b => b.id === 'leer').services, felder: [], produkte: { an: false, liste: [] }, prof: { max: 0 }, profile: T.PROFILE, std: 'offen', tage: {}, web: false, setup: 0,
   salon: { name: 'Mein Betrieb', slogan: '', taetigkeit: '', kammer: '', owner: '', street: '', city: '', phone: '', whatsapp: '', email: '', uid: '' },
-  look: { design: 'shadcn', farbe: '#334155', icon: 'calendar-days', logo: 0 }, sprachen: { std: 'de', an: ['de'] },
+  look: { design: 'shadcn', farbe: F.STANDARD, icon: 'calendar-days', logo: 0 }, sprachen: { std: 'de', an: ['de'] },
   mail: { from: '', ok: false, aus: false }, dep: { on: false, amount: 20 }, wa: { on: false, phoneId: '', wabaId: '' }, bot: { site: '' }, base: '',
 };
 // Einstellungen aus Version 1 (nur Friseur, Deutsch und Türkisch, eine Dauer für alles) in die heutige Form bringen
@@ -713,7 +713,7 @@ export class Salon extends DurableObject {
       case 'cfg': { const n = this.patch(c, x.set || {}); this.veraltet(c, n); this.setCfg(n); this.set('sv', this.get('sv', 0) + 1); break; }
       case 'branche': {
         const v = B.BRANCHEN.find(v => v.id === x.branche); must(v, 'Diese Vorlage gibt es nicht.');
-        const n = { ...c, branche: v.id, services: v.services, felder: v.felder, open: v.open, plaetze: v.plaetze, slot: v.slot, sicher: 0, produkte: { an: false, liste: v.produkte }, look: { ...c.look, farbe: v.farbe, icon: v.icon }, salon: { ...c.salon, taetigkeit: v.taetigkeit, kammer: v.kammer },
+        const n = { ...c, branche: v.id, services: v.services, felder: v.felder, open: v.open, plaetze: v.plaetze, slot: v.slot, sicher: 0, produkte: { an: false, liste: v.produkte }, look: { ...c.look, icon: v.icon }, salon: { ...c.salon, taetigkeit: v.taetigkeit, kammer: v.kammer },
           sprachen: { std: v.sprache, an: [v.sprache, ...c.sprachen.an.filter(s => !/^de/.test(s))] } };
         this.veraltet(c, n); this.setCfg(n); this.set('sv', this.get('sv', 0) + 1); break;
       }
