@@ -19,6 +19,10 @@ for (const f of seiten) for (const [, ziel] of readFileSync(f, 'utf8').matchAll(
   a(existsSync(z), `${f}: ${ziel} gibt es nicht`); if (anker) a(ids(z).has(decodeURIComponent(anker)), `${f}: Abschnitt ${ziel} gibt es nicht`);
 }
 
+// „Seite bearbeiten“ muss auf eine Quelldatei zeigen, die es gibt
+const bearbeiten = seiten.filter(f => !f.endsWith('404.html')).map(f => [f, readFileSync(f, 'utf8').match(/href="https:\/\/github\.com\/[^"]+\/edit\/main\/([^"]+)"/)?.[1]]);
+for (const [f, quelle] of bearbeiten) a(quelle && existsSync(quelle), `${f}: „Seite bearbeiten“ zeigt auf ${quelle}`);
+
 // Ohne fetch, denn das räumt „..“ schon vor dem Abschicken weg
 const hole = (port, path) => new Promise((ok, nein) => get({ host: '127.0.0.1', port, path }, r => { let b = ''; r.setEncoding('utf8').on('data', x => b += x).on('end', () => ok({ s: r.statusCode, h: r.headers, b })); }).on('error', nein));
 async function pruefe(port, name, extra) {
