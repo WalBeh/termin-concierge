@@ -42,7 +42,7 @@ export function fehlend({ cfg, on, luecken: ohne = {}, sprachen }) {
   const s = cfg.salon, r = [], da = k => String(s[k] || '').trim(), n = [['owner', 'dein voller Name'], ['street', 'die Straße'], ['city', 'PLZ und Ort'], ['phone', 'die Telefonnummer'], ['email', 'deine E-Mail-Adresse']].filter(([k]) => !da(k)).map(x => x[1]);
   if (n.length) r.push(['betrieb', `Bei „Dein Betrieb“ fehlt ${n.length > 1 ? n.slice(0, -1).join(', ') + ' und ' + n.at(-1) : n[0]}.`]);
   if (!Object.values(cfg.open).some(Boolean)) r.push(['zeiten', 'Kein Tag ist geöffnet, deshalb kann niemand buchen.']);
-  if (cfg.mail.from && !on.mail) r.push(['mail', 'E-Mail ist noch nicht fertig eingerichtet. Schick dir eine Testmail.']);
+  if (cfg.mail.from && !cfg.mail.aus && !on.mail) r.push(['mail', 'E-Mail ist noch nicht fertig eingerichtet. Schick dir eine Testmail.']);
   if (cfg.dep.on && !on.dep) r.push(['dep', 'Die Anzahlung ist eingeschaltet, aber Stripe ist noch nicht verbunden.']);
   if (on.waNeu) r.push(['wa', 'Für automatisches WhatsApp gibt es neue Nachrichten. Reich sie bei Meta ein.']);
   if (cfg.wa.on && !on.wa) r.push(['wa', 'Automatisches WhatsApp wartet noch auf die Freigabe von Meta.']);
