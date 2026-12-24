@@ -15,7 +15,7 @@ const tabelle = (klasse, stil, inhalt) => `<table role="presentation" class="${k
 export function terminBox(b, { tx, salon, farbe, aus }) {
   const uhr = s => S.fuelle(tx['zeit.uhr'], { zeit: T.hm(s) }), tag = x => `${T.dayName(x.d, { d: '2000-01-01' }, b.lang)}, ${T.dateText(x.d, b.lang)}`;
   const dauer = b.dur ? S.dauer(tx, b.dur, b.lang) : '';
-  const ort = b.ort === 'online' ? tx['ort.online'] : b.ort === 'kunde' ? [tx['ort.kunde'], b.adr].filter(Boolean).join(': ') : [salon.street, salon.city].filter(Boolean).join(', ');
+  const ort = b.ort === 'online' ? tx['ort.online'] : b.ort === 'kunde' ? [tx['ort.kunde'], b.adr].filter(Boolean).join(': ') : b.adr || [salon.street, salon.city].filter(Boolean).join(', ');
   const strich = aus ? 'text-decoration:line-through;' : '', leise = `font-size:15px;line-height:22px;color:${HELL.leise};`;
   return tabelle(aus ? 'box' : 'box rand', `background:${HELL.box};border-left:4px solid ${aus ? '#a1a1aa' : farbe};border-radius:10px;margin:0 0 24px`, zelle('', 'padding:18px 20px', [
     b.st === 'vor' && b.alt ? `<div class="leise" style="${leise}text-decoration:line-through">${html(tag(b.alt))}, ${html(uhr(b.alt.s))}</div>` : '',

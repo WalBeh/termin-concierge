@@ -27,7 +27,7 @@ Kreuzt der Kunde beim Buchen „Meine Termine auf diesem Gerät merken“ an, st
 | Neue Zeit vorgeschlagen, bitte antworten | Du musstest absagen. |
 | Termin abgesagt | Du hast abgesagt. Eigene Absagen des Kunden stehen hier nicht. |
 
-- Das gilt nur für diesen Browser und höchstens 60 Tage.
+- Das gilt nur für diesen Browser und höchstens 60 Tage. Liegt ein Termin weiter weg, bleibt der Link in der Nachricht gültig.
 - Gemerkt werden bis zu fünf kommende Termine.
 - „Vergessen“ löscht alles sofort. Die Termine selbst bleiben bestehen.
 - Solange die Bestätigung per Link fehlt, steht dort nur das Datum. Der Stand erscheint, sobald der Kunde den Link einmal auf diesem Gerät geöffnet hat.

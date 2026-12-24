@@ -11,6 +11,12 @@ export const fest = (b, c) => `${T.dayName(b.d, { d: '2000-01-01' }, c.lang)}, $
 export const name = (c, b) => c.t('inhalt.leistung.' + (b.svc || b.id)) || b.sname || b.name;
 export const dauer = (c, n) => S.dauer({ 'zeit.minuten': c.t('zeit.minuten'), 'zeit.stunden': c.t('zeit.stunden') }, n, c.lang);
 export const preis = (c, s) => s.price == null ? (s.ab ? c.t('preis.offen') : '') : !s.price ? c.t('preis.frei') : s.ab ? c.t('preis.ab', { preis: c.geld(s.price) }) : c.geld(s.price);
+// Hinweis, wenn es eine Leistung nur in einem Zeitraum gibt oder sie gerade pausiert
+export const zeitraumText = (c, s) => {
+  if (s?.von) return c.t('wahl.zeitraum', { tage: T.zeitraum(s.von, s.bis, c.now, c.lang) });
+  const [ab, bis] = T.spanne(s, c.now); return ab > c.now.d && ab <= bis ? c.t('wahl.ab', { tag: T.dateText(ab, c.lang) }) : '';
+};
+export const angebot = now => T.SERVICES.filter(s => T.angeboten(s, now));
 // Letzter Termin für den nächsten Besuch: steht nur in einem Cookie dieses Browsers
 export function letzter() {
   const m = document.cookie.match(/(?:^|;\s*)letzter_termin=(\d{4}-\d\d-\d\d)\.(\d{1,4})\.([^;]+)/);

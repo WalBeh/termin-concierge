@@ -272,6 +272,25 @@ try {
     await gut(op('cfg', { set: { mail: { aus: false } } })); a.equal(await an(), true); a.equal((await gut(req('/api/book', kunde(91, d2, 600, { via: 'mail', email: 'aus@test.at' }), { from: '10.31.0.1' }))).st, 'verify');
     const r = (await verwaltung()).rows.find(x => x.email === 'aus@test.at'); await gut(req(`/api/t/${r.token}/confirm`, {})); await gut(op('cfg', { set: { mail: { aus: true } } })); const vorher = post.length; await gut(op('cancel', { id: r.id })); a.equal((await verwaltung()).rows.find(x => x.id === r.id).msg.absage, 'offen', 'Absage steht zum Selberschicken bereit'); await warte(300); a.equal(post.slice(vorher).filter(p => p.path === '/emails').length, 0); await gut(op('cfg', { set: { mail: { aus: false } } })); }
 
+  // Leistungen mit Zeitraum und Schalter
+  { await gut(op('branche', { branche: 'friseur' })); await gut(op('cfg', { set: { plaetze: 1 } })); const heute = T.wien(Date.now()).d, alle = (await verwaltung()).cfg.services, offen = d => { while (!T.hours(d) || T.wd(d) > 5) d = T.add(d, 1); return d; };
+    T.configure((await verwaltung()).cfg); const von = offen(T.add(heute, 200)), bis = T.add(von, 6), tour = { ...alle[0], id: 'berlin', name: 'Berlin', wo: 'Teststraße 5, Berlin' }, setze = (x, rest = alle) => op('cfg', { set: { services: [...rest, { ...tour, ...x }] } }), da = async id => (await req('/api/state')).j.services.find(s => s.id === id), s = T.OPEN[T.wd(von)][0];
+    const buche = (n, d, svc = 'berlin') => req('/api/book', { ...kunde(n, d, s), svc }, { from: `10.42.0.${n}` });
+    a.equal((await setze({ von, bis: null })).s, 400); a.equal((await setze({ von: bis, bis: von })).s, 400); a.equal((await setze({ von: T.add(heute, 400), bis: T.add(heute, 401) })).s, 400); a.equal((await setze({ pause: { von, ab: von } })).s, 400);
+    await gut(setze({ von, bis })); a.deepEqual([(await da('berlin')).von, (await da('berlin')).bis], [von, bis]);
+    a.equal((await buche(70, offen(T.add(heute, 10)))).s, 409, 'vor dem Zeitraum'); a.equal((await buche(70, offen(T.add(bis, 1)))).s, 409, 'nach dem Zeitraum'); a.equal((await buche(70, von, 'herren')).s, 409, 'ohne Zeitraum weiter nur acht Wochen');
+    const k = await gut(buche(70, von)), id = (await verwaltung()).rows.find(x => x.token === k.token).id; await gut(op('confirm', { id })); { const t = await gut(req('/api/t/' + k.token)); a.deepEqual([t.regel, t.adr], [{ von, bis }, tour.wo]); a.match((await req(`/api/t/${k.token}/termin.ics`)).j, /LOCATION:Teststraße 5\\, Berlin/); }
+    // Verschieben nur im Zeitraum, auch wenn die Leistung inzwischen gelöscht ist
+    const wohin = d => req(`/api/t/${k.token}/move`, { d, s }), zwei = offen(T.add(von, 1)), da2 = zwei <= bis ? zwei : von;
+    a.equal((await wohin(offen(T.add(bis, 1)))).s, 409); await gut(op('cfg', { set: { services: alle } })); a.equal((await wohin(offen(T.add(heute, 12)))).s, 409); if (da2 !== von) await gut(wohin(da2));
+    // Vorbei oder abgeschaltet: für Kunden weg, für den Betrieb noch da. Die Einstellungen bleiben speicherbar.
+    await gut(setze({ von: T.add(heute, -9), bis: T.add(heute, -1) })); a.equal(await da('berlin'), undefined); a((await verwaltung()).cfg.services.some(x => x.id === 'berlin')); const v = await buche(71, von); a.deepEqual([v.s, v.j.key], [409, 'fehler.leistung']);
+    await gut(setze({ pause: { von: heute, ab: null } })); a.equal(await da('berlin'), undefined); const frueh = offen(T.add(heute, 9)), ab = T.add(frueh, 1), spaet = offen(ab); a.equal((await buche(71, spaet)).s, 409);
+    a.equal((await op('add', { d: spaet, s: T.OPEN[T.wd(spaet)][1] - 60, svc: 'berlin', name: 'Am Telefon' })).s, 200, 'der Betrieb darf trotzdem');
+    await gut(setze({ pause: { von: heute, ab } })); a((await da('berlin')).pause); a.equal((await buche(71, frueh)).s, 409); a.equal((await buche(71, spaet)).s, 200, 'ab dem Datum wieder buchbar'); a.equal((await buche(72, frueh, 'herren')).s, 200, 'andere Leistungen unberührt');
+    // Alles aus: die Seite bleibt erreichbar
+    await gut(op('cfg', { set: { services: alle.map(x => ({ ...x, pause: { von: heute, ab: null } })) } })); a.deepEqual((await req('/api/state')).j.services, []); await gut(op('cfg', { set: { services: alle } })); }
+
   // Zu viele Passwortversuche
   let gesperrt = 0; for (let i = 0; i < 10; i++) if ((await req('/api/login', { password: 'falschfalsch' }, { from: '10.9.0.1' })).s === 429) gesperrt++; a(gesperrt >= 2);
   console.log('Servertests ok');

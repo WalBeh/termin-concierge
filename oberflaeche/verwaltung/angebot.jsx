@@ -13,9 +13,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Auswahl } from '@/components/ui/select';
 import { Feld, Haken, Schalter } from '@/components/feld';
+import { Switch } from '@/components/ui/switch';
+import { Zeitraum } from '@/components/zeitraum';
 import { GRUPPEN, Piktogramm } from '@/components/piktogramm';
 import { waehrung } from '@/lib/utils';
-import { DAUERN, T, dauer, preis, useApp } from './kern.js';
+import { DAUERN, T, dauer, now, preis, stand, tagKurz, useApp } from './kern.js';
 import { Form, Speichern } from './teile.jsx';
 
 export function Symbolwahl({ wert, onChange, label = 'Piktogramm wählen' }) {
@@ -25,6 +27,22 @@ export function Symbolwahl({ wert, onChange, label = 'Piktogramm wählen' }) {
 const zahl = x => x.trim() === '' ? null : Number(x.replace(/\s|€|CHF/g, '').replace(',', '.')), text = n => n == null ? '' : String(n).replace('.', ',');
 const ORTE = [['hier', 'Bei dir vor Ort'], ['kunde', 'Beim Kunden, mit Adresse'], ['online', 'Online']];
 
+// Wann Kunden die Leistung buchen können: Schalter mit Datum zum Wiedereinschalten und freiwilliger Zeitraum
+function Verfuegbar({ x, set }) {
+  const { rows } = useApp(), n = now(), p = x.pause && !(x.pause.ab && x.pause.ab <= n.d) ? x.pause : null, vorbei = !!x.bis && x.bis < n.d;
+  const tage = []; if (x.von) for (let d = x.von > n.d ? x.von : n.d; d <= x.bis; d = T.add(d, 1)) tage.push(d);
+  const offen = tage.filter(d => T.hours(d)).length, daneben = x.id ? rows.filter(b => b.svc === x.id && ['ok', 'req', 'vor'].includes(b.st) && b.d >= n.d && !T.passt({ ...x, pause: p }, b.d)).length : 0;
+  return <div className="grid gap-4 rounded-xl border p-4">
+    <Schalter checked={!p} onCheckedChange={v => set({ pause: v ? null : { von: n.d, ab: null } })} hint={p ? `${p.von > n.d ? `Bis ${tagKurz(T.add(p.von, -1))} läuft alles normal. ` : ''}${p.ab ? `Termine ab ${tagKurz(p.ab)} sind von selbst wieder buchbar.` : 'Bleibt aus, bis du es wieder einschaltest.'}` : undefined}>Kunden können das online buchen</Schalter>
+    {p && <><div className="grid gap-1.5"><Label>Aus ab</Label><Zeitraum einzeln from={p.von} to={p.von} min={n.d} aria-label={`Aus ab ${tagKurz(p.von)}`} onChange={({ from }) => set({ pause: { von: from, ab: p.ab && p.ab <= from ? T.add(from, 1) : p.ab } })} /></div>
+      <Haken checked={!!p.ab} onChange={v => set({ pause: { ...p, ab: v ? T.add(p.von, 7) : null } })}>Automatisch wieder einschalten</Haken>
+      {p.ab && <div className="grid gap-1.5"><Label>Erster Tag, an dem es wieder geht</Label><Zeitraum einzeln from={p.ab} to={p.ab} min={T.add(p.von, 1)} aria-label={`Wieder ab ${tagKurz(p.ab)}`} onChange={({ from }) => set({ pause: { ...p, ab: from } })} /></div>}</>}
+    <Haken checked={!!x.von} onChange={v => set(v ? { von: n.d, bis: T.add(n.d, 6) } : { von: null, bis: null })}>Gibt es nur in einem bestimmten Zeitraum, zum Beispiel auf einer Tour</Haken>
+    {x.von && <div className="grid gap-1.5"><Label>Zeitraum</Label><Zeitraum from={x.von} to={x.bis} min={n.d} aria-label={`Zeitraum ${T.zeitraum(x.von, x.bis, n)}`} onChange={({ from, to }) => set({ von: from, bis: to })} />
+      <p className={vorbei || !offen ? 'text-sm text-warnung' : 'text-sm text-muted-foreground'}>{vorbei ? 'Der Zeitraum ist vorbei, Kunden sehen das nicht mehr. Wähl einen neuen oder lösch die Leistung.' : !offen ? 'An allen diesen Tagen ist geschlossen. So kann niemand buchen, prüf deine Öffnungszeiten.' : `${offen === 1 ? 'An einem Tag' : `An ${offen} Tagen`} davon ist geöffnet. Öffnungszeiten, Urlaub und Feiertage gelten auch hier.`}</p></div>}
+    {daneben > 0 && <Alert variant="warnung"><AlertDescription>{daneben === 1 ? 'Ein gebuchter Termin liegt' : `${daneben} gebuchte Termine liegen`} an Tagen, an denen es das dann nicht mehr gibt. Sie bleiben stehen, bis du sie verschiebst oder absagst.</AlertDescription></Alert>}
+  </div>;
+}
 function LeistungBlatt({ s, neu, onOk, onWeg }) {
   const { cfg } = useApp(), [x, setX] = useState({ ...s, price: text(s.price) }), set = y => setX(o => ({ ...o, ...y })), plan = T.planen(x.dur || cfg.slot, cfg.sicher || 0) + x.puf;
   return <Form onSubmit={() => onOk({ ...x, price: zahl(x.price) })}>
@@ -34,7 +52,9 @@ function LeistungBlatt({ s, neu, onOk, onWeg }) {
     <Feld label={`Preis in ${waehrung(cfg.land)}`} hint="Leer lassen, wenn kein Preis dastehen soll. 0 heißt kostenlos." inputMode="decimal" value={x.price} onChange={price => set({ price })} />
     {zahl(x.price) !== 0 && <Haken checked={x.ab} onChange={ab => set({ ab })}>{x.price.trim() ? 'Das ist ein Mindestpreis, zeig „ab“ davor' : '„nach Aufwand“ dazuschreiben'}</Haken>}
     <Feld label="Wo findet der Termin statt?" liste={ORTE} value={x.ort} onChange={ort => set({ ort })} hint={x.ort === 'online' ? 'Den Link zum Gespräch schickst du deinen Kunden selbst.' : undefined} />
+    {x.ort === 'hier' && <Feld label="Andere Adresse" zusatz="freiwillig" hint="Zum Beispiel auf einer Tour. Leer heißt: an deiner eigenen Adresse." value={x.wo || ''} onChange={wo => set({ wo })} maxLength={120} />}
     <Feld label="Kurze Beschreibung" zusatz="freiwillig" value={x.info} onChange={info => set({ info })} maxLength={160} />
+    <Verfuegbar x={x} set={set} />
     <div className="flex justify-between gap-2"><Speichern text={neu ? 'Hinzufügen' : 'Speichern'} />{onWeg && <Button variant="ghost" className="text-destructive" onClick={onWeg}><Trash2 />Löschen</Button>}</div>
   </Form>;
 }
@@ -42,7 +62,9 @@ export function Leistungen() {
   const { cfg, tu } = useApp(), l = cfg.services, [auf, setAuf] = useState(null), s = auf === 'neu' ? { id: '', name: '', icon: cfg.look.icon, dur: null, puf: 0, price: null, ab: false, ort: 'hier', info: '' } : l[auf];
   const sichern = async (services, ok) => { if (await tu('cfg', { set: { services } }, { ok })) setAuf(null); };
   return <div className="grid gap-4">
-    <ItemGroup>{l.map((s, i) => <Item key={s.id} asChild><button type="button" onClick={() => setAuf(i)} className="hover:bg-accent/60"><ItemMedia><Piktogramm name={s.icon} /></ItemMedia><ItemContent><ItemTitle>{s.name}</ItemTitle><ItemDescription>{dauer(s.dur || cfg.slot)}{s.puf ? ` + ${s.puf} Min. Pause` : ''}{preis(s, cfg.land) && `, ${preis(s, cfg.land)}`}{s.ort !== 'hier' && `, ${s.ort === 'kunde' ? 'beim Kunden' : 'online'}`}</ItemDescription></ItemContent><ItemActions><ChevronRight className="size-5 text-muted-foreground" /></ItemActions></button></Item>)}</ItemGroup>
+    <p className="text-sm text-muted-foreground">Mit dem Schalter nimmst du etwas aus der Online-Buchung. Tipp auf den Namen für ein Datum, ab dem es von selbst wieder da ist, oder für einen Zeitraum.</p>
+    <ItemGroup>{l.map((s, i) => { const z = stand(s); return <div key={s.id} className="flex items-center"><Item asChild className="min-w-0 flex-1"><button type="button" onClick={() => setAuf(i)} className="hover:bg-accent/60"><ItemMedia className={z.aus || z.vorbei ? 'bg-muted text-muted-foreground' : ''}><Piktogramm name={s.icon} /></ItemMedia><ItemContent><ItemTitle>{s.name}</ItemTitle><ItemDescription>{dauer(s.dur || cfg.slot)}{s.puf ? ` + ${s.puf} Min. Pause` : ''}{preis(s, cfg.land) && `, ${preis(s, cfg.land)}`}{s.ort !== 'hier' && `, ${s.ort === 'kunde' ? 'beim Kunden' : 'online'}`}</ItemDescription>{z.text && <ItemDescription className="font-medium text-warnung first-letter:uppercase">{z.text}</ItemDescription>}</ItemContent><ItemActions><ChevronRight className="size-5 text-muted-foreground" /></ItemActions></button></Item>
+      {!z.vorbei && <span className="px-4"><Switch checked={!z.aus} aria-label={`${s.name} online buchbar`} onCheckedChange={v => sichern(l.map((y, k) => k === i ? { ...y, pause: v ? null : { von: now().d, ab: null } } : y), v ? `${s.name} ist wieder online buchbar.` : `${s.name} ist aus. Gebuchte Termine bleiben.`)} /></span>}</div>; })}</ItemGroup>
     <Button variant="outline" className="justify-self-start" onClick={() => setAuf('neu')}><Plus />Leistung dazu</Button>
     <Sheet open={!!s} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neue Leistung' : 'Leistung ändern'}>{s && <LeistungBlatt key={auf} s={s} neu={auf === 'neu'} onOk={x => sichern(auf === 'neu' ? [...l, x] : l.map((y, i) => i === auf ? x : y), 'Gespeichert.')} onWeg={auf !== 'neu' && l.length > 1 ? () => sichern(l.filter((_, i) => i !== auf), 'Gelöscht. Schon gebuchte Termine bleiben.') : null} />}</SheetContent></Sheet>
   </div>;

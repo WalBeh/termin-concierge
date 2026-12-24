@@ -77,6 +77,9 @@ flagge: at
 - wahl.abend: Später Nachmittag
 - wahl.woche: Nächste Woche
 - wahl.nichts: In den nächsten acht Wochen ist dafür leider nichts frei. Ruf uns gern an, vielleicht finden wir doch etwas.
+- wahl.nichts.zeitraum: In diesem Zeitraum ist leider nichts mehr frei. Ruf uns gern an, vielleicht finden wir doch etwas.
+- wahl.zeitraum: Buchbar nur {tage}
+- wahl.ab: Wieder buchbar ab {tag}
 - wahl.unklar: Das haben wir nicht ganz verstanden. Versuch es zum Beispiel mit „morgen ab 15 Uhr“ oder „Freitag früh“.
 - wahl.nah: Genau dann ist leider nichts frei. Das kommt deinem Wunsch am nächsten:
 - wahl.vergeben: Knapp! Jemand war einen Moment schneller. Diese Zeiten liegen am nächsten dran:
@@ -240,6 +243,7 @@ flagge: at
 - fehler.hinweise: Bitte bestätige noch beide Hinweise.
 - fehler.code: Dieser Code ist nicht gültig oder schon eingelöst.
 - fehler.vergeben: Diese Zeit wurde gerade vergeben.
+- fehler.leistung: Das ist online gerade nicht buchbar. Bitte wähl etwas anderes.
 - fehler.zuviele: Mit dieser Nummer oder E-Mail sind schon {n} Termine offen. Für weitere ruf bitte kurz an.
 - fehler.andrang: Gerade warten schon viele Buchungen auf ihre Bestätigung. Bitte versuch es später noch einmal oder ruf kurz an.
 - fehler.versuche: Zu viele Versuche. Bitte warte eine Stunde.

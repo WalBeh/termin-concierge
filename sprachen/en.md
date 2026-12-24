@@ -77,6 +77,9 @@ flagge: gb
 - wahl.abend: Late afternoon
 - wahl.woche: Next week
 - wahl.nichts: Sorry, nothing is free for this in the next eight weeks. Do give us a call, we may still find something.
+- wahl.nichts.zeitraum: Sorry, nothing is left in this period. Do give us a call, we may still find something.
+- wahl.zeitraum: Only available {tage}
+- wahl.ab: Available again from {tag}
 - wahl.unklar: I didn’t understand that. Try “tomorrow after 3 pm” or “Friday morning”.
 - wahl.nah: Sorry, nothing is free at exactly that time. These come closest:
 - wahl.vergeben: That was close! Someone was a moment faster. These times are the closest:
@@ -240,6 +243,7 @@ flagge: gb
 - fehler.hinweise: Please confirm both points.
 - fehler.code: This code is not valid or has already been used.
 - fehler.vergeben: This time has just been taken.
+- fehler.leistung: This can’t be booked online at the moment. Please choose something else.
 - fehler.zuviele: There are already {n} open appointments with this number or email. For more, please give us a call.
 - fehler.andrang: Many bookings are waiting for confirmation right now. Please try again later or give us a call.
 - fehler.versuche: Too many attempts. Please wait an hour.

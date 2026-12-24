@@ -74,3 +74,16 @@ const S=globalThis.Sprache||(require('../gemeinsam/sprache.js'),globalThis.Sprac
 {T.configure(T.DEFAULTS);const ms=T.toMs('2027-01-11',540),alt={d:'2027-01-14',s:840},l=T.folge([],alt,60,ms);a.equal(l.length,3);a.equal(new Set(l.map(x=>x.d)).size,3);a(l.every(x=>x.d>alt.d&&x.s===840),JSON.stringify(l));
 a.equal(T.frist(ms,'2027-01-20',600),ms+48*36e5);a.equal(T.frist(ms,'2027-01-12',600),T.toMs('2027-01-12',420));a.equal(T.frist(ms,'2027-01-11',720),null);
 a(T.mobil('0664 1234567')&&!T.mobil('05572 12345')&&T.mobil('+39 333 1234567')&&!T.mobil(''));console.log('Folgetermin ok');}
+
+// Leistungen mit Zeitraum, Schalter und „wieder ab“
+{T.configure(T.DEFAULTS);const tour={von:'2027-08-02',bis:'2027-08-08'},n=T.spanne;
+a.deepEqual(n(undefined,now),['2027-01-12','2027-03-09']);a.deepEqual(n(tour,now),['2027-08-02','2027-08-08'],'weit voraus schon buchbar');a.deepEqual(n(tour,{d:'2027-08-05',m:0}),['2027-08-05','2027-08-08']);
+a(T.angeboten(tour,{d:'2027-08-08',m:600}),'am letzten Tag noch da');a(!T.angeboten(tour,{d:'2027-08-09',m:0}),'danach weg');a.equal(n({von:'2027-05-01',bis:'2027-12-31'},now)[1],'2027-06-26','lange Zeiträume acht Wochen ab Beginn');a.equal(n({von:'2028-01-10',bis:'2028-02-10'},now)[1],'2028-01-12','nie mehr als ein Jahr');
+a(!T.buchbar(tour,'2027-08-01',now)&&T.buchbar(tour,'2027-08-02',now)&&T.buchbar(tour,'2027-08-08',now)&&!T.buchbar(tour,'2027-08-09',now));
+const aus={pause:{von:'2027-01-10',ab:null}},ab={pause:{von:'2027-01-10',ab:'2027-02-01'}},bald={pause:{von:'2027-02-01',ab:'2027-02-08'}};
+a(!T.angeboten(aus,now)&&T.angeboten(ab,now)&&T.angeboten(bald,now));a(!T.buchbar(ab,'2027-01-31',now)&&T.buchbar(ab,'2027-02-01',now));a(T.buchbar(bald,'2027-01-31',now)&&!T.buchbar(bald,'2027-02-07',now)&&T.buchbar(bald,'2027-02-08',now));
+a(!T.angeboten({pause:{von:'2027-01-10',ab:'2027-06-01'}},now)&&T.angeboten({pause:{von:'2027-01-10',ab:'2027-06-01'}},{d:'2027-04-10',m:0}),'kommt von selbst wieder');a(!T.angeboten({...tour,pause:{von:'2027-08-01',ab:null}},now));
+const s=T.suggest([],60,now,{},{s:tour}).list;a.equal(s.length,3);a(s.every(x=>T.passt(tour,x.d)));a(T.suggest([],60,now,p('Freitag'),{s:tour}).list.every(x=>T.passt(tour,x.d)));a(T.suggest([],60,now,{},{s:ab}).list.length===3);
+const ms=T.toMs('2027-01-12',620);a(T.folge([],{d:'2027-08-03',s:600},60,ms,null,3,tour).every(x=>x.d>'2027-08-03'&&x.d<='2027-08-08'));a.equal(T.folge([],{d:'2027-08-08',s:600},60,ms,null,3,tour).length,0);
+a(T.quick([],60,now,{},6,null,tour).list.every(x=>T.passt(tour,x.d)));a.equal(T.quick([],60,now,p('10.8. um 10'),6,null,tour).list[0].d,'2027-08-10','der Betrieb darf auch außerhalb');a(T.passt(tour,T.quick([],60,now,p('8.8. um 10'),6,null,tour).list[0].d),'Sonntag zu, nächster im Zeitraum');
+a.equal(T.zeitraum('2027-08-02','2027-08-08',now,'de'),'2.–8. August');a.match(T.zeitraum('2027-08-02','2027-08-08',{d:'2026-12-24'},'de'),/2027/);a.equal(T.zeitraum('2027-08-02','2027-08-02',now,'de'),'2. August');console.log('Zeitraum und Schalter ok');}

@@ -16,7 +16,8 @@ Passt nichts, führt „Schreib uns“ zu WhatsApp oder zum Mailprogramm mit fer
 ## Welche Zeiten Kunden sehen
 
 - Nur innerhalb deiner Öffnungszeiten, ohne Pausen, Urlaub und Feiertage.
-- Frühestens 60 Minuten im Voraus, höchstens acht Wochen.
+- Frühestens 60 Minuten im Voraus, höchstens acht Wochen. Leistungen mit einem [Zeitraum](/docs/einstellungen/angebot/#nur-in-einem-zeitraum) sind auch weiter voraus buchbar.
+- Leistungen, die [ausgeschaltet](/docs/einstellungen/angebot/#ein--und-ausschalten) oder vorbei sind, sehen Kunden nicht. Ist bekannt, ab wann es sie wieder gibt, steht das Datum dabei.
 - Im Viertelstundentakt, dazu Zeiten, die direkt an einen anderen Termin anschließen. So entstehen weniger Lücken.
 - Der ganze Termin samt Pause danach muss hineinpassen.
 

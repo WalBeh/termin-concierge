@@ -19,7 +19,7 @@ export function Zettel({ b, c, zeilen }) {
       <dl className="grid gap-3 p-5">
         <div className="flex items-center gap-3"><dt><CalendarDays className="size-5 text-muted-foreground" /></dt><dd className="text-lg font-semibold">{tagText(b, c.now, c.lang)}</dd></div>
         <div className="flex items-center gap-3"><dt><Clock className="size-5 text-muted-foreground" /></dt><dd className="text-4xl leading-none font-bold tabular-nums">{T.hm(b.s)}</dd></div>
-        <div className="flex items-center gap-3"><dt><O className="size-5 text-muted-foreground" /></dt><dd>{ort === 'hier' ? [a.name, a.street, a.city].filter(Boolean).join(', ') : ort === 'online' ? c.t('ort.online') : b.adr || c.t('ort.kunde')}</dd></div>
+        <div className="flex items-center gap-3"><dt><O className="size-5 text-muted-foreground" /></dt><dd>{ort === 'hier' ? b.adr || [a.name, a.street, a.city].filter(Boolean).join(', ') : ort === 'online' ? c.t('ort.online') : b.adr || c.t('ort.kunde')}</dd></div>
         <div className="grid gap-1 border-t pt-3 empty:hidden">{b.prod?.map(p => <div key={p.id} className="flex justify-between gap-3"><dt>{p.n} × {c.t('inhalt.produkt.' + p.id) || p.name}</dt><dd className="tabular-nums">{c.geld(p.n * p.price)}</dd></div>)}{zeilen.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt>{k}</dt><dd className="text-right font-semibold tabular-nums">{v}</dd></div>)}</div>
       </dl>
     </Card>
@@ -52,7 +52,7 @@ function Roboterschutz({ site, lang, onToken, runde }) {
 export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, onFertig, onAbgelaufen }) {
   const { t, st } = c, s = T.svc(svc), dep = st.dep, [fehler, setFehler] = useState({}), [laeuft, setLaeuft] = useState(false), [runde, setRunde] = useState(0), box = useRef(null), frei = t('buchung.freiwillig');
   const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setFehler({}); }, setF = (id, v) => set('felder', { ...form.felder, [id]: v });
-  const via = st.mail ? form.via : 'wa', gutschein = dep > 0 && form.pay === 'voucher', prod = st.produkte.map(p => ({ ...p, n: form.prod[p.id] || 0 })).filter(p => p.n);
+  const via = st.mail ? form.via : 'wa', adr = s.ort === 'kunde' ? form.adr : s.wo, gutschein = dep > 0 && form.pay === 'voucher', prod = st.produkte.map(p => ({ ...p, n: form.prod[p.id] || 0 })).filter(p => p.n);
   useEffect(() => { if (Object.keys(fehler).length) box.current?.querySelector('[aria-invalid=true]')?.focus(); }, [fehler]);
   async function los(e) {
     e.preventDefault(); if (laeuft) return;
@@ -69,7 +69,7 @@ export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, 
       const r = await api('/book', { d: zeit.d, s: zeit.s, svc, hid: halten?.hid, name: form.name, phone: form.phone, email: via === 'mail' ? form.email : '', adr: form.adr, felder: form.felder, prod: form.prod, via, lang: c.lang, wait: form.wait, pay: form.pay, code: form.code, ok1: form.ok1, ok2: form.ok2, bot: form.bot });
       if (form.merken || letzter()) await api('/last', { d: zeit.d, s: zeit.s, svc, t: r.token }).catch(() => {});
       if (r.url) { location.href = r.url; return; }
-      onFertig(r, { ...zeit, ...s, svc, prod, adr: form.adr, via });
+      onFertig(r, { ...zeit, ...s, svc, prod, adr, via });
     } catch (err) {
       setLaeuft(false); setForm(f => ({ ...f, bot: '' })); setRunde(n => n + 1);
       if (err.daten.taken) return onWeg(zeit);
@@ -81,7 +81,7 @@ export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, 
     <div className="grid gap-5">
       <div><Button variant="ghost" className="-ml-3" onClick={onZurueck}><ArrowLeft />{t('buchung.andere')}</Button><h1 className="mt-1 text-3xl font-bold">{t('buchung.titel')}</h1><p className="mt-1 text-lg text-muted-foreground">{t('buchung.text')}</p></div>
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-8">
-        <div className="md:sticky md:top-4"><Zettel c={c} b={{ ...zeit, ...s, svc, prod, adr: form.adr }} zeilen={rechnung(c, { ...s, prod }, dep, t('buchung.anzahlen'))} /></div>
+        <div className="md:sticky md:top-4"><Zettel c={c} b={{ ...zeit, ...s, svc, prod, adr }} zeilen={rechnung(c, { ...s, prod }, dep, t('buchung.anzahlen'))} /></div>
         <form ref={box} onSubmit={los} noValidate className="grid min-w-0 grid-cols-1 gap-5">
           {halten?.until && <p className="flex items-center gap-2 rounded-lg bg-muted px-4 py-3"><Clock className="size-5 shrink-0 text-muted-foreground" /><span>{t('buchung.reserviert')} <Countdown bis={halten.until} onEnde={onAbgelaufen} /></span></p>}
           <Feld label={t('buchung.name')} autoComplete="name" value={form.name} onChange={v => set('name', v)} fehler={fehler.name} />

@@ -60,6 +60,7 @@ Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen
 ## Was der Inhaber in der App selbst einstellt
 
 - **Zeitplanung:** Slotlänge (zum Beispiel 15 oder 60 Minuten), Sicherheit von −50 bis +100 % und wie viele Termine gleichzeitig gehen. Bei 15 Minuten plant +20 % je Termin 18 Minuten ein, −20 % nur 12.
+- **Leistungen aus- und einschalten:** Schalter neben der Leistung, auf Wunsch mit einem Tag, ab dem sie von selbst wieder buchbar ist. Es zählt der Tag des Termins. Mit einem Zeitraum gibt es sie nur dann, zum Beispiel auf einer Tour, auch Monate voraus buchbar und auf Wunsch mit eigener Adresse. Danach verschwindet sie für Kunden. Gebuchte Termine bleiben immer stehen, der Betrieb selbst kann weiter alles eintragen.
 - **Eigene Zeiten:** Im Kalender „Termin eintragen“, „Für mich“. Einzelne Stunden, mehrere Tage oder wiederholt. Kunden sehen nur, dass belegt ist. Ganze Tage stehen unter „Urlaub und freie Tage“.
 - **Verlängern:** Im Termin auf „Verlängern“, zum Beispiel von 10 auf 30 Minuten. Der Beginn bleibt, der Kunde bekommt eine Nachricht. In belegte Zeit geht es nie, in die Pause oder über den Feierabend nur mit „Trotzdem“.
 - **Absagen mit Folgetermin:** Im Termin auf „Absagen“. Die App schlägt drei Zeiten vor, hält die gewählte für den Kunden frei und öffnet WhatsApp mit fertigem Text. Der Kunde sagt über seinen Link zu, wählt eine andere Zeit oder möchte keinen neuen Termin.

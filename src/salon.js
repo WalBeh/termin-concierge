@@ -194,7 +194,7 @@ export class Salon extends DurableObject {
     return {
       t: 'state', ts: Date.now(), web: c.web, neu: c.setup < 9, open: c.open, cancel: c.cancel, frei: c.frei, land: c.land, plaetze: c.plaetze, part: c.prof.part, full,
       away: c.away.filter(a => a.to >= now.d).map(({ from, to }) => ({ from, to })), // ohne Notiz
-      services: T.SERVICES.map(({ words, ...s }) => s), felder: c.felder, produkte: c.produkte.an ? c.produkte.liste : [], look: c.look, busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
+      services: T.SERVICES.filter(s => T.angeboten(s, now)).map(({ words, ...s }) => s), felder: c.felder, produkte: c.produkte.an ? c.produkte.liste : [], look: c.look, busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
       sprachen: this.sprachen(c).filter(x => c.sprachen.an.includes(x.code)).map(({ code, name, flagge }) => ({ code, name, flagge })), sprache: c.sprachen.std, sv: this.get('sv', 0), dep: this.depOn(c) ? c.dep.amount : 0,
       mail: this.mailOn(c), wa: this.waOn(c), bot: this.has('bot') ? c.bot.site : '', salon: { ...c.salon },
     };
@@ -226,9 +226,10 @@ export class Salon extends DurableObject {
   async changed() { this.push(); await this.wake(); this.ctx.waitUntil(this.flush()); }
 
   /* ---------- Buchen ---------- */
-  slot(b, dur, c, now, rows, skip) {
+  // regel: die Leistung mit ihrem Zeitraum und ihrer Pause
+  slot(b, dur, c, now, rows, skip, regel) {
     kunde(isDay(b.d) && isMin(b.s, 1), 'fehler.allgemein');
-    const ok = T.diff(now.d, b.d) <= T.HORIZON && T.isFree(rows, b.d, b.s, dur, now, T.WEB_LEAD, skip) && T.online(rows, c.prof, b, dur, skip);
+    const ok = T.buchbar(regel, b.d, now) && T.isFree(rows, b.d, b.s, dur, now, T.WEB_LEAD, skip) && T.online(rows, c.prof, b, dur, skip);
     kunde(ok, 'fehler.vergeben', 409, { taken: true });
   }
   unhold(hid) { if (typeof hid === 'string') { const b = this.byId(hid); if (b?.st === 'hold') { this.drop(b.id); this.push(); } } }
@@ -237,8 +238,8 @@ export class Salon extends DurableObject {
     kunde(c.web, 'fehler.aus', 403);
     this.unhold(x.hid);
     const now = this.now(), rows = this.active(now), holds = rows.filter(b => b.st === 'hold');
-    const svc = T.svc(x.svc); kunde(svc, 'fehler.allgemein');
-    this.slot(x, T.span(svc), c, now, rows);
+    const svc = T.svc(x.svc); kunde(svc && T.angeboten(svc, now), 'fehler.leistung', 409);
+    this.slot(x, T.span(svc), c, now, rows, null, svc);
     // Wer zu viel reserviert, darf weiter buchen, blockiert aber niemanden mehr
     if (holds.length >= MAX_HOLDS || holds.filter(b => b.ip === ip).length >= 3 || !this.limit('hold:' + ip, 60, HOUR)) return { hid: null, until: null };
     const b = this.save({ id: 'h' + K.random(), d: x.d, s: x.s, dur: svc.dur, puf: svc.puf, plan: svc.plan, st: 'hold', src: 'web', ip, until: Date.now() + HOLD });
@@ -257,9 +258,9 @@ export class Salon extends DurableObject {
     // Ab hier bis zum Eintragen ohne Wartezeit
     c = this.begin();
     const svc = T.svc(x.svc), now = this.now(), rows = this.active(now), held = rows.find(b => b.id === x.hid && b.st === 'hold');
-    kunde(svc, 'fehler.allgemein');
+    kunde(svc && T.angeboten(svc, now), 'fehler.leistung', 409);
     const more = this.angaben(x, svc, c);
-    this.slot(x, T.span(svc), c, now, rows, held?.id);
+    this.slot(x, T.span(svc), c, now, rows, held?.id, svc);
     const open = rows.filter(b => b.src === 'web' && b.st !== 'hold' && b.st !== 'done' && (b.d > now.d || b.s > now.m) && (T.phoneKey(b.phone) === T.phoneKey(phone) || (email && b.email === email)));
     kunde(open.length < MAX_OPEN, 'fehler.zuviele', 409, { field: 'phone', n: MAX_OPEN });
     const dep = this.depOn(c), voucher = dep && x.pay === 'voucher';
@@ -299,7 +300,9 @@ export class Salon extends DurableObject {
     // Bis zur Bestätigung geht der geheime Link nur per Nachricht raus. Sonst könnte ein Roboter selbst bestätigen.
     return { token: st === 'verify' ? null : b.token, st, url };
   }
-  dienst(s) { return { dur: s.dur, puf: s.puf, plan: s.plan, svc: s.id, sname: s.name, price: s.price, ab: s.ab, ort: s.ort }; }
+  // Beim Verschieben zählt, was heute für die Leistung gilt. Ist sie gelöscht, der Zeitraum von damals.
+  regel(b) { return T.svc(b.svc) || b; }
+  dienst(s) { return { ...(s.von ? { von: s.von, bis: s.bis } : {}), dur: s.dur, puf: s.puf, plan: s.plan, svc: s.id, sname: s.name, price: s.price, ab: s.ab, ort: s.ort, ...(s.ort === 'hier' && s.wo ? { adr: s.wo } : {}) }; }
   // Eigene Felder, Adresse und Produkte des Betriebs prüfen
   angaben(x, svc, c) {
     const felder = [], prod = [], adr = svc.ort === 'kunde' ? str(x.adr, 160) : '';
@@ -338,7 +341,8 @@ export class Salon extends DurableObject {
   // Hat der Betrieb abgesagt, trifft den Kunden keine Absagefrist
   late(b, c) { return b.st !== 'vor' && !b.kulant && T.toMs(b.d, b.s) - Date.now() < c.cancel * HOUR; }
   view(b, c) {
-    return { d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
+    const { von, bis, pause } = this.regel(b);
+    return { regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
       until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
   }
   async mine(token, what, x, post) {
@@ -362,7 +366,7 @@ export class Salon extends DurableObject {
     } else if (what === 'move') {
       kunde(b.st === 'ok', 'fehler.geaendert', 409);
       kunde(!this.late(b, c), 'fehler.geaendert', 409);
-      this.slot(x, T.span(b), c, this.now(), this.active(), b.id);
+      this.slot(x, T.span(b), c, this.now(), this.active(), b.id, this.regel(b));
       b = this.move(b, x.d, x.s); b.news = 'verschoben'; this.save(b); this.notify(b, 'verschoben', { nurAuto: true }); await this.changed();
     }
     this.vergiss(b.id);
@@ -378,7 +382,7 @@ export class Salon extends DurableObject {
     // Andere Zeit, auch noch nach der Frist. Die Wochengrenze für Online-Buchungen zählt hier nicht, denn abgesagt hat der Betrieb.
     kunde(b.st === 'vor' || (b.st === 'off' && b.end?.wahl), 'fehler.geaendert', 409);
     kunde(this.limit('wahl:' + b.id, 20, DAY), 'fehler.versuche', 429);
-    this.slot(x, T.span(b), { ...c, prof: { ...c.prof, max: 0 } }, this.now(), this.active(), b.id);
+    this.slot(x, T.span(b), { ...c, prof: { ...c.prof, max: 0 } }, this.now(), this.active(), b.id, this.regel(b));
     return this.fest(b, x.d, x.s, 'gewaehlt');
   }
   // Der neue Termin steht. Nach einer Rückzahlung läuft er ohne Anzahlung weiter.
@@ -814,7 +818,10 @@ export class Salon extends DurableObject {
         n.services = v.map(s => {
           const name = str(s?.name, 60), dur = s?.dur ? Number(s.dur) : null, puf = Number(s?.puf || 0); must(name.length >= 2, 'Jede Leistung braucht einen Namen.');
           must((dur === null || (Number.isInteger(dur) && dur >= 5 && dur <= 600 && dur % 5 === 0)) && Number.isInteger(puf) && puf >= 0 && puf <= 120 && puf % 5 === 0, `Bitte prüf die Dauer bei „${name}“.`);
-          return { id: kennung(s.id, 's'), name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160) };
+          const { von, bis, pause } = s; must((!von && !bis) || (isDay(von) && isDay(bis) && von <= bis), `Bitte prüf den Zeitraum bei „${name}“.`);
+          must(!von || T.diff(this.now().d, von) <= 365, `Der Zeitraum bei „${name}“ beginnt erst in mehr als einem Jahr.`);
+          must(!pause || (isDay(pause.von) && (pause.ab == null || (isDay(pause.ab) && pause.von < pause.ab))), `Bitte prüf bei „${name}“, ab wann es wieder buchbar ist.`);
+          return { ...(von ? { von, bis } : {}), ...(pause ? { pause: { von: pause.von, ab: pause.ab ?? null } } : {}), id: kennung(s.id, 's'), name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160), ...((s.ort || 'hier') === 'hier' && str(s.wo, 120) ? { wo: str(s.wo, 120) } : {}) };
         }); einmal(n.services);
       } else if (k === 'salon') { for (const f of Object.keys(START.salon)) if (f in v) n.salon[f] = str(v[f], 100); must(n.salon.name.length >= 2, 'Bitte gib den Namen deines Betriebs ein.'); must(!n.salon.whatsapp || T.phoneOk(n.salon.whatsapp), 'Bitte prüf die WhatsApp-Nummer.'); must(!n.salon.email || isMail(n.salon.email), 'Bitte prüf deine E-Mail-Adresse.'); }
       else if (k === 'mail') { if (typeof v?.aus === 'boolean') n.mail = { ...n.mail, aus: v.aus }; if (v?.from === undefined) continue; const f = str(v.from, 140), a = f.match(/<([^<>]+)>$/)?.[1] || f; must(isMail(a), 'Bitte prüf den Absender, zum Beispiel termine@deine-domain.at.'); const from = f.includes('<') ? f : `${n.salon.name.replace(/[<>"]/g, '')} <${f}>`; n.mail = { ...n.mail, from, ok: from === c.mail.from && c.mail.ok }; }

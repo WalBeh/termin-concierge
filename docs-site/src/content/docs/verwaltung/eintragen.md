@@ -18,7 +18,7 @@ Ist die genannte Zeit nicht frei, zeigt die App die nächstgelegenen.
 - **In 4, 5 oder 6 Wochen** springt zum nächsten Besuch.
 - Mit Handynummer kannst du die Bestätigung sofort per WhatsApp schicken oder später aus der Liste.
 
-Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon. Soll ein Termin über den Feierabend oder in die Pause reichen, trag ihn kürzer ein und [verlängere ihn](/docs/verwaltung/verlaengern/).
+Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon. Auch eine Leistung, die gerade aus ist, kannst du eintragen. Soll ein Termin über den Feierabend oder in die Pause reichen, trag ihn kürzer ein und [verlängere ihn](/docs/verwaltung/verlaengern/).
 
 ## Für mich
 
