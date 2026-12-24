@@ -42,6 +42,8 @@ const must = (ok, text, status, more) => { if (!ok) throw new Nein(text, status,
 // Meldungen für Kunden: der Browser zeigt sie über den Schlüssel in der Sprache des Kunden
 const kunde = (ok, key, status, more = {}) => { if (!ok) throw new Nein(S.fuelle(DE[key], more), status, { key, ...more }); };
 const json = (x, status = 200, headers = {}) => Response.json(x, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
+const bildAntwort = l => new Response(Uint8Array.from(atob(l.b64), x => x.charCodeAt(0)), { headers: { 'Content-Type': l.typ, 'Cache-Control': 'public, max-age=31536000', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
+const bildAus = (x, max) => { const m = String(x || '').match(/^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/]+=*)$/); must(m && m[2].length < max, 'Das Bild ist zu groß oder kein PNG, JPG oder WebP.'); return { typ: m[1], b64: m[2] }; };
 const str = (x, n) => String(x ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 const isDay = d => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 const isMail = x => /^[^\s@<>"',;:]+@[^\s@<>"',;:]+\.[^\s@<>"',;:]{2,}$/.test(x) && x.length <= 120;
@@ -162,7 +164,12 @@ export class Salon extends DurableObject {
       if (p.startsWith('/api/sprache/') && !post) { const code = this.waehle(p.slice(13), req, c); return json({ code, texte: this.texte(code, c) }); }
       if (p === '/api/logo') {
         const l = this.get('logo'); if (!l) return new Response(null, { status: 404 });
-        return new Response(Uint8Array.from(atob(l.b64), x => x.charCodeAt(0)), { headers: { 'Content-Type': l.typ, 'Cache-Control': 'public, max-age=31536000', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
+        return bildAntwort(l);
+      }
+      const foto = p.match(/^\/api\/bild\/([a-z][a-z0-9_-]{0,30})$/);
+      if (foto) { // Bild zu einem Angebot, mit ?k=1 die kleine Fassung für die Auswahl
+        const l = this.get('bild:' + foto[1]); if (!l) return new Response(null, { status: 404 });
+        return bildAntwort(url.searchParams.has('k') ? l.klein : l.gross);
       }
       if (p === '/api/hold' && post) return json(await this.hold(body, req));
       if (p === '/api/unhold' && post) { this.unhold(body.hid); return json({ ok: true }); }
@@ -710,17 +717,16 @@ export class Salon extends DurableObject {
         const tage = { ...c.tage }; for (let d = x.from < now.d ? now.d : x.from; d <= x.to; d = T.add(d, 1)) if (x.profil && x.profil !== c.std) tage[d] = x.profil; else delete tage[d];
         undo = this.snap(); this.back.tage = c.tage; this.setCfg({ ...c, tage }); break;
       }
-      case 'cfg': { const n = this.patch(c, x.set || {}); this.veraltet(c, n); this.setCfg(n); this.set('sv', this.get('sv', 0) + 1); break; }
+      case 'cfg': { const bilder = {}, n = this.patch(c, x.set || {}, bilder); this.veraltet(c, n); this.setCfg(n); this.bilder(n, bilder); this.set('sv', this.get('sv', 0) + 1); break; }
       case 'branche': {
         const v = B.BRANCHEN.find(v => v.id === x.branche); must(v, 'Diese Vorlage gibt es nicht.');
         const n = { ...c, branche: v.id, services: v.services, felder: v.felder, open: v.open, plaetze: v.plaetze, slot: v.slot, sicher: 0, produkte: { an: false, liste: v.produkte }, look: { ...c.look, icon: v.icon }, salon: { ...c.salon, taetigkeit: v.taetigkeit, kammer: v.kammer },
           sprachen: { std: v.sprache, an: [v.sprache, ...c.sprachen.an.filter(s => !/^de/.test(s))] } };
-        this.veraltet(c, n); this.setCfg(n); this.set('sv', this.get('sv', 0) + 1); break;
+        this.veraltet(c, n); this.setCfg(n); this.bilder(n); this.set('sv', this.get('sv', 0) + 1); break;
       }
       case 'logo': {
         if (!x.daten) { this.del('logo'); this.setCfg({ ...c, look: { ...c.look, logo: 0 } }); break; }
-        const m = String(x.daten).match(/^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/]+=*)$/); must(m && m[2].length < 400000, 'Das Bild ist zu groß oder kein PNG, JPG oder WebP.');
-        this.set('logo', { typ: m[1], b64: m[2] }); this.setCfg({ ...c, look: { ...c.look, logo: Date.now() } }); break;
+        this.set('logo', bildAus(x.daten, 400000)); this.setCfg({ ...c, look: { ...c.look, logo: Date.now() } }); break;
       }
       // Sprachpaket einlesen. Mit probe wird nur geprüft und berichtet.
       case 'sprache': {
@@ -804,8 +810,14 @@ export class Salon extends DurableObject {
     const a = B.inhalte(alt), n = B.inhalte(neu), weg = Object.keys(n).filter(k => k in a && a[k] !== n[k]); if (!weg.length) return;
     for (const { code } of this.sprachen(alt)) { const e = this.eigen(code); if (e && weg.some(k => k in e.texte)) { for (const k of weg) delete e.texte[k]; this.set('sprache:' + code, e); } }
   }
-  // Prüft jede Einstellung einzeln und übernimmt nur Bekanntes
-  patch(c, set) {
+  // Neue Bilder zu Angeboten speichern und löschen, was zu keinem Angebot mehr gehört
+  bilder(c, neu = {}) {
+    for (const id in neu) this.set('bild:' + id, neu[id]);
+    const da = new Set(c.services.filter(s => s.bild).map(s => 'bild:' + s.id));
+    for (const { k } of this.sql.exec("SELECT k FROM werte WHERE k LIKE 'bild:%'").toArray()) if (!da.has(k)) this.del(k);
+  }
+  // Prüft jede Einstellung einzeln und übernimmt nur Bekanntes. Neue Bilder kommen nach bilder, gespeichert werden sie erst, wenn alles stimmt.
+  patch(c, set, bilder = {}) {
     const n = structuredClone(c), kennung = (x, p, i) => /^[a-z][a-z0-9_-]{0,30}$/.test(x || '') ? x : p + K.code(6).toLowerCase(), symbol = x => /^[a-z][a-z0-9-]{1,40}$/.test(x || '') ? x : 'calendar-days', einmal = l => must(new Set(l.map(x => x.id)).size === l.length, 'Ungültig.'), geld = (x, t) => { const p = Number(x); must(Number.isFinite(p) && p >= 0 && p <= 20000, t); return Math.round(p * 100) / 100; }, pick = (v, list, t) => { must(list.includes(v), t); return v; };
     for (const [k, v] of Object.entries(set)) {
       if (k === 'open') {
@@ -842,7 +854,10 @@ export class Salon extends DurableObject {
           const { von, bis, pause } = s; must((!von && !bis) || (isDay(von) && isDay(bis) && von <= bis), `Bitte prüf den Zeitraum bei „${name}“.`);
           must(!von || T.diff(this.now().d, von) <= 365, `Der Zeitraum bei „${name}“ beginnt erst in mehr als einem Jahr.`);
           must(!pause || (isDay(pause.von) && (pause.ab == null || (isDay(pause.ab) && pause.von < pause.ab))), `Bitte prüf bei „${name}“, ab wann es wieder buchbar ist.`);
-          return { ...(von ? { von, bis } : {}), ...(pause ? { pause: { von: pause.von, ab: pause.ab ?? null } } : {}), id: kennung(s.id, 's'), name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160), ...((s.ort || 'hier') === 'hier' && str(s.wo, 120) ? { wo: str(s.wo, 120) } : {}) };
+          // bild ist nur der Stand des Bildes, das Bild selbst liegt getrennt. bildNeu bringt ein neues mit.
+          const id = kennung(s.id, 's'), da = s.bild && c.services.find(y => y.id === id)?.bild, bild = s.bildNeu ? Date.now() : da;
+          if (s.bildNeu) bilder[id] = { gross: bildAus(s.bildNeu.gross, 400000), klein: bildAus(s.bildNeu.klein, 150000) };
+          return { ...(bild ? { bild } : {}), ...(von ? { von, bis } : {}), ...(pause ? { pause: { von: pause.von, ab: pause.ab ?? null } } : {}), id, name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160), ...((s.ort || 'hier') === 'hier' && str(s.wo, 120) ? { wo: str(s.wo, 120) } : {}) };
         }); einmal(n.services);
       } else if (k === 'salon') { for (const f of Object.keys(START.salon)) if (f in v) n.salon[f] = str(v[f], 100); must(n.salon.name.length >= 2, 'Bitte gib den Namen deines Betriebs ein.'); must(!n.salon.whatsapp || T.phoneOk(n.salon.whatsapp), 'Bitte prüf die WhatsApp-Nummer.'); must(!n.salon.email || isMail(n.salon.email), 'Bitte prüf deine E-Mail-Adresse.'); }
       else if (k === 'mail') { if (typeof v?.aus === 'boolean') n.mail = { ...n.mail, aus: v.aus }; if (v?.from === undefined) continue; const f = str(v.from, 140), a = f.match(/<([^<>]+)>$/)?.[1] || f; must(isMail(a), 'Bitte prüf den Absender, zum Beispiel termine@deine-domain.at.'); const from = f.includes('<') ? f : `${n.salon.name.replace(/[<>"]/g, '')} <${f}>`; n.mail = { ...n.mail, from, ok: from === c.mail.from && c.mail.ok }; }

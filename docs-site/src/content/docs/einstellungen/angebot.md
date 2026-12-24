@@ -15,11 +15,25 @@ Jedes Angebot hat:
 | Ort | bei dir, beim Kunden (die Seite fragt nach der Adresse) oder online |
 | Andere Adresse | freiwillig, wenn der Termin nicht an deiner eigenen Adresse ist. Kunden sehen sie bei der Auswahl, im Termin, in E-Mails und im Kalendereintrag. |
 | Beschreibung | freiwillig, bis 160 Zeichen |
+| Bild | freiwillig, siehe [Bilder](#bilder) |
 
 - Möglich sind 1 bis 30 Angebote.
 - Änderungen gelten für neue Buchungen. Schon gebuchte Termine behalten Name, Dauer, Preis und Adresse, auch wenn du das Angebot löschst.
 - Den Link für ein Online-Gespräch schickst du selbst.
 - Benennst du ein Angebot um, musst du seine Übersetzungen neu eintragen.
+
+## Bilder
+
+Tipp auf ein Angebot und dann auf „Bild wählen“. Am Handy kannst du ein Foto aus der Galerie nehmen oder gleich eines machen.
+
+- Die App bringt jedes Bild auf dasselbe Querformat (3:2) und verkleinert es, damit die Seite schnell lädt. Du musst nichts vorbereiten.
+- Passt das Bild nicht ins Format, etwa ein Foto im Hochformat, verschiebst du mit dem Regler, welcher Teil zu sehen ist. Später ändern heißt: das Bild noch einmal wählen.
+- Hat mindestens ein Angebot ein Bild, zeigt die Kundenseite alle Angebote als Galerie. Angebote ohne Bild haben dort ihr Piktogramm.
+- Beim Buchen und im persönlichen Termin steht das Bild groß über den Angaben.
+- Angaben zu Aufnahmeort und Gerät, die in Handyfotos stecken, werden entfernt.
+- Löschst du das Angebot oder wechselst die Branchenvorlage, ist auch das Bild weg.
+
+Bilder sind ohne Anmeldung sichtbar. Nimm nur solche, die du verwenden darfst, und frag Personen, die darauf zu erkennen sind.
 
 ## Ein- und ausschalten
 

@@ -5,7 +5,7 @@ description: Wie Kunden Angebot und Zeit wählen und welche Zeiten sie sehen.
 
 ## Zeit finden
 
-Zuerst wählt der Kunde ein Angebot. Danach gibt es drei Wege:
+Zuerst wählt der Kunde ein Angebot, auf Wunsch mit [Bildern](/docs/einstellungen/angebot/#bilder). Danach gibt es drei Wege:
 
 - **Unser Vorschlag:** eine passende Zeit, die mit einem Tipp genommen ist.
 - **Kalender:** Der Balken unter jedem Tag zeigt, wo noch frei ist.

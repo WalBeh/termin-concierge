@@ -159,6 +159,20 @@ try {
   await gut(op('branche', { branche: 'arzt' })); a.equal((await req('/api/state')).j.look.farbe, '#1d70b8', 'eine andere Vorlage lässt die eigene Farbe stehen'); await gut(op('cfg', { set: { sicher: -20 } })); a.equal((await req('/api/state')).j.services.find(x => x.id === 'kontrolle').plan, 12); a((await verwaltung()).rows.find(x => x.token === hb.token).plan === 90);
   const tag4 = [15, 16, 17, 18].map(i => T.add(tag, i)).find(d => T.hours(d) && T.wd(d) < 6 && T.wd(d) > 0), ak = (n, s) => req('/api/book', { ...kunde(n, tag4, s, { felder: { neu: 1 } }), svc: 'kontrolle' }, { from: `10.8.1.${n}` });
   a.equal((await ak(91, 480)).s, 200); a.equal((await ak(92, 490)).s, 409); a.equal((await ak(93, 492)).s, 200); a.equal((await op('cfg', { set: { sicher: -60 } })).s, 400); await gut(op('branche', { branche: 'handwerk' }));
+  // Bild zu einem Angebot: speichern, ausliefern, beim Ändern behalten, mit dem Angebot löschen
+  {
+    const jpg = n => 'data:image/jpeg;base64,' + Buffer.from(n).toString('base64'), dienste = async () => (await verwaltung()).cfg.services, vorher = await dienste(), [erste, ...rest] = vorher, url = '/api/bild/' + erste.id, sichern = services => op('cfg', { set: { services } });
+    a.equal((await fetch(U + url)).status, 404);
+    a.equal((await sichern([{ ...erste, bildNeu: { gross: 'data:image/svg+xml;base64,AAAA', klein: jpg('k') } }, ...rest])).s, 400); a.equal((await sichern([{ ...erste, bildNeu: { gross: jpg('g'.repeat(310000)), klein: jpg('k') } }, ...rest])).s, 400);
+    a.equal((await fetch(U + url)).status, 404, 'abgelehnte Bilder werden nicht gespeichert');
+    a.ok(!(await gut(sichern([{ ...erste, bild: 5 }, ...rest]))).error); a.equal((await dienste())[0].bild, undefined, 'ohne Bild kein Stand');
+    await gut(sichern([{ ...erste, bildNeu: { gross: jpg('gross'), klein: jpg('klein') } }, ...rest])); const neu = await dienste(); a.ok(neu[0].bild); a.equal(neu[0].bildNeu, undefined);
+    a.equal((await gut(req('/api/state'))).services.find(s => s.id === erste.id).bild, neu[0].bild);
+    const r = await fetch(U + url); a.equal(r.headers.get('content-type'), 'image/jpeg'); a.match(r.headers.get('cache-control'), /max-age=31536000/); a.equal(await r.text(), 'gross'); a.equal(await (await fetch(U + url + '?k=1')).text(), 'klein');
+    await gut(sichern(neu.map((s, i) => i ? s : { ...s, info: 'Mit Bild' }))); a.equal((await dienste())[0].bild, neu[0].bild); a.equal((await fetch(U + url)).status, 200);
+    await gut(sichern(rest)); a.equal((await fetch(U + url)).status, 404, 'mit dem Angebot verschwindet das Bild');
+    await gut(sichern(vorher));
+  }
   a.equal((await op('logo', { daten: 'data:image/svg+xml;base64,AAAA' })).s, 400); await gut(op('logo', { daten: 'data:image/png;base64,iVBORw0KGgo=' })); a.equal((await fetch(U + '/api/logo')).headers.get('content-type'), 'image/png');
 
   // Eigene Zeiten: frei wählbar, mehrere Tage, wiederholt. Kunden sehen nur „belegt“, nie den Grund.

@@ -8,6 +8,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, 
 import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
 import { Feld, Haken } from '@/components/feld';
 import { Piktogramm } from '@/components/piktogramm';
+import { bildUrl } from '@/lib/bild';
 import { api, jetzt, useTakt } from '@/lib/server';
 import { T, dauer, letzter, name, preis, tagText } from './sprache.js';
 
@@ -15,6 +16,7 @@ export function Zettel({ b, c, zeilen }) {
   const s = T.svc(b.svc), ort = b.ort || s?.ort || 'hier', O = { kunde: House, online: Video, hier: MapPin }[ort], a = c.st.salon;
   return (
     <Card data-slot="zettel" className="gap-0 overflow-hidden p-0 sm:p-0">
+      {s?.bild && <img src={bildUrl(s)} alt="" className="aspect-3/2 w-full object-cover" />}
       <div className="flex items-center gap-4 bg-primary p-5 text-primary-foreground"><Piktogramm name={s?.icon || c.st.look.icon} className="size-9 shrink-0" /><span className="grid"><b className="text-xl leading-tight">{name(c, b)}</b><span>{dauer(c, b.dur)}</span></span></div>
       <dl className="grid gap-3 p-5">
         <div className="flex items-center gap-3"><dt><CalendarDays className="size-5 text-muted-foreground" /></dt><dd className="text-lg font-semibold">{tagText(b, c.now, c.lang)}</dd></div>
