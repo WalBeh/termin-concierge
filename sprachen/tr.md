@@ -40,13 +40,25 @@ flagge: tr
 - start.spaeter: Lütfen yakında tekrar uğra.
 - start.neu: Burada yakında randevu alınabilecek.
 - start.offline: Sayfa şu anda yüklenemiyor.
+- mein.titel: Randevun
+- mein.titel.mehr: Randevuların
+- mein.bestaetigt: Onaylandı
+- mein.angefragt: Talep edildi, henüz onaylanmadı
+- mein.offen: Henüz onaylanmadı, lütfen dokun
+- mein.vorschlag: Yeni saat önerildi, lütfen yanıtla
+- mein.gemerkt: Hatırlanan randevu
+- mein.statt: Maalesef {alt} randevun yapılamıyor.
+- mein.link: Onaylanıp onaylanmadığını mesajındaki bağlantıdan görebilirsin. Sonrasında burada da görünür.
+- mein.ansehen: Görüntüle veya değiştir
+- mein.antworten: Şimdi yanıtla
+- mein.hinweis: Randevularını yalnızca bu tarayıcı gösterir.
 - wieder.war: Tekrar hoş geldin!
 - wieder.kommt: Bir sonraki randevuyu şimdi alalım mı?
 - wieder.war.text: Son randevun {tag} günüydü: {leistung}. Buna uygun:
-- wieder.kommt.text: Randevun {tag}: {leistung}. Sonrasında uygun olanlar:
+- wieder.kommt.text: {tag} tarihindeki randevundan sonra şu saatler uygun:
 - wieder.hinweis: Bunu yalnızca bu tarayıcı biliyor.
 - wieder.vergessen: Unut
-- wieder.geloescht: Silindi. Bu tarayıcı artık son randevunu bilmiyor.
+- wieder.geloescht: Silindi. Bu tarayıcı artık randevularını bilmiyor.
 
 ## Auswahl
 
@@ -139,7 +151,7 @@ flagge: tr
 - buchung.via: Onay ve hatırlatma şekli
 - buchung.whatsapp: {betrieb} bana randevularımla ilgili onay, hatırlatma ve değişiklikleri WhatsApp’tan gönderebilir.
 - buchung.frueher: Daha erken bir yer açılırsa bana haber ver.
-- buchung.merken: Son randevumu bu cihazda hatırla, bir dahaki sefere uygun öneriler için.
+- buchung.merken: Randevularımı bu cihazda hatırla. Böylece onaylanıp onaylanmadığını burada her zaman görür, uygun öneriler alırsın.
 - buchung.preis: Fiyat
 - buchung.summe: Toplam
 - buchung.dauer: Süre

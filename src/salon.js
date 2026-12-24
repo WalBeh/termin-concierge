@@ -31,6 +31,7 @@ const ausV1 = ({ dur = 60, ...c }) => ({
   services: (c.services?.length ? c.services : B.BRANCHEN[0].services).map(s => ({ puf: 0, ab: false, ort: 'hier', info: '', icon: ICONS[s.id] || 'scissors', ...s, dur: null })),
 });
 const SECRETS = ['resend', 'stripe', 'stripeHook', 'wa', 'bot'];
+const MEINE = 5; // so viele kommende Termine merkt sich ein Browser
 const WA_KINDS = ['bestaetigen', 'steht', 'erinnerung', 'verschoben', 'vorschlag', 'absage', 'abgesagt'], WA_EXTRA = ['vorschlag', 'absage']; // fehlt nur für diese die Freigabe, läuft alles andere weiter
 
 class Nein extends Error { constructor(text, status = 400, more = {}) { super(text); this.status = status; this.more = more; } }
@@ -162,7 +163,8 @@ export class Salon extends DurableObject {
       if (p === '/api/hold' && post) return json(await this.hold(body, req));
       if (p === '/api/unhold' && post) { this.unhold(body.hid); return json({ ok: true }); }
       if (p === '/api/book' && post) return json(await this.book(body, req));
-      if (p === '/api/last' && post) return this.last(body);
+      if (p === '/api/last' && post) return this.last(body, req);
+      if (p === '/api/mein' && !post) return json({ termine: this.meine(req) });
       const t = p.match(/^\/api\/t\/([\w-]{20,40})(?:\/(confirm|cancel|move|zusagen|waehlen|termin\.ics))?$/);
       if (t) return await this.mine(t[1], t[2], body, post);
       if (p === '/api/start' && post) return await this.start(body, req);
@@ -307,11 +309,25 @@ export class Salon extends DurableObject {
     if (c.produkte.an) for (const p of c.produkte.liste) { const n = Math.min(9, Math.max(0, x.prod?.[p.id] | 0)); if (n) prod.push({ id: p.id, name: p.name, price: p.price, n }); }
     return { ...(adr ? { adr } : {}), ...(felder.length ? { felder } : {}), ...(prod.length ? { prod } : {}) };
   }
-  last(x) { // merkt sich nur im Browser des Kunden den letzten Termin, 60 Tage lang
-    const c = 'letzter_termin=', attr = '; Path=/; Secure; SameSite=Lax; Max-Age=';
-    if (!x.d) return json({ ok: true }, 200, { 'Set-Cookie': c + attr + 0 });
+  // Merkt sich nur im Browser des Kunden den letzten Termin und die Schlüssel zu den eigenen Terminen, 60 Tage lang
+  last(x, req) {
+    const c = 'letzter_termin=', attr = '; Path=/; Secure; SameSite=Lax; Max-Age=', m = 'meine_termine=', mattr = '; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=', r = json({ ok: true }), setze = v => r.headers.append('Set-Cookie', v);
+    if (!x.d) { setze(c + attr + 0); if (x.alles) setze(m + mattr + 0); return r; }
     must(isDay(x.d) && isMin(x.s, 1) && T.svc(x.svc), 'Ungültig.');
-    return json({ ok: true }, 200, { 'Set-Cookie': `${c}${x.d}.${x.s}.${encodeURIComponent(x.svc)}${attr}${60 * 86400}` });
+    setze(`${c}${x.d}.${x.s}.${encodeURIComponent(x.svc)}${attr}${60 * 86400}`);
+    // Der Schlüssel ist der aus dem persönlichen Link. Wer ihn noch nicht hat, weil die Bestätigung fehlt, bekommt ihn hier auch nicht.
+    if (x.t && this.rows('token = ?', String(x.t)).length) setze(m + [x.t, ...this.meineTokens(req).filter(t => t !== x.t)].slice(0, MEINE).join('.') + mattr + 60 * 86400);
+    return r;
+  }
+  // Vergangene Termine fallen gleich heraus, damit sie keinen Platz wegnehmen
+  meineTokens(req) { return this.meineZeilen(req).map(b => b.token); }
+  meineZeilen(req) {
+    const l = (req.headers.get('Cookie') || '').match(/(?:^|;\s*)meine_termine=([\w.-]{20,250})/)?.[1].split('.').slice(0, MEINE) || [];
+    return l.map(t => this.rows('token = ?', t)[0]).filter(b => b && T.toMs(b.d, b.s) > Date.now() && (['ok', 'req', 'verify', 'pay', 'vor'].includes(b.st) || (b.st === 'off' && b.end?.by !== 'kunde')));
+  }
+  // Kommende Termine dieses Browsers mit aktuellem Stand. Vom Kunden selbst abgesagte braucht er nicht mehr zu sehen.
+  meine(req) {
+    return this.meineZeilen(req).sort((a, b) => T.toMs(a.d, a.s) - T.toMs(b.d, b.s)).map(b => ({ token: b.token, d: b.d, s: b.s, svc: b.svc, sname: b.sname, st: b.st, alt: b.alt, wahl: b.st === 'off' && !!b.end?.wahl }));
   }
 
   /* ---------- Eigener Termin über den persönlichen Link ---------- */

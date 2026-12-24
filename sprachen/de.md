@@ -40,13 +40,25 @@ flagge: at
 - start.spaeter: Schau bitte bald wieder vorbei.
 - start.neu: Hier entsteht gerade eine Terminbuchung.
 - start.offline: Die Seite lädt gerade nicht.
+- mein.titel: Dein Termin
+- mein.titel.mehr: Deine Termine
+- mein.bestaetigt: Bestätigt
+- mein.angefragt: Angefragt, noch nicht bestätigt
+- mein.offen: Noch nicht bestätigt, bitte antippen
+- mein.vorschlag: Neue Zeit vorgeschlagen, bitte antworten
+- mein.gemerkt: Gemerkter Termin
+- mein.statt: Dein Termin am {alt} muss leider ausfallen.
+- mein.link: Ob er schon bestätigt ist, siehst du über den Link in deiner Nachricht. Danach steht es auch hier.
+- mein.ansehen: Ansehen oder ändern
+- mein.antworten: Jetzt antworten
+- mein.hinweis: Nur dieser Browser zeigt dir deine Termine.
 - wieder.war: Schön, dass du wieder da bist!
 - wieder.kommt: Gleich den nächsten Termin sichern?
 - wieder.war.text: Dein letzter Termin war am {tag}: {leistung}. Dazu passt:
-- wieder.kommt.text: Dein Termin ist am {tag}: {leistung}. Danach passt:
+- wieder.kommt.text: Nach deinem Termin am {tag} passen diese Zeiten gut:
 - wieder.hinweis: Das weiß nur dieser Browser.
 - wieder.vergessen: Vergessen
-- wieder.geloescht: Gelöscht. Dieser Browser weiß nichts mehr von deinem letzten Termin.
+- wieder.geloescht: Gelöscht. Dieser Browser weiß nichts mehr von deinen Terminen.
 
 ## Auswahl
 
@@ -139,7 +151,7 @@ flagge: at
 - buchung.via: Bestätigung und Erinnerung per
 - buchung.whatsapp: {betrieb} darf mir Bestätigung, Erinnerung und Änderungen zu meinen Terminen per WhatsApp schicken.
 - buchung.frueher: Sag mir Bescheid, wenn vorher etwas frei wird.
-- buchung.merken: Meinen letzten Termin auf diesem Gerät merken, für passende Vorschläge beim nächsten Mal.
+- buchung.merken: Meine Termine auf diesem Gerät merken. Dann siehst du hier jederzeit, ob sie bestätigt sind, und bekommst passende Vorschläge.
 - buchung.preis: Preis
 - buchung.summe: Zusammen
 - buchung.dauer: Dauer

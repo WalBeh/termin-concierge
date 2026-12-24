@@ -34,15 +34,16 @@ export function ZeitKarte({ x, erste, onPick, c, icon }) {
     </Button>
   );
 }
-export function Wieder({ c, onPick, onVergessen }) {
-  const l = letzter(); if (!l) return null;
+export function Wieder({ c, meine, onPick, onVergessen }) {
+  // Der letzte feste Termin zählt. Ist nur ein abgesagter oder verlegter da, geht es zuerst um den.
+  const kommt = meine.filter(b => ['ok', 'req'].includes(b.st) && T.svc(b.svc)).at(-1), l = meine.length ? kommt : letzter(); if (!l) return null;
   const r = T.rhythm(c.bs, l, T.svc(l.svc).plan, c.now, c.online(T.svc(l.svc).plan)); if (!r.length) return null;
-  const k = l.d < c.now.d ? 'wieder.war' : 'wieder.kommt', { t } = c;
+  const war = l.d < c.now.d, k = war ? 'wieder.war' : 'wieder.kommt', { t } = c;
   return (
     <Card>
       <h2 className="text-xl font-bold">{t(k)}</h2><p>{t(k + '.text', { tag: T.dateText(l.d, c.lang), leistung: name(c, T.svc(l.svc)) })}</p>
       <div className="grid gap-2 sm:grid-cols-3">{r.map((x, i) => <ZeitKarte key={x.d + x.s} x={{ ...x, svc: l.svc }} erste={!i} onPick={onPick} c={c} icon="rotate-ccw" />)}</div>
-      <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">{t('wieder.hinweis')}<Button variant="link" className="min-h-10 text-sm" onClick={onVergessen}>{t('wieder.vergessen')}</Button></p>
+      {war && <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">{t('wieder.hinweis')}<Button variant="link" className="min-h-10 text-sm" onClick={onVergessen}>{t('wieder.vergessen')}</Button></p>}
     </Card>
   );
 }

@@ -67,7 +67,7 @@ export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, 
     setLaeuft(true);
     try {
       const r = await api('/book', { d: zeit.d, s: zeit.s, svc, hid: halten?.hid, name: form.name, phone: form.phone, email: via === 'mail' ? form.email : '', adr: form.adr, felder: form.felder, prod: form.prod, via, lang: c.lang, wait: form.wait, pay: form.pay, code: form.code, ok1: form.ok1, ok2: form.ok2, bot: form.bot });
-      if (form.merken || letzter()) await api('/last', { d: zeit.d, s: zeit.s, svc }).catch(() => {});
+      if (form.merken || letzter()) await api('/last', { d: zeit.d, s: zeit.s, svc, t: r.token }).catch(() => {});
       if (r.url) { location.href = r.url; return; }
       onFertig(r, { ...zeit, ...s, svc, prod, adr: form.adr, via });
     } catch (err) {

@@ -40,13 +40,25 @@ flagge: gb
 - start.spaeter: Please check back soon.
 - start.neu: Online booking is coming here soon.
 - start.offline: The page can’t load right now.
+- mein.titel: Your appointment
+- mein.titel.mehr: Your appointments
+- mein.bestaetigt: Confirmed
+- mein.angefragt: Requested, not confirmed yet
+- mein.offen: Not confirmed yet, please tap
+- mein.vorschlag: New time suggested, please reply
+- mein.gemerkt: Remembered appointment
+- mein.statt: Unfortunately your appointment on {alt} can’t take place.
+- mein.link: Open the link in your message to see whether it is confirmed. After that you will see it here too.
+- mein.ansehen: View or change
+- mein.antworten: Reply now
+- mein.hinweis: Only this browser shows you your appointments.
 - wieder.war: Good to see you again!
 - wieder.kommt: Book your next appointment now?
 - wieder.war.text: Your last appointment was on {tag}: {leistung}. These would fit:
-- wieder.kommt.text: Your appointment is on {tag}: {leistung}. These would fit afterwards:
+- wieder.kommt.text: These times would fit well after your appointment on {tag}:
 - wieder.hinweis: Only this browser knows this.
 - wieder.vergessen: Forget
-- wieder.geloescht: Deleted. This browser no longer knows about your last appointment.
+- wieder.geloescht: Deleted. This browser no longer knows about your appointments.
 
 ## Auswahl
 
@@ -139,7 +151,7 @@ flagge: gb
 - buchung.via: Confirmation and reminder by
 - buchung.whatsapp: {betrieb} may send me confirmations, reminders and changes about my appointments by WhatsApp.
 - buchung.frueher: Let me know if something opens up earlier.
-- buchung.merken: Remember my last appointment on this device for better suggestions next time.
+- buchung.merken: Remember my appointments on this device. You can then check here any time whether they are confirmed, and get better suggestions.
 - buchung.preis: Price
 - buchung.summe: Total
 - buchung.dauer: Duration

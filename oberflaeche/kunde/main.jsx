@@ -12,6 +12,7 @@ import { api, jetzt, uhr, useLaden, useLeitung, useTakt } from '@/lib/server';
 import { zeigeLook } from '@/lib/look';
 import { cn, geld } from '@/lib/utils';
 import { Kontakt } from './kontakt.jsx';
+import { MeineTermine, useMeine } from './mein.jsx';
 import { Buchen } from './buchen.jsx';
 import { T, macheT } from './sprache.js';
 import { Gesendet, MeinTermin } from './termin.jsx';
@@ -24,7 +25,8 @@ const gemerkt = () => { try { return localStorage.getItem('sprache') || 'auto'; 
 function App() {
   const { stand: st, setStand, fehler, laden } = useLaden('/state');
   useLeitung('/api/live', m => m ? (uhr(m.ts), setStand(m)) : laden()); useTakt();
-  const [wahl, setWahl] = useState(gemerkt), [texte, setTexte] = useState(null), [token, setToken] = useState(tokenAus), [svc, setSvc] = useState(null), [wunsch, setWunsch] = useState(null), [um, setUm] = useState(null), [knapp, setKnapp] = useState(false), [seite, setSeite] = useState('kalender'), [zeit, setZeit] = useState(null), [halten, setHalten] = useState(null), [form, setForm] = useState(LEER), [gesendet, setGesendet] = useState(null), [, neu] = useState(0), [wartet, setWartet] = useState(false);
+  const [wahl, setWahl] = useState(gemerkt), [texte, setTexte] = useState(null), [token, setToken] = useState(tokenAus), [svc, setSvc] = useState(null), [wunsch, setWunsch] = useState(null), [um, setUm] = useState(null), [knapp, setKnapp] = useState(false), [seite, setSeite] = useState('kalender'), [zeit, setZeit] = useState(null), [halten, setHalten] = useState(null), [form, setForm] = useState(LEER), [gesendet, setGesendet] = useState(null), [runde, neu] = useState(0), [wartet, setWartet] = useState(false);
+  const daheim = !token && !gesendet && !zeit, meine = useMeine(daheim ? st : null, runde);
   useEffect(() => { let da = true; api('/sprache/' + wahl).then(x => da && setTexte(x), () => {}); return () => { da = false; }; }, [wahl, st?.sv]);
   useEffect(() => { const f = () => { setToken(tokenAus()); setZeit(null); setGesendet(null); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const lang = texte?.code || 'de', t = useMemo(() => macheT(texte?.texte), [texte]);
@@ -44,6 +46,7 @@ function App() {
     catch (e) { if (e.daten.taken) zuSpaet(x); else toast.error(c.fehler(e)); } finally { setWartet(false); }
   }
   const loslassen = () => { if (halten?.hid) api('/unhold', { hid: halten.hid }).catch(() => {}); setHalten(null); setZeit(null); scrollTo(0, 0); };
+  const vergessen = async () => { await api('/last', { alles: true }).catch(() => {}); neu(n => n + 1); toast(t('wieder.geloescht')); };
   let inhalt;
   if (token) inhalt = <MeinTermin key={token} token={token} c={c} onHome={heim} onWieder={b => { heim(); if (T.svc(b.svc)) setSvc(b.svc); setUm({ d: T.add(b.d, 35), s: b.s }); setWunsch(null); setSeite('schnell'); zuWann(); }} />;
   else if (gesendet) inhalt = <Gesendet b={gesendet} c={c} onHome={heim} />;
@@ -53,8 +56,9 @@ function App() {
   else inhalt = (
     <div className="grid min-w-0 grid-cols-1 gap-9">
       <div className="grid gap-1.5"><p className="flex items-center gap-2 font-medium text-primary"><ConciergeBell className="size-5" />{t(c.now.m < 660 ? 'start.gruss.morgen' : c.now.m < 1050 ? 'start.gruss.tag' : 'start.gruss.abend')}</p><h1 className="text-3xl leading-tight font-bold text-balance sm:text-4xl">{t('start.titel', { betrieb: st.salon.name })}</h1><p className="text-lg text-muted-foreground">{t('inhalt.slogan') || t('start.text')}</p></div>
+      {meine && !st.neu && <MeineTermine c={c} meine={meine} onVergessen={vergessen} />}
       {st.web ? <>
-        <Wieder c={c} onPick={waehle} onVergessen={async () => { await api('/last', {}).catch(() => {}); neu(n => n + 1); toast(t('wieder.geloescht')); }} />
+        {meine && <Wieder c={c} meine={meine} onPick={waehle} onVergessen={vergessen} />}
         <Leistungen c={c} svc={leistung} setSvc={setSvc} />
         <Wann c={c} dur={T.svc(leistung).plan} wunsch={wunsch} setWunsch={v => { setWunsch(v); setUm(null); setKnapp(false); }} um={um} knapp={knapp} seite={seite} setSeite={setSeite} onPick={waehle} />
       </> : <Alert><Phone /><AlertTitle>{t(st.neu ? 'start.neu' : 'start.aus')}</AlertTitle><AlertDescription>{st.salon.phone ? <>{t('start.anrufen')} <a className="text" href={'tel:' + st.salon.phone.replace(/\s/g, '')}>{st.salon.phone}</a></> : t('start.spaeter')}</AlertDescription></Alert>}
