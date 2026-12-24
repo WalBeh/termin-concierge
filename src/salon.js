@@ -33,7 +33,9 @@ const ausV1 = ({ dur = 60, ...c }) => ({
 });
 const SECRETS = ['resend', 'stripe', 'stripeHook', 'wa', 'bot'];
 const MEINE = 5; // so viele kommende Termine merkt sich ein Browser
-const WA_KINDS = ['bestaetigen', 'steht', 'erinnerung', 'verschoben', 'vorschlag', 'absage', 'abgesagt'], WA_EXTRA = ['vorschlag', 'absage']; // fehlt nur für diese die Freigabe, läuft alles andere weiter
+const WA_KINDS = ['bestaetigen', 'steht', 'erinnerung', 'verschoben', 'laenger', 'vorschlag', 'absage', 'abgesagt'], WA_EXTRA = ['laenger', 'vorschlag', 'absage']; // fehlt nur für diese die Freigabe, läuft alles andere weiter
+
+const FELDER = /\{(name|wann|leistung|alt|bis|dauer|bisher|ende)\}/g; // was in einer WhatsApp-Vorlage stehen kann
 
 class Nein extends Error { constructor(text, status = 400, more = {}) { super(text); this.status = status; this.more = more; } }
 const must = (ok, text, status, more) => { if (!ok) throw new Nein(text, status, more); };
@@ -419,7 +421,7 @@ export class Salon extends DurableObject {
   // Geht automatisch raus, wenn E-Mail oder WhatsApp eingerichtet ist. Sonst steht sie in der Liste des Betriebs zum Selberschicken.
   notify(b, kind, { nurAuto, extra = '' } = {}) {
     const how = this.kanal(b, kind);
-    if (how) this.queue(how, b.id, { kind, extra });
+    if (how) this.queue(how, b.id, { kind, extra, ...(kind === 'laenger' ? { dur: b.dur } : {}) });
     else if (nurAuto || !b.phone || kind === 'bestaetigen') return;
     b.msg = { ...b.msg, [kind]: how ? 'auto' : 'offen' }; if (extra) b.extra = extra;
     this.save(b);
@@ -462,11 +464,11 @@ export class Salon extends DurableObject {
       this.sql.exec('INSERT OR IGNORE INTO zahlungen (sid, zeit, betrag, art, termin) VALUES (?, ?, ?, ?, ?)', s.id, Date.now(), -x.amount, 'zurück', r.termin);
       if (b?.err) { this.save({ ...b, err: '' }); this.push(); } return;
     }
-    if (!b || (x.kind === 'bestaetigen' && b.st !== 'verify') || (['steht', 'erinnerung', 'verschoben'].includes(x.kind) && b.st !== 'ok') || (x.kind === 'vorschlag' && b.st !== 'vor') || (x.kind === 'absage' && b.st !== 'off')) return; // inzwischen überholt
+    if (!b || (x.kind === 'bestaetigen' && b.st !== 'verify') || (['steht', 'erinnerung', 'verschoben', 'laenger'].includes(x.kind) && b.st !== 'ok') || (x.kind === 'laenger' && x.dur !== b.dur) || (x.kind === 'vorschlag' && b.st !== 'vor') || (x.kind === 'absage' && b.st !== 'off')) return; // inzwischen überholt
     const tx = this.texte(b.lang, c), m = N.message(x.kind, b, { tx, betrieb: c.salon.name, base: c.base, extra: x.extra });
     if (r.art === 'mail') {
       if (c.mail.aus) throw new D.DienstFehler('E-Mail ist ausgeschaltet.', 400); // stand noch im Ausgang, landet in der Liste zum Selberschicken
-      const cal = ['steht', 'verschoben'].includes(x.kind), key = await this.secret('resend');
+      const cal = ['steht', 'verschoben', 'laenger'].includes(x.kind), key = await this.secret('resend');
       if (!key) throw new D.DienstFehler('Der Resend-Schlüssel fehlt.', 400);
       const links = cal ? T.calendarLinks(b, this.titel(b, c), m.url) : null, s = c.salon, sig = [s.name, s.street, s.city, s.phone].filter(Boolean), kal = n => S.fuelle(tx['termin.kalender.ein'], { name: n });
       await D.mail(this.env, key, {
@@ -476,7 +478,7 @@ export class Salon extends DurableObject {
       }, r.id);
     } else {
       const lang = c.sprachen.an.includes(b.lang) ? b.lang : c.sprachen.std, v = this.vorlagen(c).find(v => v.kind === x.kind && v.code === lang), t = this.texte(lang, c);
-      const werte = { name: b.name.split(' ')[0], wann: N.when(b, t, lang), leistung: t['inhalt.leistung.' + b.svc] || b.sname, ...(x.kind === 'vorschlag' ? { alt: N.when(b.alt, t, lang), bis: N.bis(b.until, t, lang) } : {}) };
+      const werte = { name: b.name.split(' ')[0], wann: N.when(b, t, lang), leistung: t['inhalt.leistung.' + b.svc] || b.sname, ...(x.kind === 'laenger' ? N.laenge(b, t, lang) : {}), ...(x.kind === 'vorschlag' ? { alt: N.when(b.alt, t, lang), bis: N.bis(b.until, t, lang) } : {}) };
       await D.waSend(this.env, await this.secret('wa'), c.wa.phoneId, { to: T.phoneKey(b.phone).slice(1), template: v.name, lang: v.language, vars: v.felder.map(k => werte[k]), token: m.url.includes('#t=') ? b.token : null });
     }
   }
@@ -604,7 +606,7 @@ export class Salon extends DurableObject {
       const vor = b.st === 'vor', da = vor && b.sperre && rows.find(r => r.id === b.sperre), z = da ? [b, da] : [b]; if (da) this.drop(da.id);
       const r = (vor ? da : will) && this.sperren(vor ? b.alt : { d: b.d, s: b.s }, T.span(b), neu); return { id: r?.id || null, z: r ? [{ id: r.id, neu: true }, ...z] : z };
     }, ohne = () => rows.filter(r => r.id !== b.id && r.id !== b.sperre), nochVor = () => must(b.st !== 'ok' || T.toMs(b.d, b.s) > Date.now(), 'Dieser Termin hat schon begonnen.', 409);
-    const laenge = n => { must(Number.isInteger(n) && n >= 5 && n <= 600 && n % 5 === 0, 'Bitte prüf die Dauer.'); return n; };
+    const laenge = n => { must(Number.isInteger(n) && n >= 5 && n <= 1440 && n % 5 === 0, 'Bitte prüf die Dauer. Sie geht in Schritten von 5 Minuten.'); return n; };
     switch (x.op) {
       case 'add': {
         const phone = str(x.phone, 30), name = str(x.name, 60) || 'Telefonkunde', svc = T.svc(x.svc);
@@ -636,6 +638,19 @@ export class Salon extends DurableObject {
         if (frei) undo = this.snap(...alt.z);
         if (vor) { this.fest(b, x.d, x.s, '', false); break; }
         b = this.move(b, x.d, x.s); if (x.tel && this.knapp(x.d, x.s)) b = this.save({ ...b, kulant: true }); if (b.src !== 'priv') this.notify(b, 'verschoben'); break;
+      }
+      // Neue Dauer, der Beginn bleibt. Kürzer geht es nur zurück, höchstens bis zur gebuchten Dauer. Belegte Zeit ist immer tabu, Pause und Feierabend gehen mit trotzdem.
+      case 'dauer': {
+        need('ok'); must(b.src !== 'priv', 'Das ist deine eigene Zeit.'); must(b.d >= now.d, 'Dieser Termin ist schon vorbei.', 409);
+        const dur = laenge(x.dur), dur0 = b.dur0 ?? b.dur; must(dur !== b.dur, 'So lange dauert der Termin schon.', 409); must(dur >= dur0, 'Kürzer als gebucht geht nicht.');
+        const v = T.dehnen(rows, b, dur), wer = v.wer.map(r => r.st === 'hold' ? 'jemand bucht gerade online' : r.name).join(', ');
+        must(v.passt, wer ? `Ab ${T.hm(v.frei)} Uhr ist belegt: ${wer}. Es ist nichts geändert.` : 'So lange geht es an diesem Tag nicht.', 409);
+        must(!v.zu || x.trotzdem === true, v.zu === 'pause' ? 'Das reicht in deine Pause.' : 'Das reicht über deine Öffnungszeit hinaus.', 409, { zu: v.zu });
+        // Hat der Betrieb die letzte Änderung noch nicht geschrieben, rechnet der Kunde noch mit der Dauer davor
+        const kommt = T.toMs(b.d, b.s) > Date.now(), offen = b.msg?.laenger === 'offen', bisher = offen ? b.bisher : b.dur, { laenger, ...msg } = b.msg || {};
+        if (!kommt || !auto(b, 'laenger')) undo = this.snap(b);
+        b = this.save({ ...b, dur, dur0, plan: v.plan, bisher, msg, seq: (b.seq || 0) + 1 });
+        if (kommt && dur !== bisher) this.notify(b, 'laenger'); break; // läuft der Termin schon, ist der Kunde da
       }
       // Absagen und gleich eine neue Zeit freihalten, oder einen offenen Vorschlag ändern
       case 'vorschlag': {
@@ -756,10 +771,10 @@ export class Salon extends DurableObject {
   vorlagen(c) {
     const merk = [this.get('sv', 0), c.salon.name, c.base, c.sprachen.an.join()].join('|'); if (this.wv?.merk === merk) return this.wv.l;
     const l = c.sprachen.an.flatMap(code => { const t = this.texte(code, c); return WA_KINDS.map(kind => {
-      const body = S.fuelle(t[`nachricht.${kind}.text`], { betrieb: c.salon.name }), button = S.fuelle(t[`nachricht.${kind}.knopf`], { betrieb: c.salon.name }).slice(0, 25), felder = [...new Set((body.match(/\{(name|wann|leistung|alt|bis)\}/g) || []).map(x => x.slice(1, -1)))];
-      const bsp = { name: 'Mehmet', wann: N.when({ d: '2027-01-14', s: 900 }, t, code), alt: N.when({ d: '2027-01-12', s: 900 }, t, code), bis: N.when({ d: '2027-01-13', s: 1020 }, t, code), leistung: t['inhalt.leistung.' + c.services[0].id] || c.services[0].name }, own = N.eigen(kind); let h = 5381; for (const x of body + button + c.base + (kind === 'absage' ? '#t' : '')) h = (h * 33 ^ x.charCodeAt(0)) >>> 0;
+      const body = S.fuelle(t[`nachricht.${kind}.text`], { betrieb: c.salon.name }), button = S.fuelle(t[`nachricht.${kind}.knopf`], { betrieb: c.salon.name }).slice(0, 25), felder = [...new Set((body.match(FELDER) || []).map(x => x.slice(1, -1)))];
+      const bsp = { ...N.laenge({ s: 900, dur: 60, bisher: 30 }, t, code), name: 'Mehmet', wann: N.when({ d: '2027-01-14', s: 900 }, t, code), alt: N.when({ d: '2027-01-12', s: 900 }, t, code), bis: N.when({ d: '2027-01-13', s: 1020 }, t, code), leistung: t['inhalt.leistung.' + c.services[0].id] || c.services[0].name }, own = N.eigen(kind); let h = 5381; for (const x of body + button + c.base + (kind === 'absage' ? '#t' : '')) h = (h * 33 ^ x.charCodeAt(0)) >>> 0;
       return { kind, code, felder, language: code.split('-')[0], name: `termin_${kind}_${code.replace(/-/g, '_')}_${h.toString(36)}`, components: [
-        { type: 'BODY', text: body.replace(/\{(name|wann|leistung|alt|bis)\}/g, (_, k) => `{{${felder.indexOf(k) + 1}}}`), example: { body_text: [felder.map(k => bsp[k])] } },
+        { type: 'BODY', text: body.replace(FELDER, (_, k) => `{{${felder.indexOf(k) + 1}}}`), example: { body_text: [felder.map(k => bsp[k])] } },
         { type: 'BUTTONS', buttons: [{ type: 'URL', text: button, url: own ? c.base + '/#t={{1}}' : c.base + '/', ...(own ? { example: [c.base + '/#t=beispiel'] } : {}) }] }] };
     }); });
     this.wv = { merk, l }; return l;

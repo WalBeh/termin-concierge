@@ -25,4 +25,4 @@ Automatisches WhatsApp ist vorbereitet, aber noch nie mit einem echten Konto gel
 
 Wenn du einen Nachrichtentext, die Sprachen, den Namen deines Betriebs oder die Adresse der App änderst. Reich die Nachrichten dann noch einmal ein. Bis zur Freigabe stehen sie in deiner Liste zum Selberschicken.
 
-Fehlt nur die Freigabe für Absagen und Vorschläge, läuft alles andere automatisch weiter.
+Fehlt nur die Freigabe für Absagen, Vorschläge und neue Dauern, läuft alles andere automatisch weiter.

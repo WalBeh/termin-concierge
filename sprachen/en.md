@@ -265,6 +265,9 @@ flagge: gb
 - nachricht.verschoben.betreff: Your appointment with {betrieb} has moved
 - nachricht.verschoben.text: Hello {name}, your appointment with {betrieb} has moved. New time: {wann}, {leistung}. Please add it to your calendar too.
 - nachricht.verschoben.knopf: View, move or cancel
+- nachricht.laenger.betreff: New duration for your appointment with {betrieb}
+- nachricht.laenger.text: Hello {name}, your appointment with {betrieb} will now take {dauer} instead of {bisher}, until {ende}. The start stays the same: {wann}, {leistung}. If that doesn’t work for you, please let us know.
+- nachricht.laenger.knopf: View, move or cancel
 - nachricht.vorschlag.betreff: {betrieb} has to move your appointment
 - nachricht.vorschlag.text: Hello {name}, we’re sorry: your appointment with {betrieb} on {alt} ({leistung}) can’t take place. We’re holding {wann} for you instead, until {bis}. Does that suit you? Please accept it or pick another time.
 - nachricht.vorschlag.knopf: Accept or change

@@ -14,11 +14,11 @@ Schreib einen Satz, zum Beispiel „Mehmet morgen halb vier“. Die App erkennt 
 Ist die genannte Zeit nicht frei, zeigt die App die nächstgelegenen.
 
 - **Handynummer** ist freiwillig. Ohne sie gibt es keine Nachricht, und der Eintrag heißt ohne Namen „Telefonkunde“.
-- **Dauer** kannst du für diesen einen Termin ändern.
+- **Dauer** kannst du für diesen einen Termin ändern. Mit „Andere …“ tippst du die Minuten selbst ein. Die App rechnet in Schritten von 5 Minuten und zeigt nur Zeiten, in die der Termin ganz hineinpasst.
 - **In 4, 5 oder 6 Wochen** springt zum nächsten Besuch.
 - Mit Handynummer kannst du die Bestätigung sofort per WhatsApp schicken oder später aus der Liste.
 
-Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon.
+Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon. Soll ein Termin über den Feierabend oder in die Pause reichen, trag ihn kürzer ein und [verlängere ihn](/docs/verwaltung/verlaengern/).
 
 ## Für mich
 

@@ -24,6 +24,7 @@ Der Monat zeigt je Tag die Zahl der Termine und einen Balken von früh bis spät
 Vor dem Beginn:
 
 - **Verschieben:** neue Zeit wählen. Der Kunde wird informiert, nicht gefragt.
+- **Verlängern:** Der Termin dauert länger, der Beginn bleibt. Siehe [Verlängern](/docs/verwaltung/verlaengern/).
 - **Absagen:** mit oder ohne neuen Vorschlag. Siehe [Du sagst ab](/docs/absagen/betrieb/).
 
 Nach dem Beginn:
@@ -31,6 +32,7 @@ Nach dem Beginn:
 - **Fertig**
 - **Fertig, wieder in 5 Wochen:** öffnet gleich den nächsten Termin.
 - **Nicht gekommen:** Die restliche Zeit wird frei. Eine Anzahlung bleibt bei dir.
+- **Verlängern:** geht auch, während der Termin läuft.
 
 Immer:
 

@@ -29,6 +29,6 @@ Resend zeigt DNS-Einträge an, die du **zusätzlich** einträgst. Hat deine Doma
 ## Gut zu wissen
 
 - Auch mit E-Mail fragt die App nach der Handynummer.
-- Bestätigung und neue Zeit enthalten den Termin als Kalenderdatei.
+- Bestätigung, neue Zeit und neue Dauer enthalten den Termin als Kalenderdatei.
 - Antwortet ein Kunde auf die E-Mail, landet das bei deiner eigenen Adresse.
 - Dunkle E-Mails gibt es nur in Mailprogrammen, die das unterstützen.

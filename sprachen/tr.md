@@ -265,6 +265,9 @@ flagge: tr
 - nachricht.verschoben.betreff: {betrieb} randevun ertelendi
 - nachricht.verschoben.text: Merhaba {name}, {betrieb} randevunun saati değişti. Yeni zaman: {wann}, {leistung}. Lütfen takvimine de ekle.
 - nachricht.verschoben.knopf: Gör, ertele veya iptal et
+- nachricht.laenger.betreff: {betrieb} randevunun süresi değişti
+- nachricht.laenger.text: Merhaba {name}, {betrieb} randevun artık {bisher} yerine {dauer} sürecek. Başlangıç aynı: {wann}, {leistung}. Bitiş: {ende}. Sana uymuyorsa lütfen bize kısaca haber ver.
+- nachricht.laenger.knopf: Gör, ertele veya iptal et
 - nachricht.vorschlag.betreff: {betrieb} randevunu değiştirmek zorunda
 - nachricht.vorschlag.text: Merhaba {name}, üzgünüz: {betrieb} randevun ({alt}, {leistung}) yapılamıyor. Onun yerine senin için {wann} zamanını ayırdık. Son yanıt zamanı: {bis}. Uygun mu? Lütfen onayla ya da başka bir saat seç.
 - nachricht.vorschlag.knopf: Onayla veya değiştir

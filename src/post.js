@@ -14,7 +14,7 @@ const tabelle = (klasse, stil, inhalt) => `<table role="presentation" class="${k
 // Tag groß, darunter Uhrzeit, Dauer, Leistung und Ort. Ein abgesagter Termin ist durchgestrichen.
 export function terminBox(b, { tx, salon, farbe, aus }) {
   const uhr = s => S.fuelle(tx['zeit.uhr'], { zeit: T.hm(s) }), tag = x => `${T.dayName(x.d, { d: '2000-01-01' }, b.lang)}, ${T.dateText(x.d, b.lang)}`;
-  const n = b.dur, dauer = !n ? '' : n < 60 || (n % 60 && n < 120) ? S.fuelle(tx['zeit.minuten'], { n }) : S.fuelle(tx['zeit.stunden'], { n: (n / 60).toLocaleString(T.LOC(b.lang)) });
+  const dauer = b.dur ? S.dauer(tx, b.dur, b.lang) : '';
   const ort = b.ort === 'online' ? tx['ort.online'] : b.ort === 'kunde' ? [tx['ort.kunde'], b.adr].filter(Boolean).join(': ') : [salon.street, salon.city].filter(Boolean).join(', ');
   const strich = aus ? 'text-decoration:line-through;' : '', leise = `font-size:15px;line-height:22px;color:${HELL.leise};`;
   return tabelle(aus ? 'box' : 'box rand', `background:${HELL.box};border-left:4px solid ${aus ? '#a1a1aa' : farbe};border-radius:10px;margin:0 0 24px`, zelle('', 'padding:18px 20px', [
