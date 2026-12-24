@@ -11,6 +11,7 @@ import * as K from './krypto.js';
 import * as D from './dienste.js';
 import { terminDatei, aboDatei } from './kalender.js';
 import { kennung } from './kennung.js';
+import { brief, terminBox } from './post.js';
 import { PAKETE, DE, vorlage, plan } from './pakete.js';
 
 const T = globalThis.Termin, N = globalThis.Nachricht, S = globalThis.Sprache, B = globalThis.Branchen, F = globalThis.Farbe;
@@ -44,7 +45,6 @@ const isDay = d => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) &
 const isMail = x => /^[^\s@<>"',;:]+@[^\s@<>"',;:]+\.[^\s@<>"',;:]{2,}$/.test(x) && x.length <= 120;
 const isMin = (x, step) => Number.isInteger(x) && x >= 0 && x <= 1440 && x % step === 0;
 const str2 = (x, n) => { const s = String(x ?? ''); must(s.length <= n, 'Dieser Text ist zu lang.'); return s; };
-const html = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 export class Salon extends DurableObject {
   constructor(ctx, env) {
@@ -453,6 +453,7 @@ export class Salon extends DurableObject {
     if (kind && kind !== 'bestaetigen' && kind !== 'abgesagt' && b.phone) b.msg = { ...b.msg, [kind]: 'offen' };
     this.save({ ...b, err: str(text, 240) }); this.push();
   }
+  brief(c, x, b, tx, aus) { return brief({ ...x, gruss: tx['nachricht.gruss'], box: terminBox(b, { tx, salon: c.salon, farbe: F.toene(c.look.farbe).hell.farbe, aus }), salon: c.salon, look: c.look, base: c.base }); }
   async deliver(r, x) {
     const c = this.cfg(), b = this.byId(r.termin);
     if (r.art === 'refund') {
@@ -465,11 +466,11 @@ export class Salon extends DurableObject {
     if (r.art === 'mail') {
       const cal = ['steht', 'verschoben'].includes(x.kind), key = await this.secret('resend');
       if (!key) throw new D.DienstFehler('Der Resend-Schlüssel fehlt.', 400);
-      const links = cal ? T.calendarLinks(b, this.titel(b, c), m.url) : null, s = c.salon, sig = [s.name, s.street, s.city, s.phone].filter(Boolean), f = F.toene(c.look.farbe).hell, kal = n => html(S.fuelle(tx['termin.kalender.ein'], { name: n }));
+      const links = cal ? T.calendarLinks(b, this.titel(b, c), m.url) : null, s = c.salon, sig = [s.name, s.street, s.city, s.phone].filter(Boolean), kal = n => S.fuelle(tx['termin.kalender.ein'], { name: n });
       await D.mail(this.env, key, {
         from: c.mail.from, to: b.email, replyTo: s.email || undefined, subject: m.subject, text: `${m.text}\n\n${m.button}:\n${m.url}\n\n${sig.join('\n')}`,
         ics: cal ? terminDatei(kennung(this.env), b, s, m.url, this.titel(b, c)) : null,
-        html: `<!DOCTYPE html><html lang="${b.lang}"><body style="margin:0;background:#f4f4f5;padding:24px 12px;font:16px/1.5 Arial,sans-serif;color:#18181b"><div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:28px"><h1 style="font-size:22px;margin:0 0 12px">${html(m.subject)}</h1><p>${html(m.text)}</p><p style="margin:24px 0"><a href="${html(m.url)}" style="background:${f.farbe};color:${f.schrift};text-decoration:none;font-weight:bold;padding:14px 20px;border-radius:12px;display:inline-block">${html(m.button)}</a></p>${links ? `<p><a href="${html(links.google)}" style="color:${f.farbe}">${kal('Google')}</a> · <a href="${html(links.outlook)}" style="color:${f.farbe}">${kal('Outlook')}</a></p>` : ''}<p style="color:#52525b;font-size:14px;margin:24px 0 0">${sig.map(html).join('<br>')}</p></div></body></html>`,
+        html: this.brief(c, { lang: b.lang, titel: m.subject, text: m.kern, extra: x.extra, knopf: m.button, url: m.url, links: links ? [[kal('Google'), links.google], [kal('Outlook'), links.outlook]] : [] }, b, tx, ['absage', 'abgelehnt', 'abgesagt'].includes(x.kind)),
       }, r.id);
     } else {
       const lang = c.sprachen.an.includes(b.lang) ? b.lang : c.sprachen.std, v = this.vorlagen(c).find(v => v.kind === x.kind && v.code === lang), t = this.texte(lang, c);
@@ -722,8 +723,8 @@ export class Salon extends DurableObject {
       }
       case 'mailTest': {
         const key = await this.secret('resend'); must(key, 'Trag zuerst den Resend-Schlüssel ein.'); must(c.mail.from, 'Trag zuerst den Absender ein.'); must(isMail(c.salon.email), 'Trag zuerst bei „Dein Betrieb“ deine eigene E-Mail-Adresse ein.');
-        const wer = c.salon.name; must(this.limit('mailtest', 10, HOUR), 'Zu viele Testmails. Bitte warte eine Stunde.', 429);
-        await D.mail(this.env, key, { from: c.mail.from, to: c.salon.email, subject: 'Testmail aus deiner Termin-App', text: `Wenn du das liest, funktionieren die E-Mails von ${wer} an deine Kunden.`, html: `<p>Wenn du das liest, funktionieren die E-Mails von ${html(wer)} an deine Kunden.</p>` });
+        const titel = 'Testmail aus deiner Termin-App', text = `Wenn du das liest, funktionieren die E-Mails von ${c.salon.name} an deine Kunden. So sehen sie aus, der Termin unten ist nur ein Beispiel.`; must(this.limit('mailtest', 10, HOUR), 'Zu viele Testmails. Bitte warte eine Stunde.', 429);
+        await D.mail(this.env, key, { from: c.mail.from, to: c.salon.email, subject: titel, text, html: this.brief(c, { lang: 'de', titel, text, knopf: 'Zur Kundenseite', url: c.base + '/' }, { d: T.add(this.now().d, 1), s: 600, lang: 'de', ...this.dienst(c.services[0]) }, this.texte('de', c)) });
         const eigene = !/@resend\.dev>?$/i.test(c.mail.from); const n = this.cfg(); this.setCfg({ ...n, mail: { ...n.mail, ok: eigene } }); out.eigene = eigene; break;
       }
       case 'waTemplates': case 'waCheck': {

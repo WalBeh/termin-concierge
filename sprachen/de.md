@@ -269,16 +269,17 @@ flagge: at
 - nachricht.vorschlag.text: Hallo {name}, es tut uns leid: Dein Termin bei {betrieb} am {alt} ({leistung}) muss ausfallen. Dafür halten wir dir {wann} frei, und zwar bis {bis}. Passt dir das? Sag kurz zu oder such dir eine andere Zeit aus.
 - nachricht.vorschlag.knopf: Zusagen oder ändern
 - nachricht.absage.betreff: Dein Termin bei {betrieb} fällt leider aus
-- nachricht.absage.text: Hallo {name}, es tut uns leid: Dein Termin bei {betrieb} am {wann} ({leistung}) muss ausfallen. Such dir gern gleich eine neue Zeit aus.
+- nachricht.absage.text: Hallo {name}, leider müssen wir deinen Termin bei {betrieb} absagen: {wann}, {leistung}. Das tut uns wirklich leid. Such dir gern gleich eine neue Zeit aus, wir freuen uns auf dich!
 - nachricht.absage.knopf: Neue Zeit aussuchen
 - nachricht.abgelehnt.betreff: Deine Anfrage bei {betrieb}
-- nachricht.abgelehnt.text: Hallo {name}, {wann} ({leistung}) geht bei {betrieb} leider doch nicht. Bitte such dir eine andere Zeit aus.
+- nachricht.abgelehnt.text: Hallo {name}, danke für deine Anfrage bei {betrieb}! Leider geht es zu dieser Zeit doch nicht: {wann}, {leistung}. Such dir gern eine andere aus, wir freuen uns auf dich!
 - nachricht.abgelehnt.knopf: Andere Zeit aussuchen
 - nachricht.abgesagt.betreff: Dein Termin bei {betrieb} ist abgesagt
-- nachricht.abgesagt.text: Hallo {name}, dein Termin bei {betrieb} am {wann} ({leistung}) ist abgesagt.
+- nachricht.abgesagt.text: Hallo {name}, danke fürs Bescheidgeben. Dein Termin bei {betrieb} ist abgesagt: {wann}, {leistung}. Du bist jederzeit wieder willkommen!
 - nachricht.abgesagt.knopf: Neuen Termin buchen
 - nachricht.frueher.betreff: Früher zu {betrieb}?
 - nachricht.frueher.text: Hallo {name}, bei {betrieb} ist {wann} etwas frei geworden. Magst du früher kommen? Dann verschieb deinen Termin gleich hier.
 - nachricht.frueher.knopf: Termin verschieben
+- nachricht.gruss: Herzliche Grüße
 - nachricht.gutschein: Dein Gutscheincode: {code} ({preis}). Er läuft nicht ab.
 - nachricht.geld: Deine Anzahlung von {preis} geht auf demselben Weg zurück.

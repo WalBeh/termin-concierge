@@ -104,7 +104,7 @@ try {
   for (const r of (await verwaltung()).rows) if (['ok', 'req'].includes(r.st)) await gut(op('cancel', { id: r.id }));
   // E-Mail
   a.equal((await op('secret', { name: 'resend', value: 'quatschquatsch' })).s, 400);
-  await gut(op('secret', { name: 'resend', value: 're_testtesttest' })); await gut(op('cfg', { set: { mail: { from: 'termine@test.at' } } })); a.equal((await gut(op('mailTest'))).eigene, true);
+  await gut(op('secret', { name: 'resend', value: 're_testtesttest' })); await gut(op('cfg', { set: { mail: { from: 'termine@test.at' } } })); a.equal((await gut(op('mailTest'))).eigene, true); { const h = JSON.parse(post.find(p => p.path === '/emails').body).html; a.match(h, /prefers-color-scheme:dark/); a.match(h, /class="box/); a(!/undefined|\{\w+\}|NaN/.test(h.replace(/<style>.*?<\/style>/s, '')), h); }
   v = await verwaltung(); a.equal(v.on.mail, true); a(!JSON.stringify(v).includes('re_test'), 'Schlüssel kommt nie zurück');
   a.equal((await req('/api/book', kunde(60, tag, 540, { via: 'mail', email: 'quatsch' }), { from: '10.5.0.1' })).s, 400);
   const m = await gut(req('/api/book', kunde(60, tag, 540, { via: 'mail', email: 'kunde@test.at' }), { from: '10.5.0.1' })); a.equal(m.st, 'verify'); a.equal(m.token, null, 'geheimer Link nur per E-Mail');
