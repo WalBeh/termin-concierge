@@ -10,20 +10,30 @@ import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Legende, Monat, balken } from '@/components/monat';
 import { Piktogramm } from '@/components/piktogramm';
+import { bildUrl } from '@/lib/bild';
 import { cn } from '@/lib/utils';
 import { T, angebot, dauer, letzter, name, preis, tagText, zeitraumText } from './sprache.js';
 const ICON = { check: Check, clock: Clock, zap: Zap, coffee: Coffee, 'rotate-ccw': RotateCcw };
 
 export const Ort = ({ c, ort, wo }) => wo ? <span className="inline-flex items-center gap-1"><MapPin className="size-4 shrink-0" />{wo}</span> : ort === 'kunde' ? <span className="inline-flex items-center gap-1"><House className="size-4" />{c.t('ort.kunde')}</span> : ort === 'online' ? <span className="inline-flex items-center gap-1"><Video className="size-4" />{c.t('ort.online')}</span> : null;
-export const Leistungen = ({ c, svc, setSvc }) => angebot(c.now).length > 1 && (
-  <section className="grid gap-3">
+const preisArt = (s, x) => cn('tabular-nums', s.price == null && 'text-sm font-normal text-balance text-muted-foreground', x);
+// Hat mindestens ein Angebot ein Bild, wird die Liste zur Galerie. Angebote ohne Bild zeigen dort ihr Piktogramm in derselben Größe.
+const Galerie = ({ c, s }) => <RadioCard value={s.id} punkt={false} className="group flex-col items-stretch gap-0 overflow-hidden p-0">
+  {s.bild ? <img src={bildUrl(s, true)} alt="" loading="lazy" className="aspect-3/2 w-full object-cover" /> : <span className="grid aspect-3/2 w-full place-items-center bg-primary/10 text-primary"><Piktogramm name={s.icon} className="size-10" /></span>}
+  <span className="flex flex-1 flex-col gap-1 p-3"><ItemTitle className="wrap-break-word hyphens-auto">{name(c, s)}</ItemTitle><ItemDescription className="flex flex-wrap gap-x-3"><span>{dauer(c, s.dur)}</span><Ort c={c} ort={s.ort} wo={s.wo} /></ItemDescription>
+    {zeitraumText(c, s) && <ItemDescription className="font-medium text-foreground">{zeitraumText(c, s)}</ItemDescription>}{s.info && <ItemDescription className="line-clamp-2 group-data-[state=checked]:line-clamp-none">{c.t(`inhalt.leistung.${s.id}.info`)}</ItemDescription>}
+    {preis(c, s) && <span className={preisArt(s, 'mt-auto pt-1')}>{preis(c, s)}</span>}</span></RadioCard>;
+export function Leistungen({ c, svc, setSvc }) {
+  const l = angebot(c.now), galerie = l.some(s => s.bild);
+  if (l.length < 2) return galerie && <img src={bildUrl(l[0])} alt={name(c, l[0])} className="aspect-3/2 w-full rounded-xl object-cover sm:max-w-lg" />;
+  return <section className="grid gap-3">
     <h2 id="h-svc" className="text-2xl font-bold">{c.t('wahl.leistung')}</h2>
-    <RadioGroup value={svc} onValueChange={setSvc} aria-labelledby="h-svc" className="sm:grid-cols-2">{angebot(c.now).map(s => <RadioCard key={s.id} value={s.id} punkt={false} className="group gap-3.5 p-3">
+    <RadioGroup value={svc} onValueChange={setSvc} aria-labelledby="h-svc" className={galerie ? 'grid-cols-2 gap-3 sm:grid-cols-3' : 'sm:grid-cols-2'}>{l.map(s => galerie ? <Galerie key={s.id} c={c} s={s} /> : <RadioCard key={s.id} value={s.id} punkt={false} className="group gap-3.5 p-3">
       <ItemMedia className="group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground"><Piktogramm name={s.icon} /></ItemMedia>
       <ItemContent><ItemTitle>{name(c, s)}</ItemTitle><ItemDescription className="flex flex-wrap gap-x-3"><span>{dauer(c, s.dur)}</span><Ort c={c} ort={s.ort} wo={s.wo} /></ItemDescription>{zeitraumText(c, s) && <ItemDescription className="font-medium text-foreground">{zeitraumText(c, s)}</ItemDescription>}{s.info && <ItemDescription>{c.t(`inhalt.leistung.${s.id}.info`)}</ItemDescription>}</ItemContent>
-      <span className={cn('text-right tabular-nums', s.price == null && 'max-w-24 text-sm font-normal text-balance text-muted-foreground')}>{preis(c, s)}</span></RadioCard>)}</RadioGroup>
-  </section>
-);
+      <span className={preisArt(s, cn('text-right', s.price == null && 'max-w-24'))}>{preis(c, s)}</span></RadioCard>)}</RadioGroup>
+  </section>;
+}
 
 export function ZeitKarte({ x, erste, onPick, c, icon }) {
   const I = ICON[icon || x.icon] || Clock;

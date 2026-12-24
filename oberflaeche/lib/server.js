@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 export class ServerFehler extends Error { constructor(j, status) { super(j.error || 'Fehler'); Object.assign(this, { status, daten: j }); } }
 export async function api(path, body) {
-  let r;
+  let r; const text = body && JSON.stringify(body);
   try {
-    r = await fetch('/api' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : { cache: 'no-store' });
+    // keepalive erlaubt Browsern höchstens 64 KB, Bilder gehen deshalb ohne
+    r = await fetch('/api' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text, keepalive: text.length < 20000 } : { cache: 'no-store' });
   } catch { throw new ServerFehler({ error: 'Keine Verbindung. Bitte prüf dein Internet und versuch es noch einmal.' }, 0); }
   const j = await r.json().catch(() => ({ error: 'Da ist etwas schiefgegangen. Bitte versuch es noch einmal.' }));
   if (!r.ok) throw new ServerFehler(j, r.status);

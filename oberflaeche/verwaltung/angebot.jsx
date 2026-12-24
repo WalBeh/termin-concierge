@@ -1,10 +1,11 @@
 // Was der Betrieb anbietet: Leistungen, Zeitplanung, Fragen an Kunden, Produkte.
-import { ChevronRight, Clock, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, Clock, ImageUp, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
+import { toast } from '@/components/ui/sonner';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Slider } from '@/components/ui/slider';
@@ -16,7 +17,8 @@ import { Feld, Haken, Schalter } from '@/components/feld';
 import { Switch } from '@/components/ui/switch';
 import { Zeitraum } from '@/components/zeitraum';
 import { GRUPPEN, Piktogramm } from '@/components/piktogramm';
-import { waehrung } from '@/lib/utils';
+import { bildUrl, oeffneBild, rechneBild } from '@/lib/bild';
+import { cn, waehrung } from '@/lib/utils';
 import { DAUERN, T, dauer, now, preis, stand, tagKurz, useApp } from './kern.js';
 import { Form, Speichern } from './teile.jsx';
 
@@ -43,9 +45,25 @@ function Verfuegbar({ x, set }) {
     {daneben > 0 && <Alert variant="warnung"><AlertDescription>{daneben === 1 ? 'Ein gebuchter Termin liegt' : `${daneben} gebuchte Termine liegen`} an Tagen, an denen es das dann nicht mehr gibt. Sie bleiben stehen, bis du sie verschiebst oder absagst.</AlertDescription></Alert>}
   </div>;
 }
+// Bild zum Angebot: Der Browser schneidet und verkleinert es erst beim Speichern. Was nicht ins Format passt, lässt sich verschieben.
+function Bildwahl({ x, foto, setFoto, onWeg }) {
+  const datei = useRef(null), src = foto ? foto.url : bildUrl(x);
+  const nimm = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { setFoto(await oeffneBild(f)); } catch { toast.error('Dieses Bild lässt sich nicht öffnen. Nimm bitte ein JPG oder PNG.'); } };
+  return <div className="grid gap-2"><span className="font-medium">Bild <span className="font-normal text-muted-foreground">(freiwillig)</span></span>
+    {src && <img src={src} alt="Vorschau" className="aspect-3/2 w-full rounded-xl border object-cover" style={foto && { objectPosition: `${foto.pos}% ${foto.pos}%` }} />}
+    {foto?.rest && <div className="grid gap-2 py-1"><span className="text-sm text-muted-foreground">Ausschnitt verschieben</span><Slider aria-label="Ausschnitt verschieben" min={0} max={100} step={1} value={[foto.pos]} onValueChange={([pos]) => setFoto({ ...foto, pos })} /></div>}
+    <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => datei.current.click()}><ImageUp />{src ? 'Anderes Bild' : 'Bild wählen'}</Button>{src && <Button variant="ghost" size="sm" onClick={onWeg}>Bild entfernen</Button>}</div>
+    <input ref={datei} type="file" accept="image/*" hidden aria-label="Bild wählen" onChange={nimm} />
+    <p className="text-sm text-muted-foreground">Größe und Format passt die App selbst an. Nimm nur Bilder, die du verwenden darfst.</p></div>;
+}
 function LeistungBlatt({ s, neu, onOk, onWeg }) {
-  const { cfg } = useApp(), [x, setX] = useState({ ...s, price: text(s.price) }), set = y => setX(o => ({ ...o, ...y })), plan = T.planen(x.dur || cfg.slot, cfg.sicher || 0) + x.puf;
-  return <Form onSubmit={() => onOk({ ...x, price: zahl(x.price) })}>
+  const { cfg } = useApp(), [x, setX] = useState({ ...s, price: text(s.price) }), set = y => setX(o => ({ ...o, ...y })), plan = T.planen(x.dur || cfg.slot, cfg.sicher || 0) + x.puf, [foto, setFoto] = useState(null);
+  useEffect(() => { if (foto) return () => URL.revokeObjectURL(foto.url); }, [foto?.url]);
+  const los = async () => {
+    let bildNeu; try { bildNeu = foto && await rechneBild(foto); } catch { return toast.error('Dieses Bild lässt sich nicht verarbeiten. Nimm bitte ein anderes.'); }
+    await onOk({ ...x, price: zahl(x.price), ...(bildNeu ? { bildNeu } : {}) });
+  };
+  return <Form onSubmit={los}>
     <div className="grid grid-cols-[auto_1fr] items-end gap-3"><Symbolwahl wert={x.icon} onChange={icon => set({ icon })} /><Feld label="Name" value={x.name} onChange={name => set({ name })} maxLength={60} /></div>
     <div className="grid grid-cols-2 gap-3"><Feld label="Dauer" liste={[[0, `Standard (${dauer(cfg.slot)})`], ...DAUERN.map(d => [d, dauer(d)])]} value={x.dur || 0} onChange={d => set({ dur: d || null })} /><Feld label="Pause danach" liste={[0, 5, 10, 15, 20, 30, 45, 60, 90, 120].map(d => [d, d ? dauer(d) : 'keine'])} value={x.puf} onChange={puf => set({ puf })} /></div>
     <p className="-mt-2 text-sm text-muted-foreground">Der Kalender hält dafür {dauer(plan)} frei, samt Pause. Die ist zum Beispiel für Anfahrt oder Aufräumen.</p>
@@ -54,6 +72,7 @@ function LeistungBlatt({ s, neu, onOk, onWeg }) {
     <Feld label="Wo findet der Termin statt?" liste={ORTE} value={x.ort} onChange={ort => set({ ort })} hint={x.ort === 'online' ? 'Den Link zum Gespräch schickst du deinen Kunden selbst.' : undefined} />
     {x.ort === 'hier' && <Feld label="Andere Adresse" zusatz="freiwillig" hint="Zum Beispiel auf einer Tour. Leer heißt: an deiner eigenen Adresse." value={x.wo || ''} onChange={wo => set({ wo })} maxLength={120} />}
     <Feld label="Kurze Beschreibung" zusatz="freiwillig" value={x.info} onChange={info => set({ info })} maxLength={160} />
+    <Bildwahl x={x} foto={foto} setFoto={setFoto} onWeg={() => { setFoto(null); set({ bild: null }); }} />
     <Verfuegbar x={x} set={set} />
     <div className="flex justify-between gap-2"><Speichern text={neu ? 'Hinzufügen' : 'Speichern'} />{onWeg && <Button variant="ghost" className="text-destructive" onClick={onWeg}><Trash2 />Löschen</Button>}</div>
   </Form>;
@@ -63,7 +82,7 @@ export function Leistungen() {
   const sichern = async (services, ok) => { if (await tu('cfg', { set: { services } }, { ok })) setAuf(null); };
   return <div className="grid gap-4">
     <p className="text-sm text-muted-foreground">Mit dem Schalter nimmst du etwas aus der Online-Buchung. Tipp auf den Namen für ein Datum, ab dem es von selbst wieder da ist, oder für einen Zeitraum.</p>
-    <ItemGroup>{l.map((s, i) => { const z = stand(s); return <div key={s.id} className="flex items-center"><Item asChild className="min-w-0 flex-1"><button type="button" onClick={() => setAuf(i)} className="hover:bg-accent/60"><ItemMedia className={z.aus || z.vorbei ? 'bg-muted text-muted-foreground' : ''}><Piktogramm name={s.icon} /></ItemMedia><ItemContent><ItemTitle>{s.name}</ItemTitle><ItemDescription>{dauer(s.dur || cfg.slot)}{s.puf ? ` + ${s.puf} Min. Pause` : ''}{preis(s, cfg.land) && `, ${preis(s, cfg.land)}`}{s.ort !== 'hier' && `, ${s.ort === 'kunde' ? 'beim Kunden' : 'online'}`}</ItemDescription>{z.text && <ItemDescription className="font-medium text-warnung first-letter:uppercase">{z.text}</ItemDescription>}</ItemContent><ItemActions><ChevronRight className="size-5 text-muted-foreground" /></ItemActions></button></Item>
+    <ItemGroup>{l.map((s, i) => { const z = stand(s); return <div key={s.id} className="flex items-center"><Item asChild className="min-w-0 flex-1"><button type="button" onClick={() => setAuf(i)} className="hover:bg-accent/60">{s.bild ? <img src={bildUrl(s, true)} alt="" className={cn('size-10 shrink-0 rounded-lg object-cover', (z.aus || z.vorbei) && 'opacity-50 grayscale')} /> : <ItemMedia className={z.aus || z.vorbei ? 'bg-muted text-muted-foreground' : ''}><Piktogramm name={s.icon} /></ItemMedia>}<ItemContent><ItemTitle>{s.name}</ItemTitle><ItemDescription>{dauer(s.dur || cfg.slot)}{s.puf ? ` + ${s.puf} Min. Pause` : ''}{preis(s, cfg.land) && `, ${preis(s, cfg.land)}`}{s.ort !== 'hier' && `, ${s.ort === 'kunde' ? 'beim Kunden' : 'online'}`}</ItemDescription>{z.text && <ItemDescription className="font-medium text-warnung first-letter:uppercase">{z.text}</ItemDescription>}</ItemContent><ItemActions><ChevronRight className="size-5 text-muted-foreground" /></ItemActions></button></Item>
       {!z.vorbei && <span className="px-4"><Switch checked={!z.aus} aria-label={`${s.name} online buchbar`} onCheckedChange={v => sichern(l.map((y, k) => k === i ? { ...y, pause: v ? null : { von: now().d, ab: null } } : y), v ? `${s.name} ist wieder online buchbar.` : `${s.name} ist aus. Gebuchte Termine bleiben.`)} /></span>}</div>; })}</ItemGroup>
     <Button variant="outline" className="justify-self-start" onClick={() => setAuf('neu')}><Plus />Angebot dazu</Button>
     <Sheet open={!!s} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neues Angebot' : 'Angebot ändern'}>{s && <LeistungBlatt key={auf} s={s} neu={auf === 'neu'} onOk={x => sichern(auf === 'neu' ? [...l, x] : l.map((y, i) => i === auf ? x : y), 'Gespeichert.')} onWeg={auf !== 'neu' && l.length > 1 ? () => sichern(l.filter((_, i) => i !== auf), 'Gelöscht. Schon gebuchte Termine bleiben.') : null} />}</SheetContent></Sheet>

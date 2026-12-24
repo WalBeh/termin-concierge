@@ -3,7 +3,7 @@ import { tor } from './tor.js';
 import { APP, kennung } from './kennung.js';
 export { Salon } from './salon.js';
 
-const VERSION = '2.10.0';
+const VERSION = '2.11.0';
 // Die Daten bleiben in der EU. Lokal kennt die Testumgebung diese Vorgabe nicht.
 const salon = env => { const space = env.LOKAL === '1' ? env.SALON : env.SALON.jurisdiction('eu'); return space.get(space.idFromName('salon')); };
 
