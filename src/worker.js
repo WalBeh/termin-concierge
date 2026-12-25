@@ -1,9 +1,9 @@
 // Eingang: reicht Anfragen an das eine Salon-Objekt weiter, in dem alle Termine liegen.
 import { tor } from './tor.js';
 import { APP, kennung } from './kennung.js';
+import { VERSION } from './version.js';
 export { Salon } from './salon.js';
 
-const VERSION = '2.11.0';
 // Die Daten bleiben in der EU. Lokal kennt die Testumgebung diese Vorgabe nicht.
 const salon = env => { const space = env.LOKAL === '1' ? env.SALON : env.SALON.jurisdiction('eu'); return space.get(space.idFromName('salon')); };
 
