@@ -1,6 +1,6 @@
 ---
-title: Kontakt aufnehmen und sperren
-description: Einem Kunden schreiben, ihn anrufen oder seine Nummer für Online-Buchungen sperren.
+title: Kontakt, Sperren und Löschen
+description: Einem Kunden schreiben, ihn anrufen, seine Nummer sperren oder seine Daten löschen.
 ---
 
 ## Kontakt aufnehmen
@@ -19,3 +19,19 @@ Im Termin tippst du unten auf **Kunden sperren**. Nummern ohne Termin trägst du
 - Du selbst kannst den Kunden weiter eintragen.
 
 Die Sperre gilt für die Nummer. Mit einer anderen Nummer kann dieselbe Person wieder buchen.
+
+## Kundendaten löschen
+
+Möchte ein Kunde, dass du seine Daten löschst, geht das auf zwei Wegen:
+
+- Im Termin ganz unten auf **Kundendaten löschen** tippen.
+- Unter „Einstellungen“, „Kundendaten löschen“ nach Handynummer oder E-Mail suchen.
+
+Du siehst zuerst alle Termine, die zu der Nummer und der E-Mail gehören, auch vergangene und abgesagte. Teilen sich mehrere Personen eine Nummer, nimm das Häkchen dort weg, wo es jemand anderer ist. Danach löschst du endgültig. Rückgängig machen geht nicht.
+
+- Kommende Termine fallen aus, die Zeit wird wieder frei. Der Kunde bekommt keine Nachricht.
+- Nachrichten, die noch auf den Versand warten, gehen nicht mehr raus.
+- Gibt es für einen kommenden Termin eine Anzahlung, sag ihn zuerst ab. So geht das Geld zurück, bevor die Daten weg sind.
+- Ist die Nummer gesperrt, bleibt nur die Nummer gespeichert, ohne Name und Grund. Auf Wunsch hebst du die Sperre gleich mit auf.
+
+Was die App nicht löschen kann, steht unter [Daten und Löschfristen](/docs/betrieb/datenschutz/#auf-wunsch-löschen).
