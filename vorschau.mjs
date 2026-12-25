@@ -130,6 +130,14 @@ async function fuellen(z, g) {
   // Zwei Neuigkeiten: Kunden, die selbst abgesagt haben
   for (const [n, name, s] of [[21, 'Jana Neuigkeit', 780], [22, 'Karl Neuigkeit', 840]]) await versuch(async () => { const b = await fest(n, name, tage[0], s, 'herren'); await ruf(`/api/t/${b.token}/cancel`, {}); });
   await versuch(() => op('add', { ...wer(15, 'Eva Telefon'), d: tage[1], s: 780, svc: 'farbe', notiz: 'Hat angerufen' }));
+  // Anrufer für „Termin eintragen“ (ab 2.22), mit Besuchen in den letzten 30 Tagen: ein Stammgast mit festen Zeiten, ein zweiter Mehmet, zwei Personen mit einer Nummer,
+  // eine Nummer ohne Namen, jemand, der zweimal nicht kam, und eine gesperrte Nummer
+  await versuch(async () => {
+    const heute = T.wien(Date.now()).d, war = (n, name, wd, wochen, s, svc = 'herren', x = {}) => op('testBesuch', { ...wer(n, name), d: T.add(T.weekOf(heute), wd - 1 - 7 * wochen), s, svc, ...x });
+    for (const w of [1, 2, 3]) await war(23, 'Mehmet Stammgast', 1, w, 960); for (const w of [2, 3]) await war(23, 'Mehmet Stammgast', 3, w, 720, 'bart', { notiz: 'Trinkt gern Tee' });
+    await war(24, 'Mehmet Zweiter', 2, 1, 600); await war(25, 'Anna Familie', 4, 2, 540, 'damen'); await war(25, 'Ben Familie', 4, 2, 600, 'kinder'); await war(26, '', 5, 2, 660);
+    for (const w of [1, 2]) await war(27, 'Nora Nichtda', 2, w, 840, 'herren', { st: 'no' }); await war(28, 'Gerd Gesperrt', 2, 2, 900); await op('sperren', { phone: wer(28).phone, name: 'Gerd Gesperrt', grund: 'Sagt oft kurzfristig ab' });
+  });
   await versuch(() => op('block', { from: tage[2], s: 720, e: 780, titel: 'Mittagessen' }));
 }
 

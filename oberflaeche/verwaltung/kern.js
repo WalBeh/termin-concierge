@@ -1,12 +1,13 @@
-// Gemeinsames für die Verwaltung: Zeitlogik, Aufgabenliste, Stammkunden.
+// Gemeinsames für die Verwaltung: Zeitlogik, Aufgabenliste.
 import '#/logic.js';
 import '#/sprache.js';
 import '#/branchen.js';
 import '#/nachrichten.js';
+import '#/kunden.js';
 import { createContext, useContext } from 'react';
 import { jetzt } from '@/lib/server';
 import { geld } from '@/lib/utils';
-export const T = globalThis.Termin, N = globalThis.Nachricht, S = globalThis.Sprache, B = globalThis.Branchen;
+export const T = globalThis.Termin, N = globalThis.Nachricht, S = globalThis.Sprache, B = globalThis.Branchen, K = globalThis.Kunden;
 export const Kontext = createContext(null), useApp = () => useContext(Kontext);
 export const now = () => T.wien(jetzt());
 export const tagText = d => `${T.dayName(d, now())}, ${T.dateText(d)}`;
@@ -42,16 +43,6 @@ export function umfeld(rows, b) {
   const l = rows.filter(x => x.d === b.d && x.id !== b.id && T.active(x)).sort((x, y) => x.s - y.s), wer = x => x.src === 'priv' ? x.name || 'eigene Zeit' : x.name;
   const v = l.filter(x => x.s <= b.s).at(-1), n = l.find(x => x.s > b.s);
   return l.length ? [v && `Davor ${wer(v)}, bis ${T.hm(v.s + v.dur)} Uhr`, n && `Danach ${wer(n)}, ab ${T.hm(n.s)} Uhr`].filter(Boolean) : ['Bisher der einzige Termin an diesem Tag'];
-}
-// Stammkunden ergeben sich nur aus den Terminen, eine eigene Kundenliste gibt es nicht
-export function kunden(rows) {
-  const m = new Map(), offen = new Set();
-  for (const b of rows) {
-    if (b.src === 'priv' || !b.name || b.name === 'Telefonkunde') continue;
-    const k = b.phone ? T.phoneKey(b.phone) : b.name.toLowerCase();
-    m.set(k, { id: k, name: b.name, phone: b.phone, svc: b.svc, lang: b.lang, adr: b.ort === 'kunde' ? b.adr : '' }); if (b.st === 'ok' && kommt(b)) offen.add(k);
-  }
-  return [...m.values()].reverse().sort((a, b) => offen.has(a.id) - offen.has(b.id));
 }
 // Was in den Einstellungen noch fehlt: [Seite, kurzer Text]. Nur Dinge, die Kunden merken oder die ins Impressum müssen.
 export function fehlend({ cfg, on, luecken: ohne = {}, sprachen }) {

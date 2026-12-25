@@ -146,7 +146,7 @@
   const N = '(\\d{1,2}|' + Object.keys(NUM).join('|') + ')';
   const PARTS = {
     vormittag: ['vormittags?|früh|in der früh', 480, 720], mittag: ['mittags?', 660, 840],
-    nachmittag: ['nachmittags?', 780, 1080], abend: ['abends?|feierabend|nach der arbeit', 960, 1080],
+    nachmittag: ['nachmittags?', 780, 1080], abend: ['abends?|feierabend|nach der arbeit', 960, 1440],
   };
   function parse(text, now, customers = []) {
     let t = ' ' + text.replace(/(montag|dienstag|mittwoch|donnerstag|freitag|samstag)(?=vormittag|nachmittag|mittag|abend|früh)/gi, '$1 ') + ' ';

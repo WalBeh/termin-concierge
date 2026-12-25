@@ -1081,6 +1081,9 @@ export class Salon extends DurableObject {
       case 'testTag': { // nur in der lokalen Testumgebung: tut so, als wäre es an diesem Tag 10 Uhr
         must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const n = { d: x.d, m: 600 }; if (!x.nurFolge) this.remind(n); await this.folge(n); if (!x.nurFolge) this.clean(n); break;
       }
+      case 'testBesuch': { // ein Besuch, der schon war
+        must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const s = T.svc(x.svc); this.save({ id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(s), dur: s.dur, plan: s.plan, name: x.name || 'Telefonkunde', phone: x.phone || '', email: '', lang: c.sprachen.std, via: 'wa', src: 'tel', st: x.st || 'done', created: Date.now(), msg: {}, pay: null, amount: 0, ...(x.notiz ? { notiz: x.notiz } : {}) }); break;
+      }
       case 'testAlt': { must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const { profile, std, tage, ...alt } = c; this.legeCfg({ ...alt, prof: { part: x.part, max: x.max } }); break; } // Einstellungen wie vor 2.8
       case 'testFrist': must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); need('vor'); this.save({ ...b, until: Date.now() - 1 }); this.begin(); break;
       case 'logout': this.sql.exec('DELETE FROM sitzungen WHERE hash = ?', session); return json({ ok: true }, 200, { 'Set-Cookie': 'sitzung=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
