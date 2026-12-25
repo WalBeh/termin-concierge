@@ -5,7 +5,7 @@ description: WhatsApp mit einem Tipp oder ganz automatisch.
 
 ## Mit einem Tipp
 
-Das funktioniert sofort, ohne Einrichtung. Die App öffnet WhatsApp mit fertigem Text in der Sprache des Kunden. **Du tippst dort noch auf Senden.** „Lieber SMS“ macht dasselbe mit einer SMS.
+Das funktioniert sofort, ohne Einrichtung. Die App öffnet WhatsApp mit fertigem Text in der Sprache des Kunden. **Du tippst dort noch auf Senden.** Der Knopf „SMS“ macht dasselbe mit einer SMS.
 
 Beim Buchen stimmt der Kunde zu, dass du ihm per WhatsApp schreiben darfst.
 

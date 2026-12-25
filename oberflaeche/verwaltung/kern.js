@@ -35,6 +35,14 @@ export function aufgaben(rows, cfg) {
   }
   return r.sort((x, y) => x.p - y.p || (x.b.d + x.b.s.toString().padStart(4, '0')).localeCompare(y.b.d + y.b.s.toString().padStart(4, '0')));
 }
+// Geht diese Nachricht automatisch raus? Dann muss der Betrieb nichts schreiben.
+export const vonSelbst = (on, b, kind) => b.email && on.mail ? 'E-Mail' : b.via === 'wa' && b.phone && on.waFrei?.includes(kind) ? 'WhatsApp' : null;
+// Was am selben Tag davor und danach steht, damit man beim Bestätigen nicht erst im Kalender nachsehen muss
+export function umfeld(rows, b) {
+  const l = rows.filter(x => x.d === b.d && x.id !== b.id && T.active(x)).sort((x, y) => x.s - y.s), wer = x => x.src === 'priv' ? x.name || 'eigene Zeit' : x.name;
+  const v = l.filter(x => x.s <= b.s).at(-1), n = l.find(x => x.s > b.s);
+  return l.length ? [v && `Davor ${wer(v)}, bis ${T.hm(v.s + v.dur)} Uhr`, n && `Danach ${wer(n)}, ab ${T.hm(n.s)} Uhr`].filter(Boolean) : ['Bisher der einzige Termin an diesem Tag'];
+}
 // Stammkunden ergeben sich nur aus den Terminen, eine eigene Kundenliste gibt es nicht
 export function kunden(rows) {
   const m = new Map(), offen = new Set();

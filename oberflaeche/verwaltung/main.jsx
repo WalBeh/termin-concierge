@@ -81,7 +81,7 @@ function App() {
         </main>}
       </div>
       {s.cfg.setup >= 9 && <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {tab !== 'set' && <div className="px-4 pt-3"><Button size="lg" className="w-full" onClick={() => eintragen()}><Plus />Termin eintragen</Button></div>}
+        {tab === 'tag' && <div className="px-4 pt-3"><Button size="lg" className="w-full" onClick={() => eintragen()}><Plus />Termin eintragen</Button></div>}
         <nav className="grid grid-cols-3">{TABS.map(([k, l, I]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => geheTab(k)} className={cn('relative grid min-h-15 content-center justify-items-center gap-0.5 text-sm font-medium outline-none focus-visible:bg-accent', tab === k ? 'text-primary' : 'text-muted-foreground')}><span className="relative"><I className="size-6" />{k === 'tun' && zahl > 0 && <Zahl n={zahl} className="absolute -top-1.5 left-4" />}</span>{l}</button>)}</nav></div>}
       <Sheet open={!!eintrag} onOpenChange={v => !v && setEintrag(null)}><SheetContent title="Termin eintragen">{eintrag && <Eintragen start={eintrag} tag={tag} onFertig={fertig} />}</SheetContent></Sheet>
       {offenId && <TerminBlatt key={offenId} id={offenId} onZu={() => setOffen(null)} setTag={setTag} onWieder={b => { setTab('tag'); eintragen({ cust: b.phone ? T.phoneKey(b.phone) : b.name.toLowerCase(), svc: b.svc, wieder: rhythmus(b.svc) }); }} />}

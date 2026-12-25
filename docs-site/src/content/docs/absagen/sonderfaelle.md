@@ -71,7 +71,7 @@ Die App weiß das nicht und zählt die Frist. Öffne den Termin, wähl „Vorsch
 <details>
 <summary>Du hast den Vorschlag gespeichert, aber WhatsApp nie geöffnet</summary>
 
-Der Eintrag steht ganz oben unter „Wissen noch nichts“. Die neue Zeit bleibt bis 3 Stunden vorher reserviert. Danach wird daraus eine normale Absage, die du noch mitteilen musst.
+Der Eintrag kommt unter „Zu erledigen“ immer zuerst. Die neue Zeit bleibt bis 3 Stunden vorher reserviert. Danach wird daraus eine normale Absage, die du noch mitteilen musst.
 
 </details>
 <details>

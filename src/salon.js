@@ -956,14 +956,17 @@ export class Salon extends DurableObject {
         b = this.save({ ...b, st: 'vor', d: x.d, s: x.s, alt, sperre, runde: (b.runde || 0) + !vor, until: selbst ? T.toMs(x.d, x.s) - 3 * HOUR : bis, seq: (b.seq || 0) + 1, wait: false, news: '', err: '', extra: '', msg: {} });
         this.notify(b, 'vorschlag'); if (selbst) undo = this.snap(...z); break;
       }
-      case 'confirm': need('req'); if (!auto(b, 'steht')) undo = this.snap(b); b = this.save({ ...b, st: 'ok', news: '' }); this.notify(b, 'steht'); break;
+      // ohne: schon am Telefon geklärt, der Kunde bekommt keine Bestätigung
+      case 'confirm': need('req'); if (x.ohne === true || !auto(b, 'steht')) undo = this.snap(b); b = this.save({ ...b, st: 'ok', news: '', ...(x.ohne === true ? { msg: { ...b.msg, steht: 'weg' } } : {}) }); if (x.ohne !== true) this.notify(b, 'steht'); break;
       case 'cancel': {
         need('ok', 'req', 'vor'); nochVor(); const frei = !auto(b, b.st === 'req' ? 'abgelehnt' : 'absage') && !b.pay, z = b.st === 'ok' && x.sperren === true ? alteZeit(null, true).z : [b];
         if (frei) undo = this.snap(...z); this.cancel(b, 'money', 'betrieb'); break;
       }
       case 'done': need('ok'); undo = this.snap(b); this.save({ ...b, st: 'done' }); break;
       case 'noshow': need('ok'); undo = this.snap(b); this.save({ ...b, st: 'no' }); break;
+      // how: weg (nicht nötig), offen (doch nicht gesendet, kommt wieder in die Liste), sonst geöffnet
       case 'mark': need(); must(b.msg?.[x.kind], 'Diese Nachricht gibt es nicht.'); undo = this.snap(b);
+        if (x.how === 'offen') { this.save({ ...b, msg: { ...b.msg, [x.kind]: 'offen' }, ...(x.kind === 'vorschlag' && b.st === 'vor' ? { until: T.toMs(b.d, b.s) - 3 * HOUR } : {}) }); break; }
         if (x.kind === 'vorschlag') { // die Frist, die im Text steht
           need('vor'); const max = T.frist(Date.now(), b.d, b.s); must(max || x.how === 'weg', 'Dafür ist es zu knapp. Ruf bitte an.', 409); if (max) b.until = Number.isInteger(x.bis) && x.bis > Date.now() ? Math.min(x.bis, max) : max;
         }
