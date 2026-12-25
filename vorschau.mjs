@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+// Startet einen Stand der App auf dem eigenen Rechner, mit Testdaten. Nichts geht zu Cloudflare, keine E-Mail und keine Zahlung verlässt den Rechner.
+// Aufruf: npm run vorschau -- 13 (Pull Request) | <branch> | main     dazu --neu (Testdaten neu anlegen)     npm run vorschau -- stopp
+// Alles liegt unter .vorschau/, je Stand getrennt. Der eigene Arbeitsstand, .installation.json und .dev.vars in diesem Ordner bleiben unberührt.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { connect } from 'node:net';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HIER = dirname(fileURLToPath(import.meta.url)), ORDNER = join(HIER, '.vorschau'), PID = join(ORDNER, 'pid');
+const PORT = 8750, POST = 8751, PRUEF = 8752, APP = `http://localhost:${PORT}`, UEBERSICHT = `http://localhost:${POST}`;
+const PASSWORT = 'vorschau-lokal'; // gilt nur für die Testdaten auf diesem Rechner
+const args = process.argv.slice(2), neu = args.includes('--neu'), wunsch = args.find(x => !x.startsWith('--')) || 'main';
+const sag = (...t) => console.log(...t), warte = ms => new Promise(r => setTimeout(r, ms));
+class Stopp extends Error {}
+const stopp = t => { throw new Stopp(t); };
+const git = (...a) => { const r = spawnSync('git', a, { cwd: HIER, maxBuffer: 5e8 }); if (r.status !== 0) stopp(`git ${a[0]} geht nicht:\n${r.stderr}`); return r.stdout; };
+// Zugangsdaten für Cloudflare gibt es in der Vorschau nicht, auch wenn sie im Terminal gesetzt sind
+const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLOUDFLARE|CF|WRANGLER)_/.test(k))), WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: '1' };
+const belegt = port => new Promise(r => { const s = connect(port, '127.0.0.1').on('connect', () => { s.destroy(); r(true); }).on('error', () => r(false)); });
+
+// Es läuft immer nur eine Vorschau. Beendet wird nur ein Prozess, der wirklich dieses Skript ist.
+async function beenden() {
+  const pid = existsSync(PID) && +readFileSync(PID, 'utf8'); if (!pid || pid === process.pid) return false;
+  const was = spawnSync('ps', ['-o', 'command=', '-p', pid], { encoding: 'utf8' }).stdout; if (!was.includes('vorschau.mjs')) { rmSync(PID); return false; }
+  const lebt = () => { try { return process.kill(pid, 0); } catch { return false; } };
+  process.kill(pid, 'SIGTERM'); for (let i = 0; i < 40 && lebt(); i++) await warte(250);
+  return true;
+}
+
+// Holt den Stand von GitHub in einen eigenen Ordner. Der Branch, auf dem hier gearbeitet wird, wechselt nicht.
+function holen() {
+  const pr = /^\d+$/.test(wunsch); git('fetch', '--quiet', 'origin', pr ? `refs/pull/${wunsch}/head` : `refs/heads/${wunsch}`);
+  const sha = git('rev-parse', 'FETCH_HEAD').toString().trim(), name = pr ? 'pr-' + wunsch : 'branch-' + wunsch.replace(/[^\w.-]/g, '_'), stand = join(ORDNER, name), app = join(stand, 'app');
+  mkdirSync(app, { recursive: true }); for (const f of readdirSync(app)) if (f !== 'node_modules') rmSync(join(app, f), { recursive: true });
+  execFileSync('tar', ['-x', '-C', app], { input: git('archive', '--format=tar', sha) });
+  const lock = readFileSync(join(app, 'package-lock.json'), 'utf8'), merker = join(stand, 'package-lock.json');
+  if (!existsSync(join(app, 'node_modules')) || !existsSync(merker) || readFileSync(merker, 'utf8') !== lock) {
+    sag('Installiere, was die App braucht. Das dauert beim ersten Mal etwas.'); rmSync(merker, { force: true });
+    if (spawnSync('npm', ['ci', '--omit=dev', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: app, env, stdio: ['ignore', 'inherit', 'inherit'] }).status !== 0) stopp('npm ci hat nicht geklappt.');
+    writeFileSync(merker, lock);
+  }
+  return { titel: pr ? 'Pull Request ' + wunsch : wunsch, sha: sha.slice(0, 7), stand, app, version: JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')).version };
+}
+
+// Eigene Testdaten und eigenes Geheimnis je Stand
+function daten(z) {
+  const datei = join(z.stand, 'geheim.json'); let g = null; try { g = JSON.parse(readFileSync(datei, 'utf8')); } catch {}
+  if (neu || !g?.fertig) { for (const f of ['daten', 'post.json']) rmSync(join(z.stand, f), { recursive: true, force: true }); g = { secret: randomBytes(48).toString('base64url'), code: randomBytes(24).toString('base64url') }; }
+  g.kunden ||= randomBytes(32).toString('base64url'); // ab 2.16 sind damit die Kundendaten verschlüsselt, muss zu den Daten passen
+  const merke = () => writeFileSync(datei, JSON.stringify(g), { mode: 0o600 }); merke(); return { g, fertig() { g.fertig = true; merke(); } };
+}
+
+function server(z, g) {
+  const c = JSON.parse(readFileSync(join(z.app, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  for (const k of ['account_id', 'routes', 'route', 'env']) delete c[k];
+  Object.assign(c, { name: 'vorschau-lokal', main: 'vorschau-eingang.js', vars: { NAME: 'vorschau', LOKAL: '1', TEST_DIENSTE: `http://127.0.0.1:${POST}/dienst` } });
+  writeFileSync(join(z.app, 'wrangler.vorschau.json'), JSON.stringify(c, null, 2));
+  writeFileSync(join(z.app, '.dev.vars'), `APP_SECRET=${g.secret}\nSETUP_CODE=${g.code}\nKUNDEN_SCHLUESSEL=${g.kunden}\n`, { mode: 0o600 });
+  // Safari nimmt Cookies mit „Secure“ ohne https nicht an, auch nicht von localhost
+  writeFileSync(join(z.app, 'vorschau-eingang.js'), `import app from './src/worker.js';
+export { Salon } from './src/worker.js';
+export default { async fetch(request, env, ctx) {
+  const r = await app.fetch(request, env, ctx), l = r.headers.getSetCookie(); if (!l.length) return r;
+  const n = new Response(r.body, r); n.headers.delete('Set-Cookie'); for (const c of l) n.headers.append('Set-Cookie', c.replace(/; *Secure/i, '')); return n;
+} };
+`);
+  const p = spawn(process.execPath, [join(z.app, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'dev', '--config', 'wrangler.vorschau.json', '--port', PORT, '--ip', '127.0.0.1', '--inspector-port', PRUEF, '--persist-to', join(z.stand, 'daten'), '--show-interactive-dev-session=false'], { cwd: z.app, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  p.log = ''; for (const s of [p.stdout, p.stderr]) s.on('data', x => { p.log = (p.log + x).slice(-6000); }); return p;
+}
+
+// Übersicht mit Postfach. Steht auch an der Stelle von Resend, Stripe und Meta: E-Mails landen hier, alles andere lehnt sie ab.
+function postfach(z) {
+  const datei = join(z.stand, 'post.json'), h = s => String(s ?? '').replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`); let post = []; try { post = JSON.parse(readFileSync(datei, 'utf8')); } catch {}
+  const seite = () => `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Vorschau ${h(z.version)}</title><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:42rem;margin:3rem auto;padding:0 1rem}li{margin:.5rem 0}small{opacity:.7}</style>
+<h1>Vorschau ${h(z.version)}</h1><p>${h(z.titel)}, Stand ${h(z.sha)}. Läuft nur auf diesem Rechner, mit erfundenen Daten.</p>
+<ul><li><a href="${APP}/">Kundenseite</a></li><li><a href="${APP}/admin">Verwaltung</a>, Passwort: <code>${PASSWORT}</code></li><li><a href="${APP}/docs/">Hilfe</a></li></ul>
+<h2>Postfach</h2><p>E-Mails der App landen hier und werden nicht verschickt. Zum Aktualisieren neu laden.</p>
+<ul>${post.map((m, i) => `<li><a href="/post/${i}">${h(m.subject)}</a><br><small>an ${h(m.to)}, ${h(new Date(m.zeit).toLocaleString('de-AT'))}</small></li>`).reverse().join('') || '<li>Noch keine E-Mails.</li>'}</ul></html>`;
+  return createServer((q, r) => { let b = ''; q.setEncoding('utf8').on('data', x => b += x).on('end', () => {
+    const json = (x, s = 200) => { r.writeHead(s, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(x)); }, html = x => { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data: http://localhost:*" }); r.end(x); };
+    if (q.method === 'POST' && q.url === '/dienst/resend/emails') { const { to, subject, html, text } = JSON.parse(b); post.push({ zeit: Date.now(), to, subject, html, text }); writeFileSync(datei, JSON.stringify(post)); return json({ id: 'lokal-' + post.length }); }
+    if (q.url.startsWith('/dienst/')) return json({ message: 'In der Vorschau gibt es das nicht.', error: { message: 'In der Vorschau gibt es das nicht.' } }, 400);
+    const m = post[q.url.match(/^\/post\/(\d+)$/)?.[1]]; if (m) return html(m.html); if (q.url === '/') return html(seite());
+    r.writeHead(404); r.end();
+  }); }).listen(POST, '127.0.0.1');
+}
+
+/* ---------- Testdaten ----------
+   Die Nummern sind bei der Bundesnetzagentur für Film und Fernsehen reserviert (0171 39200 00 bis 99), sie gehören niemandem.
+   Adressen enden auf .test, die gibt es im Internet nicht. */
+async function fuellen(z, g) {
+  await import(pathToFileURL(join(z.app, 'gemeinsam', 'logic.js'))); const T = globalThis.Termin; let cookie = '', nr = 0;
+  const ruf = async (path, body) => {
+    const r = await fetch(APP + path, { method: body ? 'POST' : 'GET', headers: { ...(body ? { 'Content-Type': 'application/json', Origin: APP } : {}), Cookie: cookie, 'CF-Connecting-IP': `10.0.0.${++nr}` }, body: body && JSON.stringify(body) });
+    const j = await r.json(); if (!r.ok) throw new Error(`${body?.op || path}: ${j.error}`); if (path === '/api/start') cookie = r.headers.get('set-cookie').split(';')[0]; return j;
+  }, op = (o, x = {}) => ruf('/api/admin/op', { op: o, ...x });
+  await ruf('/api/start', { code: g.code, password: PASSWORT }); await op('branche', { branche: 'friseur' });
+  const cfg = (await ruf('/api/admin')).cfg, takt = { herren: { n: 5, e: 'w' }, bart: { n: 10, e: 't' }, farbe: { n: 2, e: 'm' } };
+  await op('cfg', { set: { salon: { name: 'Salon Vorschau', slogan: 'Nur zum Ausprobieren', owner: 'Erika Muster', street: 'Musterstraße 1', city: '6900 Musterstadt', phone: '+49 171 3920000', email: 'salon@vorschau.test' }, services: cfg.services.map(s => takt[s.id] ? { ...s, rhythmus: takt[s.id], erinnern: true } : s), web: true, setup: 9 } });
+  await op('secret', { name: 'resend', value: 're_vorschau_lokal' }); await op('cfg', { set: { mail: { from: 'termine@vorschau.test' } } }); await op('mailTest');
+  // Was ein älterer Stand noch nicht kann, fehlt dort einfach
+  const versuch = async f => { try { await f(); } catch (e) { sag('  Ein Teil der Testdaten fehlt: ' + e.message); } };
+  const tage = []; for (let d = T.add(T.wien(Date.now()).d, 1); tage.length < 4; d = T.add(d, 1)) if (T.hours(d)) tage.push(d);
+  const wer = (n, name) => ({ name, phone: '+49 171 39200' + String(n).padStart(2, '0') }), buche = (n, name, d, s, svc, x = {}) => ruf('/api/book', { ...wer(n, name), d, s, svc, via: 'wa', lang: 'de', ...x });
+  const fest = async (...a) => { const { token } = await buche(...a), b = (await ruf('/api/admin')).rows.find(x => x.token === token); if (b.st === 'req') await op('confirm', { id: b.id }); return b; };
+  // Zuerst eine Erinnerung an den nächsten Termin (ab 2.15) ins Postfach legen: Die App glaubt dafür kurz, es wäre später
+  await versuch(async () => { const b = await fest(11, 'Anna Beispiel', tage[0], 540, 'bart', { wieder: true, wmail: 'anna@vorschau.test' }); if (b.wieder) for (const n of [1, 10]) await op('testTag', { d: T.add(b.d, n), nurFolge: true }); });
+  await versuch(() => fest(12, 'Bernd Muster', tage[0], 660, 'herren'));
+  await versuch(() => buche(13, 'Clara Probe', tage[1], 600, 'damen'));
+  await versuch(() => buche(14, 'David Test', tage[2], 840, 'kinder'));
+  await versuch(() => op('add', { ...wer(15, 'Eva Telefon'), d: tage[1], s: 780, svc: 'farbe', notiz: 'Hat angerufen' }));
+  await versuch(() => op('block', { from: tage[2], s: 720, e: 780, titel: 'Mittagessen' }));
+}
+
+let proc, post;
+const ende = async code => { proc?.removeAllListeners('exit'); if (existsSync(PID) && +readFileSync(PID, 'utf8') === process.pid) rmSync(PID); post?.close(); if (proc?.exitCode === null) { const aus = new Promise(r => proc.on('exit', r)); try { process.kill(-proc.pid, 'SIGTERM'); } catch {} await Promise.race([aus, warte(4000)]); try { process.kill(-proc.pid, 'SIGKILL'); } catch {} } process.exit(code); };
+try {
+  if (wunsch === 'stopp') { sag(await beenden() ? 'Vorschau beendet.' : 'Es läuft keine Vorschau.'); process.exit(); }
+  const z = holen(); await beenden();
+  for (const p of [PORT, POST, PRUEF]) if (await belegt(p)) stopp(`Auf Port ${p} läuft schon ein anderes Programm. Es bleibt unangetastet.`);
+  for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => ende(0));
+  writeFileSync(PID, String(process.pid)); const { g, fertig } = daten(z); post = postfach(z); proc = server(z, g);
+  let da = false; for (let i = 0; i < 120 && !da && proc.exitCode === null; i++) { da = await fetch(APP + '/api/state').then(r => r.ok, () => false); if (!da) await warte(500); }
+  if (!da) stopp('Die App startet nicht:\n' + proc.log);
+  if (!g.fertig) { sag('Lege Testdaten an.'); await fuellen(z, g); fertig(); }
+  proc.on('exit', () => { console.error('Die App wurde beendet:\n' + proc.log); ende(1); });
+  sag(`\nVorschau ${z.version} läuft (${z.titel}, Stand ${z.sha})\n  Übersicht und Postfach: ${UEBERSICHT}\n  Kundenseite:            ${APP}\n  Verwaltung:             ${APP}/admin   Passwort: ${PASSWORT}\n\nBeenden mit Strg+C oder: npm run vorschau -- stopp`);
+} catch (e) { console.error('\nAngehalten: ' + (e instanceof Stopp ? e.message : e.stack)); await ende(1); }
