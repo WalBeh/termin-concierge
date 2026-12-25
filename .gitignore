@@ -6,3 +6,5 @@ node_modules/
 wrangler.*.json
 docs-site/dist/
 docs-site/.astro/
+# Sicherung des Schlüssels für Kundendaten, falls sie jemand hierher legt
+termin-schluessel-*

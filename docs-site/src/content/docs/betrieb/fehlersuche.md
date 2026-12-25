@@ -13,6 +13,7 @@ description: Häufige Meldungen und was dagegen hilft.
 | Dafür ist es zu knapp. Ruf bitte an. | Der Vorschlag kann nicht mehr rechtzeitig beantwortet werden. |
 | Das lässt sich nicht mehr rückgängig machen | Es kam schon ein anderer Schritt oder die Antwort des Kunden dazwischen. |
 | Die Anzahlung ist höher als dein günstigstes Angebot | Betrag senken oder Preis prüfen. |
+| Der Schlüssel für die Kundendaten fehlt oder passt nicht | Es ist nichts verloren. Siehe [Schlüssel fehlt oder passt nicht](/docs/betrieb/sicherheit/#schlüssel-fehlt-oder-passt-nicht). |
 | Dieser Einrichtungslink gilt nicht mehr | Er gilt nur einmal. Mit `neuer-zugang` einen neuen erzeugen. |
 
 ## Kunden können nicht buchen

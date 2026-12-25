@@ -16,6 +16,84 @@ Schlüssel von Resend, Stripe, Meta und Turnstile liegen verschlüsselt im Speic
 
 Verschlüsselt wird mit `APP_SECRET`. Dieser Wert darf nie neu gesetzt werden, sonst sind Passwort und Schlüssel unlesbar.
 
+## Kundendaten
+
+Die Daten deiner Kunden haben einen eigenen Schlüssel, `KUNDEN_SCHLUESSEL`. Er entsteht beim Installieren oder beim ersten Update auf Version 2.16 und hat mit `APP_SECRET` nichts zu tun. Das Einrichtungsskript erzeugt ihn zufällig und legt ihn bei Cloudflare als Secret ab.
+
+| Verschlüsselt | Lesbar in der Datenbank |
+| --- | --- |
+| Name, Handynummer, E-Mail und Adresse | Tag, Uhrzeit, Dauer und Stand des Termins |
+| Angebot, Antworten, Artikel und Notizen | ob mit Anzahlung |
+| vorgemerkte Erinnerungen | Gutscheincodes und Zahlungsbelege, beide ohne Namen |
+| gesperrte Kunden und Concierge | deine Einstellungen, auch Notizen zum Urlaub |
+| persönliche Links und Kalender-Abo | |
+
+### Schlüssel sichern
+
+Der Schlüssel steht einmal in einer Datei in deinem Benutzerordner, `termin-schluessel-….txt`. Das Skript nennt nur den Ort, damit der Schlüssel in keinem Chat landet.
+
+1. Öffne die Datei selbst und speichere den Schlüssel in deinem Passwortmanager.
+2. Heb eine zweite Kopie an einem anderen Ort auf, zum Beispiel ausgedruckt.
+3. Lösch die Datei, sobald die App läuft.
+
+Danach zeigt ihn niemand mehr an, auch Cloudflare und die Verwaltung nicht.
+
+:::danger
+Ohne Schlüssel sind die Kundendaten verloren. Niemand kann sie wiederherstellen.
+:::
+
+### Schlüssel fehlt oder passt nicht
+
+Die App prüft den Schlüssel bei jedem Start. Passt er nicht, hält sie an: Kunden können nicht buchen und sehen nur deine Telefonnummer. Es wird nichts gespeichert, gelöscht oder verschickt. Nach dem Anmelden steht in der Verwaltung, was zu tun ist.
+
+**Du hast den Schlüssel noch:** Trag ihn bei Cloudflare wieder ein, die Verwaltung zeigt den Weg. Oder leg ihn in eine Textdatei und führ aus:
+
+```sh
+node einrichten.mjs schluessel --datei <Pfad>
+```
+
+Danach läuft alles weiter wie vorher. **Findest du den Schlüssel nicht mehr**, hilft die Danger Zone.
+
+### Danger Zone: Schlüssel verloren
+
+Ohne den alten Schlüssel kann niemand die bisherigen Kundendaten lesen. Du kannst aber mit einem neuen Schlüssel weiterarbeiten. Such trotzdem zuerst gründlich, im Passwortmanager und bei deiner zweiten Kopie.
+
+1. Die Verwaltung erzeugt dir einen neuen Schlüssel. Er entsteht nur in deinem Browser. Sichere ihn an zwei Orten.
+2. Trag ihn bei Cloudflare ein. Bis hierhin ist noch nichts verändert, und du kannst jederzeit zum alten zurück.
+3. Wähl, was mit den alten Daten passiert, und bestätige mit dem neuen Schlüssel und einem Wort. Erst dann ändert sich etwas.
+
+| | Alte Daten beiseitelegen | Alte Daten endgültig löschen |
+| --- | --- | --- |
+| Namen, Kontakte, Notizen | bleiben verschlüsselt liegen | sind weg |
+| Alten Schlüssel später gefunden | Daten kommen zurück | nichts kommt zurück |
+| Wie lange | übliche [Löschfristen](/docs/betrieb/datenschutz/#wann-gelöscht-wird), höchstens 180 Tage | sofort |
+
+In beiden Fällen gilt:
+
+- **Bleibt:** Angebote, Preise, Öffnungszeiten, Urlaub, Aussehen, dein Passwort, Gutscheine und Zahlungsbelege.
+- **Kommende Termine** bleiben als belegte Zeit im Kalender, aber ohne Namen. Diese Kunden kommen trotzdem.
+- **Leer:** gesperrte Kunden, Concierge und vorgemerkte Erinnerungen.
+- **Geht nicht mehr:** die persönlichen Links dieser Kunden und dein Apple-Kalender. Den Kalender abonnierst du neu.
+- **Nachrichten,** die noch nicht verschickt waren, gehen nicht mehr raus.
+
+Bist du unsicher, leg die Daten beiseite. Löschen kannst du sie später immer noch.
+
+### Alte Daten zurückholen
+
+Den alten Schlüssel trägst du unter „Einstellungen“, „Alte Kundendaten“ ein. Den Punkt gibt es nur, solange etwas beiseiteliegt.
+
+- Die App holt Termine, gesperrte Kunden, Concierge und Erinnerungen zurück und verschlüsselt sie mit dem heutigen Schlüssel. Den alten brauchst du dann nicht mehr.
+- Was du inzwischen neu eingetragen hast, bleibt. Die persönlichen Links der Kunden gehen wieder.
+- Überschneidet sich ein alter Termin mit einem neuen, bleiben beide stehen, und die App zeigt sie dir.
+
+### Was die Verschlüsselung nicht kann
+
+- Sie schützt, wenn jemand nur an die Datenbank oder eine Kopie davon kommt.
+- Wer Datenbank und Schlüssel hat, kann alles lesen. Das gilt auch für jemanden mit vollem Zugang zu deinem Cloudflare-Konto, denn er kann das Programm austauschen. Sichere das Konto mit einem zweiten Faktor.
+- Wer dein Passwort für die Verwaltung kennt, sieht dort alles.
+- E-Mails, WhatsApp und SMS liegen bei den jeweiligen Diensten und auf den Handys.
+- Nach dem Update auf 2.16 kann Cloudflare technisch noch bis zu 30 Tage auf den alten, lesbaren Stand zurück.
+
 ## Was öffentlich ist
 
 | Adresse | Wer sie sieht |

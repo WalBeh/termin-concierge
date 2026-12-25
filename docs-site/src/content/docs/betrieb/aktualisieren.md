@@ -16,6 +16,10 @@ node einrichten.mjs aktualisieren
 
 Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten.
 
+:::caution[Einmalig beim Update auf 2.16 oder neuer]
+Ab 2.16 sind die Kundendaten [verschlüsselt](/docs/betrieb/sicherheit/#kundendaten). Der erste Aufruf lädt noch nichts hoch. Er legt den Schlüssel in eine Datei in deinem Benutzerordner und nennt dir den Ort. Sichere ihn, dann wiederhol den Befehl mit `--ja`. Danach gibt es kein Zurück auf eine ältere Version.
+:::
+
 Welche Version läuft, steht danach in der Verwaltung unten unter „Einstellungen“. `node einrichten.mjs status` zeigt sie auch.
 
 ## Andere Adresse

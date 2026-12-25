@@ -9,6 +9,7 @@ import '../gemeinsam/farbe.js';
 import '../gemeinsam/nachrichten.js';
 import * as K from './krypto.js';
 import * as D from './dienste.js';
+import { tresor, istZu, gueltig } from './tresor.js';
 import { terminDatei, aboDatei } from './kalender.js';
 import { kennung } from './kennung.js';
 import { VERSION } from './version.js';
@@ -35,8 +36,16 @@ const ausV1 = ({ dur = 60, ...c }) => ({
 });
 const SECRETS = ['resend', 'stripe', 'stripeHook', 'wa', 'bot'];
 const MEINE = 5; // so viele kommende Termine merkt sich ein Browser
+const CFG_ZU = ['sperrliste', 'concierge']; // Einstellungen, die verschlüsselt gespeichert werden
+const LESBAR = ['pay', 'dur', 'plan']; // was von einem Termin neben Tag, Uhrzeit, Stand und Frist lesbar gespeichert wird
+const BEISEITE_TAGE = 180; // so lange bleiben Daten eines verlorenen Schlüssels höchstens liegen
 const NACHFRIST = 14; // so viele Tage nach dem passenden Tag verfällt eine Erinnerung, die nicht verschickt werden konnte
 const WA_KINDS = ['bestaetigen', 'steht', 'erinnerung', 'verschoben', 'laenger', 'vorschlag', 'absage', 'abgesagt'], WA_EXTRA = ['laenger', 'vorschlag', 'absage']; // fehlt nur für diese die Freigabe, läuft alles andere weiter
+
+const HALT = {
+  neu: 'Für die Kundendaten gibt es noch keinen Schlüssel.', fehlt: 'Der Schlüssel für die Kundendaten fehlt.', ungueltig: 'Der Schlüssel für die Kundendaten ist nicht vollständig.', falsch: 'Der Schlüssel für die Kundendaten passt nicht.',
+  umstellung: 'Die Kundendaten ließen sich nicht verschlüsseln.',
+};
 
 const FELDER = /\{(name|wann|leistung|alt|bis|dauer|bisher|ende)\}/g; // was in einer WhatsApp-Vorlage stehen kann
 
@@ -66,28 +75,121 @@ export class Salon extends DurableObject {
       CREATE TABLE IF NOT EXISTS ausgang (id TEXT PRIMARY KEY, art TEXT NOT NULL, termin TEXT, data TEXT NOT NULL, ab INTEGER NOT NULL, versuche INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS gutscheine (code TEXT PRIMARY KEY, betrag INTEGER NOT NULL, erstellt INTEGER NOT NULL, benutzt INTEGER);
       CREATE TABLE IF NOT EXISTS zahlungen (sid TEXT PRIMARY KEY, zeit INTEGER NOT NULL, betrag INTEGER NOT NULL, art TEXT NOT NULL, termin TEXT);
-      CREATE TABLE IF NOT EXISTS wieder (id TEXT PRIMARY KEY, email TEXT NOT NULL, data TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS wieder (id TEXT PRIMARY KEY, email TEXT NOT NULL, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS beiseite (satz TEXT NOT NULL, art TEXT NOT NULL, id TEXT NOT NULL, d TEXT NOT NULL, st TEXT NOT NULL, pay TEXT, data TEXT NOT NULL, PRIMARY KEY (satz, art, id));`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.halt = this.aufschliessen();
   }
+
+  /* ---------- Schlüssel für Kundendaten ---------- */
+  // Läuft bei jedem Start vor allem anderen. Gibt null zurück, wenn der Schlüssel passt, sonst den Grund, warum die App anhält:
+  // neu (noch nie einer angelegt), fehlt, ungueltig (kein vollständiger Schlüssel), falsch oder umstellung. Dann wird nichts gelesen, gespeichert, gelöscht oder verschickt.
+  aufschliessen() {
+    const k = this.env.KUNDEN_SCHLUESSEL, probe = this.get('schluesselProbe'); let grund = null;
+    if (!k) grund = probe ? 'fehlt' : 'neu';
+    else if (!gueltig(k)) grund = 'ungueltig';
+    else {
+      this.tresor = tresor(k);
+      if (probe) { try { if (this.tresor.auf('probe', probe) !== 'passt') grund = 'falsch'; } catch { grund = 'falsch'; } }
+      else try { this.ctx.storage.transactionSync(() => this.umstellen()); } catch (e) { /* ohne Meldungstext, darin könnten Kundendaten stehen */ console.error('Umstellung auf verschlüsselte Kundendaten abgebrochen, alles ist wie vorher. ' + (e?.name || '')); grund = 'umstellung'; }
+    }
+    if (grund && grund !== 'umstellung') console.error(`Die App ist angehalten. KUNDEN_SCHLUESSEL ${['neu', 'fehlt'].includes(grund) ? 'fehlt' : 'passt nicht zu den gespeicherten Kundendaten'}. Es ist nichts verändert.`);
+    return grund;
+  }
+  // Einmalig: bisher lesbare Kundendaten verschlüsseln. Jede Zeile wird danach zurückgelesen und verglichen. Stimmt eine nicht, bleibt alles beim Alten.
+  umstellen() {
+    const gleich = (a, b) => { const k = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v); if (k(a) !== k(b)) throw new Error('Ein Eintrag war nach dem Verschlüsseln nicht gleich.'); };
+    for (const r of this.sql.exec('SELECT * FROM termine').toArray()) { const b = this.row(r); this.save(b); gleich(this.byId(b.id), b); }
+    for (const r of this.sql.exec('SELECT * FROM wieder').toArray()) { const w = this.wiederZeile(r); this.merke(w); gleich(this.vorgemerkt().find(x => x.id === w.id), w); }
+    const c = this.get('cfg'); if (c) { this.legeCfg(c); gleich(this.leseCfg(), c); }
+    const abo = this.get('abo'); if (abo) { this.setAbo(abo); gleich(this.aboSchluessel(), abo); }
+    this.set('schluesselProbe', this.tresor.zu('probe', 'passt'));
+  }
+  // Solange die App angehalten ist: Der Betrieb kann sich anmelden, erfährt den Grund und kann sich selbst helfen. Kunden erfahren nur, wie sie ihn erreichen.
+  async angehalten(req, p, post) {
+    if (p === '/api/login' && post) return await this.login(await this.rumpf(req, 20000), req);
+    if (p === '/api/start' && post) return await this.start(await this.rumpf(req, 20000), req);
+    if (!p.startsWith('/api/admin')) { const s = this.get('cfg')?.salon || {}; return json({ error: 'schluessel', name: s.name || '', phone: s.phone || '' }, 503); }
+    if (!await this.session(req)) return json({ error: 'login', fresh: !this.get('passwort') }, 401);
+    if (p === '/api/admin/schluessel' && post) return await this.weiter(await this.rumpf(req, 20000));
+    return json({ error: 'schluessel', grund: this.halt, text: HALT[this.halt], worker: this.env.NAME || '' }, 503);
+  }
+  // Der alte Schlüssel ist verloren, bei Cloudflare liegt ein neuer. Was der alte verschlüsselt hat, wird beiseitegelegt oder gelöscht, danach geht es weiter.
+  // Wer das auslöst, tippt ein Wort und den neuen Schlüssel. Damit ist sicher, dass er ihn hat.
+  async weiter(x) {
+    must(this.limit('schluessel', 30, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
+    const weg = x.alt === 'loeschen', passt = await K.same(str(x.schluessel, 80), this.env.KUNDEN_SCHLUESSEL || '');
+    must(this.halt === 'falsch', 'Das geht nur, wenn bei Cloudflare ein vollständiger neuer Schlüssel eingetragen ist.', 409);
+    must(['beiseite', 'loeschen'].includes(x.alt), 'Bitte wähl, was mit den alten Daten passieren soll.'); must(str(x.wort, 20).toUpperCase() === (weg ? 'LÖSCHEN' : 'WEITER'), 'Bitte tipp das Wort genau so ein.', 400, { field: 'wort' });
+    must(passt, 'Das ist nicht der Schlüssel, der bei Cloudflare eingetragen ist.', 400, { field: 'schluessel' });
+    this.ctx.storage.transactionSync(() => {
+      const satz = 'a' + K.random(6), jetzt = Date.now(), heute = this.now().d, probe = this.get('schluesselProbe'), belegt = []; let termine = 0;
+      const lege = (art, id, d, st, pay, data) => { if (!weg) this.sql.exec('INSERT INTO beiseite (satz, art, id, d, st, pay, data) VALUES (?, ?, ?, ?, ?, ?, ?)', satz, art, id, d, st, pay ?? null, data); };
+      for (const r of this.sql.exec("SELECT * FROM termine WHERE st <> 'hold'").toArray()) {
+        const { pay, dur, plan } = JSON.parse(r.data); lege('termin', r.id, r.d, r.st, pay, JSON.stringify(r)); termine++;
+        if (['ok', 'req', 'vor'].includes(r.st) && T.toMs(r.d, r.s) + (dur || 60) * MIN > jetzt) belegt.push({ id: 'b' + K.random(9), d: r.d, s: r.s, dur: dur || 60, plan, name: 'Alter Termin, Name nicht lesbar', svc: null, sname: 'Privat', phone: '', src: 'priv', st: 'ok', created: jetzt, msg: {}, statt: r.id });
+      }
+      for (const r of this.sql.exec('SELECT * FROM wieder').toArray()) lege('wieder', r.id, heute, '', null, JSON.stringify(r));
+      const c = this.get('cfg', {}); for (const k of CFG_ZU) if (istZu(c[k])) { lege('cfg', k, heute, '', null, JSON.stringify(c[k])); delete c[k]; }
+      this.set('cfg', c); this.del('abo'); // der Abo-Link war mit dem alten Schlüssel verschlüsselt und wird neu erzeugt
+      this.sql.exec("DELETE FROM termine"); this.sql.exec('DELETE FROM wieder'); this.sql.exec("DELETE FROM ausgang WHERE art <> 'refund'");
+      // Die Kunden kommen trotzdem. Deshalb bleiben ihre Zeiten belegt, auch wenn niemand mehr lesen kann, wer es ist.
+      for (const b of belegt) this.save(b);
+      if (!weg) this.set('beiseite', [...this.get('beiseite', []), { satz, am: jetzt, probe, termine }]);
+      this.set('schluesselProbe', this.tresor.zu('probe', 'passt'));
+    });
+    this.halt = null; this.back = null; this.begin(); await this.changed(); return json({ ok: true });
+  }
+  // Der alte Schlüssel ist wieder da: beiseitegelegte Daten lesen und mit dem heutigen Schlüssel neu verschlüsseln. Den alten braucht danach niemand mehr.
+  zurueckholen(schluessel) {
+    const l = this.get('beiseite', []); let alt = null, satz = null;
+    if (gueltig(schluessel)) { alt = tresor(schluessel); satz = l.find(x => { try { return alt.auf('probe', x.probe) === 'passt'; } catch { return false; } }); }
+    must(satz, 'Dieser Schlüssel passt nicht zu den alten Daten. Bitte prüf, ob er vollständig ist.', 400, { field: 'schluessel' });
+    return this.ctx.storage.transactionSync(() => {
+      const teile = art => this.sql.exec('SELECT id, data FROM beiseite WHERE satz = ? AND art = ?', satz.satz, art).toArray().map(r => [r.id, JSON.parse(r.data)]), neu = teile('termin').map(([, r]) => this.row(r, alt)), ids = new Set(neu.map(b => b.id));
+      for (const b of this.rows("st = 'ok'")) if (b.src === 'priv' && ids.has(b.statt)) this.drop(b.id); // die Platzhalter
+      for (const b of neu) this.save(b);
+      for (const [, r] of teile('wieder')) this.merke(this.wiederZeile(r, alt));
+      const c = this.cfg(), cfg = Object.fromEntries(teile('cfg').map(([k, v]) => [k, alt.auf('cfg:' + k, v)])), da = new Set(c.sperrliste.map(x => x.phone));
+      this.setCfg({ ...c, sperrliste: [...c.sperrliste, ...(cfg.sperrliste || []).filter(x => !da.has(x.phone))], concierge: cfg.concierge && !c.concierge.phone ? cfg.concierge : c.concierge });
+      this.beiseiteWeg(satz.satz);
+      // Inzwischen kann jemand dieselbe Zeit bekommen haben. Beide Termine bleiben stehen, der Betrieb entscheidet.
+      const now = this.now(), rows = this.active(now), doppelt = neu.filter(b => T.active(b) && b.d >= now.d && T.busy(rows, b.d, b.id).some(([a, e]) => a < b.s + T.span(b) && e > b.s)).map(b => ({ d: b.d, s: b.s, name: b.name }));
+      return { anzahl: neu.length, doppelt };
+    });
+  }
+  beiseiteWeg(satz) { this.sql.exec('DELETE FROM beiseite WHERE satz = ?', satz); this.set('beiseite', this.get('beiseite', []).filter(x => x.satz !== satz)); }
 
   /* ---------- Speicher ---------- */
   get(k, def = null) { const r = this.sql.exec('SELECT v FROM werte WHERE k = ?', k).toArray()[0]; return r ? JSON.parse(r.v) : def; }
   set(k, v) { this.sql.exec('INSERT INTO werte (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, JSON.stringify(v)); }
   del(k) { this.sql.exec('DELETE FROM werte WHERE k = ?', k); }
   cfg() {
-    let c = this.get('cfg'); if (c && !c.v) { c = ausV1(c); this.set('cfg', c); }
+    let c = this.leseCfg(); if (c && !c.v) { c = ausV1(c); this.legeCfg(c); }
     const r = { ...START, ...c }; for (const k of ['salon', 'mail', 'dep', 'wa', 'bot', 'prof', 'look', 'sprachen', 'produkte', 'concierge']) r[k] = { ...START[k], ...c?.[k] };
     // Bis Version 2.7 gab es statt der Profile nur eine Tageszeit für alle Wochen
     const { part, ...prof } = r.prof; r.prof = prof; if (!c?.profile) r.std = { am: 'vormittag', pm: 'nachmittag' }[part] || 'offen'; return r;
   }
-  setCfg(c) { this.set('cfg', c); T.configure(c); }
-  row(r) { return r && { ...JSON.parse(r.data), id: r.id, token: r.token, d: r.d, s: r.s, st: r.st, until: r.until }; }
+  // Gesperrte Kunden und der Concierge stehen in den Einstellungen, sind aber Daten über Personen
+  legeCfg(c) { const n = { ...c }; for (const k of CFG_ZU) if (n[k] !== undefined) n[k] = this.tresor.zu('cfg:' + k, n[k]); this.set('cfg', n); }
+  leseCfg() { const c = this.get('cfg'); if (c) for (const k of CFG_ZU) if (istZu(c[k])) c[k] = this.tresor.auf('cfg:' + k, c[k]); return c; }
+  setCfg(c) { this.legeCfg(c); T.configure(c); }
+  // Der Abo-Link öffnet alle Termine samt Namen, der Schlüssel darin zählt deshalb wie Kundendaten
+  aboSchluessel() { const v = this.get('abo'); return istZu(v) ? this.tresor.auf('abo', v) : v; }
+  setAbo(v) { this.set('abo', this.tresor.zu('abo', v)); }
+  // In der Datenbank lesbar sind nur Tag, Uhrzeit, Dauer, Stand, Frist und ob bezahlt wurde. Alles andere steckt verschlüsselt in z, auch neue Felder von selbst.
+  row(r, t = this.tresor) {
+    if (!r) return r; const { z, ...rest } = JSON.parse(r.data), { token = r.token, ...data } = z ? { ...t.auf('termine:' + r.id, z), ...rest } : rest;
+    return { ...data, id: r.id, token, d: r.d, s: r.s, st: r.st, until: r.until };
+  }
   rows(where = '1', ...a) { return this.sql.exec(`SELECT * FROM termine WHERE ${where} ORDER BY d, s`, ...a).toArray().map(r => this.row(r)); }
+  // In der Spalte token steht nur eine Kennung. Wer die Datenbank liest, kann damit keinen persönlichen Link öffnen.
+  byToken(t) { return this.rows('token = ?', this.tresor.kennung('token', String(t)))[0]; }
   byId(id) { return this.rows('id = ?', String(id))[0]; }
   save(b) {
     const { id, token, d, s, st, until, ...data } = b;
     this.sql.exec('INSERT INTO termine (id, token, d, s, st, until, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET token = excluded.token, d = excluded.d, s = excluded.s, st = excluded.st, until = excluded.until, data = excluded.data',
-      id, token ?? null, d, s, st, until ?? null, JSON.stringify(data));
+      id, token ? this.tresor.kennung('token', token) : null, d, s, st, until ?? null, JSON.stringify({ ...Object.fromEntries(LESBAR.map(k => [k, data[k]])), z: this.tresor.zu('termine:' + id, { ...data, token: token ?? null }) }));
     return b;
   }
   drop(id) { this.sql.exec('DELETE FROM termine WHERE id = ?', id); }
@@ -150,25 +252,27 @@ export class Salon extends DurableObject {
   preis(n, c, l) { return new Intl.NumberFormat(T.LOC(l), { style: 'currency', currency: c.land === 'CH' ? 'CHF' : 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n); }
 
   /* ---------- Verteiler ---------- */
+  async rumpf(req, max) {
+    const raw = await req.text(); must(raw.length < max, 'Zu viele Daten.', 413); let body;
+    try { body = JSON.parse(raw || '{}'); } catch { throw new Nein('Ungültige Anfrage.'); }
+    must(body && typeof body === 'object' && !Array.isArray(body), 'Ungültige Anfrage.'); return body;
+  }
   async fetch(req) {
     try {
       const url = new URL(req.url), p = url.pathname, post = req.method === 'POST';
-      if (p === '/api/stripe' && post) return await this.stripeHook(req);
-      if (p.startsWith('/kalender/')) return await this.abo(p);
+      if (p === '/api/schluessel') return json({ kundendaten: this.halt || 'ok' }); // fragt nur src/worker.js für /api/version
+      if (p === '/api/stripe' && post && !this.halt) return await this.stripeHook(req);
+      if (p.startsWith('/kalender/') && !this.halt) return await this.abo(p);
       // Abmelden geht auch direkt aus dem Mailprogramm (List-Unsubscribe), deshalb ohne Prüfung der Herkunft. Der Schlüssel im Link reicht.
       const ab = p.match(/^\/api\/aus\/([0-9a-f]{32})$/);
-      if (ab && post) { must(this.limit('aus:' + await this.who(req), 60, HOUR), DE['fehler.versuche'], 429, { key: 'fehler.versuche' }); await this.abmelden(ab[1]); return json({ ok: true }); }
+      if (ab && post && !this.halt) { must(this.limit('aus:' + await this.who(req), 60, HOUR), DE['fehler.versuche'], 429, { key: 'fehler.versuche' }); await this.abmelden(ab[1]); return json({ ok: true }); }
       if (post || req.headers.get('Upgrade')) must(req.headers.get('Origin') === url.origin, 'Diese Anfrage kommt nicht von der Seite selbst.', 403);
+      if (this.halt) return await this.angehalten(req, p, post);
       const c = this.begin();
       if (p === '/api/live') return await this.live(req);
       if (p === '/api/state' && !post) return json(this.pub(c));
       if (p === '/api/impressum' && !post) return json({ ...this.pub(c), salon: c.salon });
-      let body = {};
-      if (post) {
-        const raw = await req.text(); must(raw.length < (p === '/api/admin/op' ? 700000 : 20000), 'Zu viele Daten.', 413);
-        try { body = JSON.parse(raw || '{}'); } catch { throw new Nein('Ungültige Anfrage.'); }
-        must(body && typeof body === 'object' && !Array.isArray(body), 'Ungültige Anfrage.');
-      }
+      const body = post ? await this.rumpf(req, p === '/api/admin/op' ? 700000 : 20000) : {};
       if (p.startsWith('/api/sprache/') && !post) { const code = this.waehle(p.slice(13), req, c); return json({ code, texte: this.texte(code, c) }); }
       if (p === '/api/logo') {
         const l = this.get('logo'); if (!l) return new Response(null, { status: 404 });
@@ -354,14 +458,14 @@ export class Salon extends DurableObject {
     must(isDay(x.d) && isMin(x.s, 1) && T.svc(x.svc), 'Ungültig.');
     setze(`${c}${x.d}.${x.s}.${encodeURIComponent(x.svc)}${attr}${60 * 86400}`);
     // Der Schlüssel ist der aus dem persönlichen Link. Wer ihn noch nicht hat, weil die Bestätigung fehlt, bekommt ihn hier auch nicht.
-    if (x.t && this.rows('token = ?', String(x.t)).length) setze(m + [x.t, ...this.meineTokens(req).filter(t => t !== x.t)].slice(0, MEINE).join('.') + mattr + 60 * 86400);
+    if (x.t && this.byToken(x.t)) setze(m + [x.t, ...this.meineTokens(req).filter(t => t !== x.t)].slice(0, MEINE).join('.') + mattr + 60 * 86400);
     return r;
   }
   // Vergangene Termine fallen gleich heraus, damit sie keinen Platz wegnehmen
   meineTokens(req) { return this.meineZeilen(req).map(b => b.token); }
   meineZeilen(req) {
     const l = (req.headers.get('Cookie') || '').match(/(?:^|;\s*)meine_termine=([\w.-]{20,250})/)?.[1].split('.').slice(0, MEINE) || [];
-    return l.map(t => this.rows('token = ?', t)[0]).filter(b => b && T.toMs(b.d, b.s) > Date.now() && (['ok', 'req', 'verify', 'pay', 'vor'].includes(b.st) || (b.st === 'off' && b.end?.by !== 'kunde')));
+    return l.map(t => this.byToken(t)).filter(b => b && T.toMs(b.d, b.s) > Date.now() && (['ok', 'req', 'verify', 'pay', 'vor'].includes(b.st) || (b.st === 'off' && b.end?.by !== 'kunde')));
   }
   // Kommende Termine dieses Browsers mit aktuellem Stand. Vom Kunden selbst abgesagte braucht er nicht mehr zu sehen.
   meine(req) {
@@ -378,14 +482,14 @@ export class Salon extends DurableObject {
       halb: T.haelften(c, this.active(), b.d, b.id), until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
   }
   async mine(token, what, x, post) {
-    let c = this.cfg(), b = this.rows('token = ?', token)[0];
+    let c = this.cfg(), b = this.byToken(token);
     kunde(b, 'fehler.weg', 404);
     if (b.st === 'pay' && b.sid && !what) { await this.checkPay(b).catch(() => {}); b = this.byId(b.id) || b; }
     if (what === 'termin.ics') return new Response(terminDatei(kennung(this.env), this.sicht(b, c).b, this.sicht(b, c).salon, `${c.base}/#t=${b.token}`, this.titel(b, c)), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="termin.ics"', 'Cache-Control': 'no-store' } });
     if (!what) return json(this.view(b, c));
     must(post, 'Nicht erlaubt.', 405);
     if (what === 'vergessen') { // Erinnerung an den nächsten Termin abbestellen, auch nach dem Termin
-      if (b.wieder) { const { wieder, ...r } = b; b = this.save(r); this.vergiss(b.id); } this.sql.exec("DELETE FROM wieder WHERE json_extract(data, '$.termin') = ?", b.id); await this.changed(); return json(this.view(b, c));
+      if (b.wieder) { const { wieder, ...r } = b; b = this.save(r); this.vergiss(b.id); } for (const w of this.vorgemerkt()) if (w.termin === b.id) this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id); await this.changed(); return json(this.view(b, c));
     }
     kunde(!['move', 'waehlen'].includes(what) || !this.gesperrt(b.phone, c), 'fehler.gesperrt', 403);
     if (what === 'zusagen' || what === 'waehlen') { b = this.antwort(b, x, what, c); this.vergiss(b.id); await this.changed(); return json(this.view(b, c)); }
@@ -500,19 +604,21 @@ export class Salon extends DurableObject {
   /* ---------- Erinnerung an den nächsten Termin ---------- */
   // Bietet der Betrieb für diese Leistung eine Erinnerung an, und kann sie gerade rausgehen?
   erinnert(s, c) { return !!(s?.rhythmus && s.erinnern && this.mailOn(c)); }
-  vorgemerkt() { return this.sql.exec('SELECT * FROM wieder').toArray().map(r => ({ ...JSON.parse(r.data), id: r.id, email: r.email })); }
-  merke({ id, email, ...data }) { this.sql.exec('INSERT INTO wieder (id, email, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET email = excluded.email, data = excluded.data', id, email, JSON.stringify(data)); }
+  vorgemerkt() { return this.sql.exec('SELECT * FROM wieder').toArray().map(r => this.wiederZeile(r)); }
+  wiederZeile(r, t = this.tresor) { const { z, ...rest } = JSON.parse(r.data); return { ...(z ? t.auf('wieder:' + r.id, z) : { ...rest, email: r.email }), id: r.id }; }
+  mailKennung(email) { return this.tresor.kennung('email', email); }
+  merke({ id, ...data }) { this.sql.exec('INSERT INTO wieder (id, email, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET email = excluded.email, data = excluded.data', id, this.mailKennung(data.email), JSON.stringify({ z: this.tresor.zu('wieder:' + id, data) })); }
   // Verschlüsselte Kennung einer Handynummer. Damit lässt sich ein Folgetermin erkennen, ohne die Nummer selbst aufzuheben.
   async wer(phone) { return phone ? (await K.hmac(this.env.APP_SECRET, 'wieder:' + T.phoneKey(phone))).slice(0, 32) : ''; }
   async abmeldung(email) { return (await K.hmac(this.env.APP_SECRET, 'aus:' + email)).slice(0, 32); }
   // Abmelden gilt für die Adresse, also für alle Angebote. Ob es sie gab, erfährt niemand.
   async abmelden(schluessel) {
-    const l = new Set([...this.vorgemerkt().map(w => w.email), ...this.rows("json_extract(data, '$.wieder.email') IS NOT NULL").map(b => b.wieder.email)]);
+    const l = new Set([...this.vorgemerkt().map(w => w.email), ...this.rows().filter(b => b.wieder).map(b => b.wieder.email)]);
     for (const email of l) if (await this.abmeldung(email) === schluessel) this.wiederWeg(email);
   }
   wiederWeg(email) {
-    this.sql.exec('DELETE FROM wieder WHERE email = ?', email);
-    for (const { wieder, ...b } of this.rows("json_extract(data, '$.wieder.email') = ?", email)) { this.save(b); this.vergiss(b.id); } // „Rückgängig“ darf die Adresse nicht zurückholen
+    this.sql.exec('DELETE FROM wieder WHERE email = ?', this.mailKennung(email));
+    for (const { wieder, ...b } of this.rows().filter(b => b.wieder?.email === email)) { this.save(b); this.vergiss(b.id); } // „Rückgängig“ darf die Adresse nicht zurückholen
   }
   // Täglich: vergangene Termine mit Häkchen vormerken, Fälliges verschicken. Der Termin selbst wird nach 30 Tagen gelöscht, vorgemerkt bleibt nur das Nötigste.
   async folge(n) {
@@ -595,6 +701,7 @@ export class Salon extends DurableObject {
     if (await this.ctx.storage.getAlarm() !== t) await this.ctx.storage.setAlarm(t);
   }
   async alarm() {
+    if (this.halt) return this.ctx.storage.setAlarm(Date.now() + HOUR); // angehalten: nichts verschicken, nichts löschen, später wieder nachsehen
     this.begin();
     for (const b of this.rows("st = 'pay' AND until <= ?", Date.now())) await this.expirePay(b).catch(() => { const x = this.byId(b.id); if (x?.st === 'pay') this.save({ ...x, until: Date.now() + 5 * MIN }); });
     const n = this.now();
@@ -617,6 +724,9 @@ export class Salon extends DurableObject {
   clean(n) {
     this.sql.exec("DELETE FROM termine WHERE d < ? AND NOT (st = 'no' AND json_extract(data, '$.pay') IS NOT NULL)", T.add(n.d, -KEEP_DAYS));
     this.sql.exec('DELETE FROM termine WHERE d < ?', T.add(n.d, -KEEP_PAID_DAYS));
+    // Beiseitegelegtes ohne Schlüssel: dieselben Fristen, höchstens aber 180 Tage
+    this.sql.exec("DELETE FROM beiseite WHERE art = 'termin' AND (d < ? OR (d < ? AND NOT (st = 'no' AND pay IS NOT NULL)))", T.add(n.d, -KEEP_PAID_DAYS), T.add(n.d, -KEEP_DAYS));
+    for (const x of this.get('beiseite', [])) if (x.am < T.toMs(n.d, n.m) - BEISEITE_TAGE * DAY) this.beiseiteWeg(x.satz);
     this.sql.exec('DELETE FROM bremse WHERE bis < ?', Date.now()); this.sql.exec('DELETE FROM sitzungen WHERE bis < ?', Date.now());
     this.sql.exec('DELETE FROM zahlungen WHERE zeit < ?', Date.now() - 2920 * DAY);
     const c = this.cfg(), away = c.away.filter(a => a.to >= T.add(n.d, -KEEP_DAYS)), tage = Object.fromEntries(Object.entries(c.tage).filter(([d]) => d >= n.d));
@@ -721,13 +831,14 @@ export class Salon extends DurableObject {
     let c = this.cfg(); const n = this.now();
     // Die Adresse, unter der der Betrieb die App öffnet, steht in allen Links an Kunden. Eine eigene Domain gewinnt gegen workers.dev.
     if (c.base !== origin && (!c.base || !origin.endsWith('.workers.dev'))) { c = { ...c, base: origin }; this.setCfg(c); }
-    if (!this.get('abo')) this.set('abo', K.random(24));
+    if (!this.get('abo')) this.setAbo(K.random(24));
     const { mail, wa, bot, ...rest } = c;
-    return { ts: Date.now(), version: VERSION, cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.length])), sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, abo: `${c.base}/kalender/${this.get('abo')}.ics`,
-      rows: this.rows('d >= ?', T.add(n.d, -KEEP_DAYS)).map(({ consent, ip, sid, pi, url, ...b }) => b), offen: this.sql.exec("SELECT COUNT(*) n FROM ausgang WHERE art = 'refund'").one().n };
+    return { ts: Date.now(), version: VERSION, cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.length])), sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, abo: `${c.base}/kalender/${this.aboSchluessel()}.ics`,
+      rows: this.rows('d >= ?', T.add(n.d, -KEEP_DAYS)).map(({ consent, ip, sid, pi, url, ...b }) => b), offen: this.sql.exec("SELECT COUNT(*) n FROM ausgang WHERE art = 'refund'").one().n,
+      beiseite: this.get('beiseite', []).map(({ satz, am, termine }) => ({ satz, am, termine, bis: am + BEISEITE_TAGE * DAY })) };
   }
   async abo(p) {
-    const t = p.match(/^\/kalender\/([\w-]{20,60})\.ics$/)?.[1], want = this.get('abo');
+    const t = p.match(/^\/kalender\/([\w-]{20,60})\.ics$/)?.[1], want = this.aboSchluessel();
     if (!t || !want || !await K.same(t, want)) return new Response('Nicht gefunden', { status: 404 });
     const c = this.begin();
     return new Response(aboDatei(kennung(this.env), this.rows('d >= ?', T.add(this.now().d, -KEEP_DAYS)).filter(b => ['ok', 'done', 'req', 'vor'].includes(b.st)), c.away, c.salon.name, c.aboNeutral), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -829,6 +940,9 @@ export class Salon extends DurableObject {
       case 'entsperren': this.setCfg({ ...c, sperrliste: c.sperrliste.filter(s => s.phone !== x.phone) }); break;
       case 'kundeSuche': { const k = await this.kennungen(x); return json({ ok: true, ...this.spurenZeigen(x, this.cfg(), k) }); }
       case 'kundeLoeschen': { const k = await this.kennungen(x); Object.assign(out, this.kundeLoeschen(x, this.cfg(), k)); break; }
+      // Daten eines verlorenen Schlüssels: mit dem gefundenen zurückholen oder endgültig löschen
+      case 'alteDaten': must(this.limit('schluessel', 30, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429); Object.assign(out, this.zurueckholen(str(x.schluessel, 80))); this.back = null; break;
+      case 'alteDatenWeg': must(this.get('beiseite', []).some(s => s.satz === x.satz), 'Diese Daten gibt es nicht mehr.', 409); must(str(x.wort, 20).toUpperCase() === 'LÖSCHEN', 'Bitte tipp das Wort genau so ein.'); this.beiseiteWeg(x.satz); break;
       case 'undo': {
         const u = this.back; must(u && u.id === x.undo, 'Das lässt sich nicht mehr rückgängig machen.', 409);
         for (const r of u.rows) {
@@ -909,7 +1023,7 @@ export class Salon extends DurableObject {
         for (const v of l) { const st = have.get(`${v.name} ${v.language}`); if (st === 'APPROVED') frei.push(v.name); else if (x.op === 'waTemplates' && !st) await D.waTemplate(this.env, key, c.wa.wabaId, { name: v.name, language: v.language, category: 'UTILITY', components: v.components }); }
         const ok = frei.length, all = l.length; this.set('waOk', frei); Object.assign(out, { ok, all }); break;
       }
-      case 'aboNeu': this.set('abo', K.random(24)); break;
+      case 'aboNeu': this.setAbo(K.random(24)); break;
       case 'password': {
         must(this.limit('pw', 8, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
         must(await K.checkPassword(String(x.old ?? '').slice(0, 200), this.env.APP_SECRET, this.get('passwort')), 'Das bisherige Passwort stimmt nicht.');
@@ -919,7 +1033,7 @@ export class Salon extends DurableObject {
       case 'testTag': { // nur in der lokalen Testumgebung: tut so, als wäre es an diesem Tag 10 Uhr
         must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const n = { d: x.d, m: 600 }; if (!x.nurFolge) this.remind(n); await this.folge(n); if (!x.nurFolge) this.clean(n); break;
       }
-      case 'testAlt': { must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const { profile, std, tage, ...alt } = c; this.set('cfg', { ...alt, prof: { part: x.part, max: x.max } }); break; } // Einstellungen wie vor 2.8
+      case 'testAlt': { must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const { profile, std, tage, ...alt } = c; this.legeCfg({ ...alt, prof: { part: x.part, max: x.max } }); break; } // Einstellungen wie vor 2.8
       case 'testFrist': must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); need('vor'); this.save({ ...b, until: Date.now() - 1 }); this.begin(); break;
       case 'logout': this.sql.exec('DELETE FROM sitzungen WHERE hash = ?', session); return json({ ok: true }, 200, { 'Set-Cookie': 'sitzung=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
       default: throw new Nein('Das kennt die App nicht.');

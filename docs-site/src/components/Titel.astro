@@ -1,0 +1,25 @@
+---
+// Titel im Kopf der Dokumentation. Wer aus der Verwaltung kommt (?von=verwaltung), findet daneben auf jeder Seite den Weg zurück.
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+---
+
+<a href="/admin" class="zurueck" id="zurueck" hidden><span aria-hidden="true">←</span> Zurück zur Verwaltung</a>
+<Default><slot /></Default>
+<script is:inline>
+  // Gilt nur für diesen Tab. Die Verwaltung ist im anderen Tab noch offen, samt allem, was dort schon eingetippt ist. Deshalb schließt „Zurück“ diesen Tab.
+  // Lässt der Browser das nicht zu, führt der Link ganz normal zur Verwaltung.
+  (() => {
+    let da = false;
+    try {
+      if (new URLSearchParams(location.search).get('von') === 'verwaltung') sessionStorage.setItem('von', 'verwaltung');
+      da = sessionStorage.getItem('von') === 'verwaltung';
+    } catch { da = location.search.includes('von=verwaltung'); }
+    if (!da) return;
+    const a = document.getElementById('zurueck');
+    a.hidden = false; document.documentElement.dataset.vonVerwaltung = '';
+    a.addEventListener('click', e => {
+      if (!window.opener || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); window.close(); setTimeout(() => { location.href = a.href; }, 300);
+    });
+  })();
+</script>
