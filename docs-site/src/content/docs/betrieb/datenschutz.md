@@ -9,6 +9,8 @@ Je Termin: Name, Handynummer, Angebot, Zeit und Sprache. Dazu, wenn angegeben, E
 
 Kreuzt ein Kunde die [Erinnerung an den nächsten Termin](/docs/einstellungen/angebot/#wiederkommen) an, merkt sich die App nach dem Termin getrennt davon: E-Mail-Adresse, Angebot, Tag und Uhrzeit des letzten Termins, Sprache und den Zeitpunkt der Zustimmung. Name und Handynummer sind nicht dabei, nur eine verschlüsselte Kennung der Nummer. Damit erkennt die App, ob es schon einen neuen Termin gibt.
 
+Für passende Vorschläge merkt sie sich mit demselben Häkchen auch die üblichen Zeiten: Wochentag und Uhrzeit der letzten fünf Besuche für dieses Angebot. Ein Datum, die E-Mail-Adresse oder die Nummer stehen nicht dabei, nur verschlüsselte Kennungen. Du siehst sie nur, wenn du die Daten dieses Kunden löschst.
+
 ## Wann gelöscht wird
 
 | Daten | Frist |
@@ -18,6 +20,7 @@ Kreuzt ein Kunde die [Erinnerung an den nächsten Termin](/docs/einstellungen/an
 | nicht gekommen, mit Anzahlung | 180 Tage nach dem Termin |
 | Zahlungsbelege ohne Namen | nach etwa acht Jahren |
 | Erinnerung an den nächsten Termin | nach dem Versand oder der Abmeldung, spätestens zwei Wochen nach dem passenden Tag |
+| übliche Zeiten | bei der Abmeldung, sonst wenn der Kunde nicht mehr bucht: so lange nach dem passenden Tag wie der Rhythmus, mindestens 30 und höchstens 180 Tage |
 | gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |
 | alles zu einem Kunden, der es verlangt | sofort, wenn du es löschst |
 | Daten eines verlorenen Schlüssels | dieselben Fristen, spätestens nach 180 Tagen |
@@ -31,6 +34,7 @@ Verlangt ein Kunde die Löschung, machst du das in der Verwaltung, siehe [Kunden
 
 - Chats, SMS, Anrufe und Kontakte auf deinem Handy löschst du selbst.
 - Eine vorgemerkte Erinnerung an den nächsten Termin löschst du dort mit, auch wenn der Termin selbst schon weg ist.
+- Auch die üblichen Zeiten löschst du dort mit. Sind die Termine schon weg, brauchst du für die Suche die vollständige Nummer oder E-Mail.
 - Verschickte E-Mails stehen noch bei Resend, Zahlungen bei Stripe.
 - Der abonnierte Apple-Kalender entfernt den Termin beim nächsten Abgleich.
 - Eigene Zeiten und Urlaubsnotizen durchsucht die App nicht. Hast du dort einen Namen eingetragen, lösch ihn selbst.

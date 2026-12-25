@@ -24,7 +24,7 @@ Die Daten deiner Kunden haben einen eigenen Schlüssel, `KUNDEN_SCHLUESSEL`. Er 
 | --- | --- |
 | Name, Handynummer, E-Mail und Adresse | Tag, Uhrzeit, Dauer und Stand des Termins |
 | Angebot, Antworten, Artikel und Notizen | ob mit Anzahlung |
-| vorgemerkte Erinnerungen | Gutscheincodes und Zahlungsbelege, beide ohne Namen |
+| vorgemerkte Erinnerungen und übliche Zeiten | Gutscheincodes und Zahlungsbelege, beide ohne Namen |
 | gesperrte Kunden und Concierge | deine Einstellungen, auch Notizen zum Urlaub |
 | persönliche Links und Kalender-Abo | |
 

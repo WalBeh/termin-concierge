@@ -161,7 +161,7 @@ flagge: gb
 - buchung.whatsapp: {betrieb} may send me confirmations, reminders and changes about my appointments by WhatsApp or text message.
 - buchung.frueher: Let me know if something opens up earlier.
 - buchung.merken: Remember my appointments on this device. You can then check here any time whether they are confirmed, and get better suggestions.
-- buchung.wieder: Remind me once by email when it is time for my next appointment, in about {dauer}.
+- buchung.wieder: Remind me once by email when it is time for my next appointment, in about {dauer}. To do this, you may keep the weekday and time of my last visits.
 - buchung.wieder.mail: Email for the reminder
 - buchung.preis: Price
 - buchung.summe: Total
@@ -244,7 +244,7 @@ flagge: gb
 - abmelden.text: We will stop emailing you when it is time for your next appointment. Appointments you have booked stay as they are.
 - abmelden.ja: Unsubscribe
 - abmelden.fertig: You are unsubscribed
-- abmelden.fertig.text: We have deleted your email address for these reminders. You are welcome any time.
+- abmelden.fertig.text: We have deleted your email address and your usual times. You are welcome any time.
 
 ## Hinweise bei Fehlern
 
@@ -290,6 +290,7 @@ flagge: gb
 - nachricht.wieder.text: Hello, it was good to see you! After about {dauer}, it is time again. Take a moment to pick what suits you.
 - nachricht.wieder.knopf: Choose another time
 - nachricht.wieder.zeiten: These times are free right now:
+- nachricht.wieder.gewohnt: These times are free right now, including your usual one:
 - nachricht.wieder.zuletzt: Last time
 - nachricht.wieder.ziel: Time again
 - nachricht.wieder.grund: You are getting this email once because you ticked the box when booking.

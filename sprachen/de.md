@@ -161,7 +161,7 @@ flagge: at
 - buchung.whatsapp: {betrieb} darf mir Bestätigung, Erinnerung und Änderungen zu meinen Terminen per WhatsApp oder SMS schicken.
 - buchung.frueher: Sag mir Bescheid, wenn vorher etwas frei wird.
 - buchung.merken: Meine Termine auf diesem Gerät merken. Dann siehst du hier jederzeit, ob sie bestätigt sind, und bekommst passende Vorschläge.
-- buchung.wieder: Erinnere mich einmal per E-Mail, wenn es Zeit für den nächsten Termin ist, in etwa {dauer}.
+- buchung.wieder: Erinnere mich einmal per E-Mail, wenn es Zeit für den nächsten Termin ist, in etwa {dauer}. Dafür merkt ihr euch Wochentag und Uhrzeit meiner letzten Besuche.
 - buchung.wieder.mail: E-Mail für die Erinnerung
 - buchung.preis: Preis
 - buchung.summe: Zusammen
@@ -244,7 +244,7 @@ flagge: at
 - abmelden.text: Dann schicken wir dir keine E-Mails mehr, wenn es Zeit für den nächsten Termin ist. Gebuchte Termine bleiben, wie sie sind.
 - abmelden.ja: Abmelden
 - abmelden.fertig: Du bist abgemeldet
-- abmelden.fertig.text: Wir haben deine E-Mail-Adresse für diese Erinnerungen gelöscht. Du bist jederzeit willkommen.
+- abmelden.fertig.text: Wir haben deine E-Mail-Adresse und deine üblichen Zeiten gelöscht. Du bist jederzeit willkommen.
 
 ## Hinweise bei Fehlern
 
@@ -290,6 +290,7 @@ flagge: at
 - nachricht.wieder.text: Hallo, schön, dass du bei uns warst! Nach etwa {dauer} ist es wieder so weit. Such dir in Ruhe aus, was dir passt.
 - nachricht.wieder.knopf: Andere Zeit aussuchen
 - nachricht.wieder.zeiten: Diese Zeiten sind gerade frei:
+- nachricht.wieder.gewohnt: Diese Zeiten sind gerade frei, auch deine übliche:
 - nachricht.wieder.zuletzt: Zuletzt
 - nachricht.wieder.ziel: Wieder so weit
 - nachricht.wieder.grund: Du bekommst diese E-Mail einmal, weil du das beim Buchen angekreuzt hast.

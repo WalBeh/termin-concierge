@@ -161,7 +161,7 @@ flagge: tr
 - buchung.whatsapp: {betrieb} bana randevularımla ilgili onay, hatırlatma ve değişiklikleri WhatsApp veya SMS ile gönderebilir.
 - buchung.frueher: Daha erken bir yer açılırsa bana haber ver.
 - buchung.merken: Randevularımı bu cihazda hatırla. Böylece onaylanıp onaylanmadığını burada her zaman görür, uygun öneriler alırsın.
-- buchung.wieder: Yaklaşık {dauer} sonra, yeni randevu zamanı gelince bana bir kez e-posta ile hatırlat.
+- buchung.wieder: Yaklaşık {dauer} sonra, yeni randevu zamanı gelince bana bir kez e-posta ile hatırlat. Bunun için son ziyaretlerimin gününü ve saatini saklayabilirsiniz.
 - buchung.wieder.mail: Hatırlatma için e-posta
 - buchung.preis: Fiyat
 - buchung.summe: Toplam
@@ -244,7 +244,7 @@ flagge: tr
 - abmelden.text: Yeni randevu zamanı gelince sana artık e-posta göndermeyiz. Aldığın randevular olduğu gibi kalır.
 - abmelden.ja: Hatırlatmaları kapat
 - abmelden.fertig: Hatırlatmalar kapatıldı
-- abmelden.fertig.text: Bu hatırlatmalar için kayıtlı e-posta adresini sildik. Her zaman bekleriz.
+- abmelden.fertig.text: E-posta adresini ve her zamanki saatlerini sildik. Her zaman bekleriz.
 
 ## Hinweise bei Fehlern
 
@@ -290,6 +290,7 @@ flagge: tr
 - nachricht.wieder.text: Merhaba, bize geldiğin için teşekkürler! Yaklaşık {dauer} sonra yine zamanı geliyor. Sana uygun olanı rahatça seç.
 - nachricht.wieder.knopf: Başka saat seç
 - nachricht.wieder.zeiten: Şu anda boş olan saatler:
+- nachricht.wieder.gewohnt: Şu anda boş olan saatler, her zamanki saatin de dahil:
 - nachricht.wieder.zuletzt: Son randevu
 - nachricht.wieder.ziel: Yeniden zamanı
 - nachricht.wieder.grund: Bu e-postayı, randevu alırken işaretlediğin için bir kez alıyorsun.
