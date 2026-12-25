@@ -22,7 +22,7 @@ export async function installation(port, { schluessel = zufall(), appSecret = zu
     U, req, gut, op, verwaltung, schluessel, appSecret, log: () => log,
     zeile: async token => (await verwaltung()).rows.find(b => b.token === token),
     // Erst nach dem Beenden aufrufen, dann gehört die Datenbank dem Test
-    db: f => { for (const x of readdirSync(daten, { recursive: true, withFileTypes: true })) if (x.name.endsWith('.sqlite')) { const db = new DatabaseSync(join(x.parentPath, x.name)); try { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'termine'").get()) return f(db); } finally { db.close(); } } throw new Error('Datenbank nicht gefunden'); },
+    db: f => { for (const x of readdirSync(daten, { recursive: true, withFileTypes: true })) if (x.name.endsWith('.sqlite')) { const db = new DatabaseSync(join(x.parentPath, x.name), { timeout: 8000 }); /* der beendete Server gibt die Datei manchmal erst kurz danach frei */ try { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'termine'").get()) return f(db); } finally { db.close(); } } throw new Error('Datenbank nicht gefunden'); },
     runter: async () => { await beende(); for (let i = 0; i < 40; i++) { try { await fetch(U + '/api/version'); await warte(100); } catch { return; } } },
     weg: async () => { await app.runter(); rmSync(daten, { recursive: true, force: true }); },
   };
