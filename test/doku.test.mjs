@@ -21,9 +21,13 @@ const datei = pfad => pfad.endsWith('/') ? pfad + 'index.html' : pfad, ids = f =
 for (const f of seiten) for (const [, ziel] of readFileSync(f, 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)) {
   if (/^(https?:|data:|mailto:)/.test(ziel)) continue;
   const [pfad, anker] = ziel.split('#'), z = pfad ? datei('public' + pfad) : f;
-  if (['/', '/impressum', '/datenschutz'].includes(pfad)) continue;
+  if (['/', '/admin', '/impressum', '/datenschutz'].includes(pfad)) continue;
   a(existsSync(z), `${f}: ${ziel} gibt es nicht`); if (anker) a(ids(z).has(decodeURIComponent(anker)), `${f}: Abschnitt ${ziel} gibt es nicht`);
 }
+
+// Auch die Links aus der Verwaltung in die Hilfe müssen einen Abschnitt treffen, und jede Seite kennt den Weg zurück
+for (const f of readdirSync('oberflaeche/verwaltung')) for (const [, seite, anker] of readFileSync(join('oberflaeche/verwaltung', f), 'utf8').matchAll(/<Hilfe zu="([^"#]+)#([^"]+)"/g)) { const z = `${DOCS}/${seite}/index.html`; a(existsSync(z) && ids(z).has(anker), `${f}: Hilfe zu ${seite}#${anker} gibt es nicht`); }
+for (const f of seiten) a.match(readFileSync(f, 'utf8'), /<a href="\/admin"[^>]*id="zurueck"[^>]*hidden/, f);
 
 // „Seite bearbeiten“ muss auf eine Quelldatei zeigen, die es gibt
 const bearbeiten = seiten.filter(f => !f.endsWith('404.html')).map(f => [f, readFileSync(f, 'utf8').match(/href="https:\/\/github\.com\/[^"]+\/edit\/main\/([^"]+)"/)?.[1]]);

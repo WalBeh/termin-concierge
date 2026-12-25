@@ -52,12 +52,39 @@ Die App prüft den Schlüssel bei jedem Start. Passt er nicht, hält sie an: Kun
 node einrichten.mjs schluessel --datei <Pfad>
 ```
 
-**Du hast ihn verloren:** In der „Danger Zone“ machst du mit einem neuen Schlüssel weiter. Die alten Daten kannst du
+Danach läuft alles weiter wie vorher. **Findest du den Schlüssel nicht mehr**, hilft die Danger Zone.
 
-- **beiseitelegen.** Findest du den alten Schlüssel später, trägst du ihn unter „Einstellungen“, „Alte Kundendaten“ ein. Die App holt die Daten zurück und verschlüsselt sie mit dem neuen Schlüssel. Überschneidet sich etwas mit neuen Terminen, zeigt sie es dir.
-- **endgültig löschen.**
+### Danger Zone: Schlüssel verloren
 
-Die Zeiten der alten Termine bleiben in beiden Fällen belegt, nur ohne Namen.
+Ohne den alten Schlüssel kann niemand die bisherigen Kundendaten lesen. Du kannst aber mit einem neuen Schlüssel weiterarbeiten. Such trotzdem zuerst gründlich, im Passwortmanager und bei deiner zweiten Kopie.
+
+1. Die Verwaltung erzeugt dir einen neuen Schlüssel. Er entsteht nur in deinem Browser. Sichere ihn an zwei Orten.
+2. Trag ihn bei Cloudflare ein. Bis hierhin ist noch nichts verändert, und du kannst jederzeit zum alten zurück.
+3. Wähl, was mit den alten Daten passiert, und bestätige mit dem neuen Schlüssel und einem Wort. Erst dann ändert sich etwas.
+
+| | Alte Daten beiseitelegen | Alte Daten endgültig löschen |
+| --- | --- | --- |
+| Namen, Kontakte, Notizen | bleiben verschlüsselt liegen | sind weg |
+| Alten Schlüssel später gefunden | Daten kommen zurück | nichts kommt zurück |
+| Wie lange | übliche [Löschfristen](/docs/betrieb/datenschutz/#wann-gelöscht-wird), höchstens 180 Tage | sofort |
+
+In beiden Fällen gilt:
+
+- **Bleibt:** Angebote, Preise, Öffnungszeiten, Urlaub, Aussehen, dein Passwort, Gutscheine und Zahlungsbelege.
+- **Kommende Termine** bleiben als belegte Zeit im Kalender, aber ohne Namen. Diese Kunden kommen trotzdem.
+- **Leer:** gesperrte Kunden, Concierge und vorgemerkte Erinnerungen.
+- **Geht nicht mehr:** die persönlichen Links dieser Kunden und dein Apple-Kalender. Den Kalender abonnierst du neu.
+- **Nachrichten,** die noch nicht verschickt waren, gehen nicht mehr raus.
+
+Bist du unsicher, leg die Daten beiseite. Löschen kannst du sie später immer noch.
+
+### Alte Daten zurückholen
+
+Den alten Schlüssel trägst du unter „Einstellungen“, „Alte Kundendaten“ ein. Den Punkt gibt es nur, solange etwas beiseiteliegt.
+
+- Die App holt Termine, gesperrte Kunden, Concierge und Erinnerungen zurück und verschlüsselt sie mit dem heutigen Schlüssel. Den alten brauchst du dann nicht mehr.
+- Was du inzwischen neu eingetragen hast, bleibt. Die persönlichen Links der Kunden gehen wieder.
+- Überschneidet sich ein alter Termin mit einem neuen, bleiben beide stehen, und die App zeigt sie dir.
 
 ### Was die Verschlüsselung nicht kann
 
