@@ -19,9 +19,22 @@ Kreuzt ein Kunde die [Erinnerung an den nächsten Termin](/docs/einstellungen/an
 | Zahlungsbelege ohne Namen | nach etwa acht Jahren |
 | Erinnerung an den nächsten Termin | nach dem Versand oder der Abmeldung, spätestens zwei Wochen nach dem passenden Tag |
 | gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |
+| alles zu einem Kunden, der es verlangt | sofort, wenn du es löschst |
 | gemerkte Termine im Browser des Kunden | nach 60 Tagen oder mit „Vergessen“ |
 
 Die Löschung läuft täglich um 10 Uhr. Gelöschtes lässt sich nicht zurückholen. Schreib dir also heraus, was du länger brauchst.
+
+## Auf Wunsch löschen
+
+Verlangt ein Kunde die Löschung, machst du das in der Verwaltung, siehe [Kundendaten löschen](/docs/verwaltung/kontakt/#kundendaten-löschen). Einiges liegt außerhalb der App oder bleibt:
+
+- Chats, SMS, Anrufe und Kontakte auf deinem Handy löschst du selbst.
+- Eine vorgemerkte Erinnerung an den nächsten Termin löschst du dort mit, auch wenn der Termin selbst schon weg ist.
+- Verschickte E-Mails stehen noch bei Resend, Zahlungen bei Stripe.
+- Der abonnierte Apple-Kalender entfernt den Termin beim nächsten Abgleich.
+- Eigene Zeiten und Urlaubsnotizen durchsucht die App nicht. Hast du dort einen Namen eingetragen, lösch ihn selbst.
+- Zahlungsbelege ohne Namen und offene Gutscheincodes bleiben.
+- Cloudflare kann den Speicher technisch bis zu 30 Tage zurücksetzen. So lange gibt es dort noch einen älteren Stand. Die App selbst greift darauf nicht zu.
 
 ## Wer noch beteiligt ist
 

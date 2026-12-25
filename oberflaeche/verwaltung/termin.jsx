@@ -12,17 +12,19 @@ import { ConciergeTermin } from './concierge.jsx';
 import { KIND, N, T, dauer, now, preis, regel, rhythmus, takt, useApp, wann } from './kern.js';
 import { Frueher, KontaktAufnehmen, Sms, WhatsApp } from './nachricht.jsx';
 import { Reservieren } from './reservieren.jsx';
+import { KundeLoeschen } from './loeschen.jsx';
 import { SperrKnopf } from './sperre.jsx';
 import { Verlaengern } from './verlaengern.jsx';
 const STAND = { offen: 'noch nicht geschrieben', auf: 'WhatsApp oder SMS geöffnet', auto: 'automatisch verschickt', weg: 'nicht nötig' };
 export function TerminBlatt({ id, onZu, onWieder, setTag }) {
-  const { rows, tu, cfg, sprachen } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
+  const { rows, tu, cfg, sprachen } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [weg, setWeg] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
   if (!b) return null;
   const zu = () => { onZu(); setNeu(false); setText(''); }, mach = async (op, x, o) => { if (await tu(op, { id: b.id, ...x }, o)) zu(); }, priv = b.src === 'priv', begonnen = b.d < n.d || (b.d === n.d && b.s <= n.m);
   const l = neu ? T.quick(rows, T.span(b), n, T.parse(text, n), 7, b.id, regel(b)).list.filter(x => !(x.d === b.d && x.s === b.s)).slice(0, 6) : [], offen = Object.keys(KIND).filter(k => b.msg?.[k] === 'offen');
   return (
-    <Sheet open onOpenChange={v => !v && zu()}><SheetContent title={lang ? `${b.name} verlängern` : !ab ? b.name : b.st === 'vor' ? `Vorschlag für ${b.name} ändern` : `${b.name} absagen`} description={`${wann(b)}${priv ? '' : `, ${b.sname}, ${dauer(b.dur)}`}`}>
-      {ab && ['ok', 'vor'].includes(b.st) ? <Absagen b={b} onZu={zu} onZurueck={() => setAb(false)} setTag={setTag} />
+    <Sheet open onOpenChange={v => !v && zu()}><SheetContent title={weg ? `Daten von ${b.name} löschen` : lang ? `${b.name} verlängern` : !ab ? b.name : b.st === 'vor' ? `Vorschlag für ${b.name} ändern` : `${b.name} absagen`} description={`${wann(b)}${priv ? '' : `, ${b.sname}, ${dauer(b.dur)}`}`}>
+      {weg ? <KundeLoeschen b={b} onZu={zu} onZurueck={() => setWeg(false)} />
+        : ab && ['ok', 'vor'].includes(b.st) ? <Absagen b={b} onZu={zu} onZurueck={() => setAb(false)} setTag={setTag} />
         : lang && b.st === 'ok' ? <Verlaengern b={b} onZurueck={() => setLang(false)} />
         : priv && b.st === 'off' ? <><p>Die Zeit ist wieder frei.</p><Frueher d={b.d} s={b.s} /></>
         : neu ? <><Input autoFocus autoComplete="off" aria-label="Neue Wunschzeit" placeholder="z. B. nächste Woche ab 14 Uhr" value={text} onChange={e => setText(e.target.value)} />
@@ -49,6 +51,7 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
             {!priv && <div className="grid gap-1.5"><Textarea className="min-h-16" aria-label="Eigene Notiz" placeholder="Eigene Notiz, die nur du siehst" maxLength={300} value={notiz} onChange={e => setNotiz(e.target.value)} />{notiz !== (b.notiz || '') && <Button variant="secondary" size="sm" className="justify-self-start" onClick={() => tu('notiz', { id: b.id, notiz }, { ok: 'Notiz gespeichert.' })}>Notiz speichern</Button>}</div>}
             {b.phone && b.st !== 'off' && cfg.sprachen.an.length > 1 && <div className="flex items-center justify-between gap-3"><span id="spr">Nachrichten auf</span><ToggleGroup type="single" aria-labelledby="spr" value={b.lang} onValueChange={v => v && tu('lang', { id: b.id, lang: v }, { leise: true })}>{sprachen.filter(s => cfg.sprachen.an.includes(s.code)).map(s => <ToggleGroupItem key={s.code} value={s.code} aria-label={s.name} title={s.name}><Flagge code={s.flagge} className="size-6" /></ToggleGroupItem>)}</ToggleGroup></div>}
             <SperrKnopf b={b} />
+            <Button variant="ghost" size="sm" className="-mt-2 justify-self-start text-muted-foreground" onClick={() => setWeg(true)}><Trash2 />Kundendaten löschen</Button>
           </>}
     </SheetContent></Sheet>
   );

@@ -75,6 +75,7 @@ Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen
   - Wer automatisches WhatsApp nutzt, reicht nach dem Update einmal „Nachrichten einreichen“ ein. Bis zur Freigabe stehen nur Absagen und Vorschläge in der Liste zum Selberschicken, alles andere läuft weiter.
 - **Kontakt aufnehmen:** Im Termin per WhatsApp, SMS oder Anruf, auch bei Anfragen. Ohne WhatsApp geht alles auch per SMS.
 - **Kunden sperren:** Im Termin oder unter „Gesperrte Kunden“. Die Nummer kann online nicht mehr buchen oder verschieben.
+- **Kundendaten löschen:** Verlangt ein Kunde die Löschung, im Termin ganz unten oder unter „Einstellungen“, „Kundendaten löschen“ nach Nummer oder E-Mail suchen. Kommende Termine fallen dabei ohne Nachricht aus, bei einer Anzahlung zuerst absagen. Rückgängig machen geht nicht.
 - **Concierge informieren:** Eine Vertrauensperson bekommt zu Beginn und am Ende eine WhatsApp oder SMS. Gesendet wird von Hand, die App schlägt nicht von selbst Alarm.
 - **Diskret:** Unter „Online-Buchung“ die Adresse erst zeigen, wenn der Termin steht. Unter „Apple-Kalender“ neutrale Einträge ohne Namen.
 - **Kommende Termine auf der Kundenseite:** Kreuzt ein Kunde beim Buchen „Meine Termine auf diesem Gerät merken“ an, zeigt die Startseite in diesem Browser seine nächsten Termine (bis zu fünf) mit Status: angefragt, bestätigt, neue Zeit vorgeschlagen, abgesagt. Vergangene verschwinden von selbst.
