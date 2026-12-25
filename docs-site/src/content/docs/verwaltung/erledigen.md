@@ -45,6 +45,8 @@ Bestätigungen, Erinnerungen, Verschiebungen und neue Dauern, die nicht automati
 
 Steht dort „Automatisch hat es nicht geklappt“, konnte die App die E-Mail oder WhatsApp nicht zustellen. Schick die Nachricht dann selbst.
 
+Steht dort „Die E-Mail kam nicht an“, hat Resend das [gemeldet](/docs/verbindungen/email/#kam-die-e-mail-an). Schreib per WhatsApp oder SMS, oder ruf an. Die Adresse steht dabei, oft ist es nur ein Tippfehler. Mit „E-Mail ändern“ trägst du die richtige ein.
+
 ## Neuigkeiten
 
 Hier musst du nichts entscheiden. Deshalb stehen sie gesammelt unter der Karte.

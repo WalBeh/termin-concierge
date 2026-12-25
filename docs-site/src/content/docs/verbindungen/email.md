@@ -8,7 +8,7 @@ Mit E-Mail gehen Bestätigung, Erinnerung und Absage von selbst raus. Dafür bra
 ## Einrichten
 
 1. Bei Resend anmelden und unter „Domains“ deine Domain bestätigen.
-2. Unter „API Keys“ einen Schlüssel erstellen und in der App unter „E-Mail an Kunden“ einfügen.
+2. Unter „API Keys“ einen Schlüssel erstellen und in der App unter „E-Mail an Kunden“ einfügen. Welche Berechtigung passt, steht unter [Kam die E-Mail an?](#kam-die-e-mail-an)
 3. Den Absender eintragen, zum Beispiel `termine@deine-domain.at`.
 4. **Testmail an mich schicken.** Erst danach ist E-Mail an.
 
@@ -17,6 +17,27 @@ Resend zeigt DNS-Einträge an, die du **zusätzlich** einträgst. Hat deine Doma
 :::
 
 Änderst du Schlüssel oder Absender, musst du wieder eine Testmail schicken. Bis dahin gehen keine E-Mails an Kunden.
+
+## Kam die E-Mail an?
+
+Resend kann der App melden, was aus jeder E-Mail geworden ist. Dafür muss bei Resend unter „Webhooks“ die Adresse deiner App stehen.
+
+- **Mit einem Tipp:** Hat dein Schlüssel die Berechtigung „Full access“, trägt sich die App bei der nächsten Testmail selbst ein, oder über „Zustellung einrichten“.
+- **Von Hand:** Ein Schlüssel mit „Sending access“ darf nur E-Mails verschicken. Das ist sicherer. Unter „Selbst eintragen“ steht dann, was du bei Resend einmal eintippst.
+
+Eine Testmail zeigt gleich darunter, ob es klappt.
+
+| Im Termin steht | Das heißt |
+| --- | --- |
+| E-Mail verschickt | Resend hat sie übernommen, eine Meldung fehlt noch. |
+| E-Mail zugestellt | Der Mailserver des Kunden hat sie angenommen. Sie kann trotzdem im Spam liegen oder ungelesen sein. |
+| E-Mail verzögert | Das Postfach nimmt gerade nichts an. Resend versucht es weiter. |
+| E-Mail kam nicht an | Du musst dich selbst melden, der Kunde steht unter [Zu erledigen](/docs/verwaltung/erledigen/#bestätigung-erinnerung-neue-zeit). |
+
+- Ob jemand eine E-Mail öffnet oder etwas antippt, erfasst die App nicht. Lass „Open tracking“ und „Click tracking“ bei Resend ausgeschaltet.
+- Der kostenlose Tarif von Resend erlaubt nur einen Eintrag unter „Webhooks“. Ist er schon vergeben, lässt die App ihn, wie er ist, und die Zustellung bleibt aus.
+- Resend meldet alle E-Mails deines Kontos, auch die aus anderen Programmen. Was nicht zu einem Termin gehört, vergisst die App sofort.
+- Die Erinnerung an den nächsten Termin hat keinen Stand, weil die App die Adresse nach dem Versand löscht.
 
 ## Ausschalten
 

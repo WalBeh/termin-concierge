@@ -15,6 +15,8 @@ Rufen Kunden an, zeigt dir [„Termin eintragen“](/docs/verwaltung/eintragen/#
 
 Länger geht es nur mit Zustimmung des Kunden, über das Häkchen [Zeiten merken](/docs/verwaltung/eintragen/#zeiten-merken). Dann bleiben Name, Handynummer, Sprache, letzter Besuch mit Angebot, Wochentag und Uhrzeit der letzten fünf Besuche und der Tag der Zustimmung.
 
+Ist die [Zustellung](/docs/verbindungen/email/#kam-die-e-mail-an) eingerichtet, steht am Termin auch, was aus jeder E-Mail wurde: die Nummer der E-Mail bei Resend, der Stand mit Zeit und bei einem Fehler ein kurzer Grund. Das ist verschlüsselt und verschwindet mit dem Termin.
+
 ## Wann gelöscht wird
 
 | Daten | Frist |
@@ -51,7 +53,7 @@ Verlangt ein Kunde die Löschung, machst du das in der Verwaltung, siehe [Kunden
 ## Wer noch beteiligt ist
 
 - **Cloudflare:** Betrieb und Speicher
-- **Resend:** nur wenn E-Mail an ist
+- **Resend:** nur wenn E-Mail an ist. Meldet auf Wunsch, ob E-Mails zugestellt wurden.
 - **Meta:** wenn du per WhatsApp schreibst
 - **Dein Concierge:** nur wenn eingeschaltet. Er bekommt Beginn und Ende, auf Wunsch die Adresse des Termins.
 - **Stripe:** nur mit Anzahlung. Kartendaten sieht die App nie.
