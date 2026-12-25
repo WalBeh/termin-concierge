@@ -19,8 +19,6 @@ Kleine Tippfehler und andere Schreibweisen machen nichts. Passt genau einer, ist
 
 Die Nummer ist nicht nötig. **Ein Name oder eine Nummer reicht**, sogar ganz ohne geht es, dann heißt der Eintrag „Telefonkunde“. Mit Handynummer bekommt der Kunde aber eine Bestätigung, und du erkennst ihn beim nächsten Anruf wieder. Kopierst du die Nummer aus deiner Anrufliste, füg sie einfach im selben Feld ein.
 
-Solange das Feld leer ist, stehen darunter **Letzte Kunden** zum Antippen. Die Namen kommen aus deinen gespeicherten Terminen, auch aus abgesagten.
-
 ### Eine Zeit vorschlagen
 
 - **Passend:** zuerst die üblichen Zeiten des Kunden, zum Beispiel Montagabend oder Mittwochmittag, dann andere Tage zur selben Uhrzeit. Hat das Angebot einen [Rhythmus](/docs/einstellungen/angebot/#wiederkommen), liegen die Vorschläge rund um den passenden Tag. Darunter tippst du an, was der Kunde lieber möchte: Wochentage, Tageszeit oder „In 5 Wochen“.
