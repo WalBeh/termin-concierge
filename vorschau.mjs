@@ -130,6 +130,37 @@ async function fuellen(z, g) {
   // Zwei Neuigkeiten: Kunden, die selbst abgesagt haben
   for (const [n, name, s] of [[21, 'Jana Neuigkeit', 780], [22, 'Karl Neuigkeit', 840]]) await versuch(async () => { const b = await fest(n, name, tage[0], s, 'herren'); await ruf(`/api/t/${b.token}/cancel`, {}); });
   await versuch(() => op('add', { ...wer(15, 'Eva Telefon'), d: tage[1], s: 780, svc: 'farbe', notiz: 'Hat angerufen' }));
+  // Anrufer für „Termin eintragen“ (ab 2.22), mit Besuchen in den letzten 30 Tagen: ein Stammgast mit festen Zeiten, ein zweiter Mehmet, zwei Personen mit einer Nummer,
+  // eine Nummer ohne Namen, jemand, der zweimal nicht kam, und eine gesperrte Nummer
+  await versuch(async () => {
+    const heute = T.wien(Date.now()).d, war = (n, name, wd, wochen, s, svc = 'herren', x = {}) => op('testBesuch', { ...wer(n, name), d: T.add(T.weekOf(heute), wd - 1 - 7 * wochen), s, svc, ...x });
+    for (const w of [1, 2, 3]) await war(23, 'Mehmet Stammgast', 1, w, 960); for (const w of [2, 3]) await war(23, 'Mehmet Stammgast', 3, w, 720, 'bart', { notiz: 'Trinkt gern Tee' });
+    await war(24, 'Mehmet Zweiter', 2, 1, 600); await war(25, 'Anna Familie', 4, 2, 540, 'damen'); await war(25, 'Ben Familie', 4, 2, 600, 'kinder'); await war(26, '', 5, 2, 660);
+    for (const w of [1, 2]) await war(27, 'Nora Nichtda', 2, w, 840, 'herren', { st: 'no' }); await war(28, 'Gerd Gesperrt', 2, 2, 900); await op('sperren', { phone: wer(28).phone, name: 'Gerd Gesperrt', grund: 'Sagt oft kurzfristig ab' });
+  });
+  // Zwei Stammkunden, die dem Merken zugestimmt haben: Ihre Besuche sind länger als 30 Tage her, übrig sind nur die gemerkten Zeiten
+  await versuch(async () => {
+    const heute = T.wien(Date.now()).d;
+    for (const [name, nummer, wd, s, svc] of [['Rosa Gemerkt', '176 04069090', 5, 900, 'farbe'], ['Hasan Gemerkt', '176 04069091', 2, 960, 'bart']]) {
+      for (const w of [14, 10, 6]) await op('testBesuch', { name, phone: '+49 ' + nummer, d: T.add(T.weekOf(heute), wd - 1 - 7 * w), s, svc });
+      await op('testBesuch', { name, phone: '+49 ' + nummer, d: heute, s: 0, svc, st: 'off' }); await op('merken', { id: (await ruf('/api/admin')).rows.find(b => b.name === name).id });
+    }
+    await op('testTag', { d: heute, nurLoeschen: true });
+  });
+  // Viele Kunden für die unscharfe Suche: ähnlich klingende Namen, andere Schreibweisen, verschiedene Nummern. Dazu Wochentag, Uhrzeit, Zahl der Besuche und Angebot.
+  // Auch diese Nummern stehen auf der Liste der Bundesnetzagentur für Medienproduktionen.
+  await versuch(async () => {
+    const heute = T.wien(Date.now()).d; for (const [name, nummer, wd, s, n, svc = 'herren'] of [
+      ['Stefan Maier', '176 04069011', 1, 540, 3], ['Stephan Mayer', '176 04069012', 1, 600, 2], ['Steffi Meyer', '176 04069021', 2, 660, 1, 'damen'], ['Sophie Meier', '172 9925904', 3, 840, 3, 'farbe'], ['Sofie Mair', '172 9968532', 3, 900, 1, 'damen'],
+      ['Thomas Müller', '152 28817386', 4, 960, 3], ['Tomas Mueller', '152 28895456', 4, 540, 1], ['Mathias Schmidt', '152 54599371', 5, 600, 2, 'bart'], ['Matthias Schmitt', '172 9973185', 5, 660, 3, 'bart'], ['Philipp Schmid', '172 9973186', 2, 960, 2],
+      ['Filip Schmied', '172 9980752', 2, 900, 1], ['Christian Bauer', '174 9091317', 1, 720, 3], ['Kristian Baur', '174 9464308', 1, 780, 1], ['Christina Bauer', '176 04069034', 3, 540, 2, 'damen'], ['Katharina Huber', '176 04069035', 4, 660, 3, 'farbe'],
+      ['Catarina Hueber', '176 04069043', 4, 720, 1, 'damen'], ['Yusuf Yılmaz', '176 04069050', 5, 960, 3], ['Yussuf Yildiz', '176 04069051', 5, 900, 2, 'bart'], ['Ayşe Yılmaz', '176 04069052', 2, 540, 2, 'damen'], ['Aische Özdemir', '176 04069060', 2, 600, 1, 'damen'],
+      ['Mustafa Çelik', '176 04069061', 1, 900, 3, 'bart'], ['Mustapha Celik', '176 04069062', 3, 660, 1, 'bart'], ['Emre Öztürk', '176 04069070', 3, 960, 3], ['Emrah Oztürk', '176 04069071', 4, 780, 1], ['Jörg Köhler', '176 04069080', 4, 840, 2],
+      ['Jürgen Koehler', '176 04069081', 5, 540, 1], ['Günther Weiß', '30 23125354', 1, 840, 3], ['Gunter Weiss', '30 23125453', 5, 720, 1], ['Lukas Hofer', '30 23125543', 2, 720, 2], ['Lucas Hoffer', '30 23125126', 3, 600, 1, 'kinder'],
+      ['Anna-Lena Fink', '40 66969354', 3, 720, 3, 'damen'], ['Annalena Vink', '40 66969126', 4, 600, 1, 'damen'], ['Jean-Pierre Dubois', '40 66969777', 5, 840, 2], ['Zoë van der Berg', '69 90009100', 2, 780, 3, 'farbe'], ['Björn Svensson', '69 90009200', 1, 660, 2],
+      ['Dragan Petrović', '89 99998300', 4, 900, 3, 'bart'], ['Dragana Petrovic', '89 99998400', 5, 780, 1, 'damen'], ['Giuseppe Rossi', '221 4710500', 3, 780, 2], ['Josef Gruber', '221 4710600', 5, 630, 3], ['Sepp Gruber', '', 2, 840, 1]])
+      for (let w = 1; w <= n; w++) await op('testBesuch', { name, phone: nummer && '+49 ' + nummer, d: T.add(T.weekOf(heute), wd - 1 - 7 * w), s, svc });
+  });
   await versuch(() => op('block', { from: tage[2], s: 720, e: 780, titel: 'Mittagessen' }));
 }
 

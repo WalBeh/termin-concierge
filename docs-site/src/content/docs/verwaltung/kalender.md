@@ -27,7 +27,7 @@ Der Monat zeigt je Tag die Zahl der Termine und einen Balken von früh bis spät
 
 Vor dem Beginn:
 
-- **Verschieben:** neue Zeit wählen. Der Kunde wird informiert, nicht gefragt.
+- **Verschieben:** neue Zeit wählen. Danach wählst du: „Am Telefon geklärt“, wenn der Kunde es schon weiß, oder du schickst ihm die neue Zeit. Geht die Nachricht automatisch raus, fragt die App nicht.
 - **Verlängern:** Der Termin dauert länger, der Beginn bleibt. Siehe [Verlängern](/docs/verwaltung/verlaengern/).
 - **Absagen:** mit oder ohne neuen Vorschlag. Siehe [Du sagst ab](/docs/absagen/betrieb/).
 
@@ -43,7 +43,7 @@ Immer:
 - **Anrufen** über die Nummer oben
 - **Eigene Notiz**, die nur du siehst
 - **Nachrichten auf:** die Sprache, in der dieser Kunde Nachrichten bekommt
-- der Stand jeder Nachricht: automatisch verschickt, geöffnet oder noch offen
+- der Stand jeder Nachricht: automatisch verschickt, geöffnet, noch offen oder nicht nötig. Mit „Doch schreiben“ holst du sie zurück
 
 :::note
 „WhatsApp oder SMS geöffnet“ heißt nur, dass du die Nachricht geöffnet hast. Ob du dort auf Senden getippt hast, kann die App nicht wissen.

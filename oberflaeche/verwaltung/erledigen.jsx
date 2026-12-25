@@ -10,7 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn, geld, vorname } from '@/lib/utils';
 import { ConciergeKnopf } from './concierge.jsx';
 import { KIND, T, aufgaben, dauer, kurz, preis, tagText, umfeld, useApp, vonSelbst, wann } from './kern.js';
-import { Frueher, WEG, Wege, wege } from './nachricht.jsx';
+import { Frueher, GEKLAERT, Geklaert, WEG, Wege, wege } from './nachricht.jsx';
 
 const schluessel = a => [a.b.id, a.kind || a.was || a.art].join();
 const TITEL = { concierge: a => a.was === 'ende' ? 'Ende melden' : 'Beginn melden', anfrage: () => 'Anfrage', eilig: a => KIND[a.kind], nachricht: a => KIND[a.kind] };
@@ -49,7 +49,7 @@ function Tun({ a, start }) {
   }
   return <>
     {da ? <div className="grid gap-2"><b className="font-semibold">{art === 'eilig' ? 'Jetzt mitteilen per' : 'Schreiben per'}</b><Wege label={KIND[kind]} b={b} kind={kind} {...ohne} /></div> : <Anruf b={b} size="lg" variant="default" />}
-    <div className="flex flex-wrap gap-2 border-t pt-4">{da && <Anruf b={b} size="sm" />}<Button size="sm" variant="outline" className="rounded-full" onClick={() => tu('mark', { id: b.id, kind, how: 'weg' }, { ok: 'Aus der Liste genommen.' })}><Check />{art === 'eilig' ? 'Weiß Bescheid' : 'Nicht nötig'}</Button></div>
+    <div className="flex flex-wrap gap-2 border-t pt-4">{da && <Anruf b={b} size="sm" />}{GEKLAERT.includes(kind) ? <Geklaert b={b} kind={kind} size="sm" /> : <Button size="sm" variant="outline" className="rounded-full" onClick={() => tu('mark', { id: b.id, kind, how: 'weg' }, { ok: 'Aus der Liste genommen.' })}><Check />{art === 'eilig' ? 'Weiß Bescheid' : 'Nicht nötig'}</Button>}</div>
     {['absage', 'abgelehnt'].includes(kind) && <Frueher d={b.d} s={b.s} />}</>;
 }
 // Nach dem Tippen bleibt der Kunde stehen, bis man aus WhatsApp zurück ist. So weiß man, wo man war.

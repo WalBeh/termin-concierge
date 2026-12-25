@@ -11,6 +11,10 @@ Kreuzt ein Kunde die [Erinnerung an den nächsten Termin](/docs/einstellungen/an
 
 Für passende Vorschläge merkt sie sich mit demselben Häkchen auch die üblichen Zeiten: Wochentag und Uhrzeit der letzten fünf Besuche für dieses Angebot. Ein Datum, die E-Mail-Adresse oder die Nummer stehen nicht dabei, nur verschlüsselte Kennungen. Du siehst sie nur, wenn du die Daten dieses Kunden löschst.
 
+Rufen Kunden an, zeigt dir [„Termin eintragen“](/docs/verwaltung/eintragen/#für-kunden) den letzten Besuch und die üblichen Zeiten. Das rechnet die App aus Terminen aus, die noch gespeichert sind, also höchstens 30 Tage zurück.
+
+Länger geht es nur mit Zustimmung des Kunden, über das Häkchen [Zeiten merken](/docs/verwaltung/eintragen/#zeiten-merken). Dann bleiben Name, Handynummer, Sprache, letzter Besuch mit Angebot, Wochentag und Uhrzeit der letzten fünf Besuche und der Tag der Zustimmung.
+
 ## Wann gelöscht wird
 
 | Daten | Frist |
@@ -21,6 +25,7 @@ Für passende Vorschläge merkt sie sich mit demselben Häkchen auch die üblich
 | Zahlungsbelege ohne Namen | nach etwa acht Jahren |
 | Erinnerung an den nächsten Termin | nach dem Versand oder der Abmeldung, spätestens zwei Wochen nach dem passenden Tag |
 | übliche Zeiten | bei der Abmeldung, sonst wenn der Kunde nicht mehr bucht: so lange nach dem passenden Tag wie der Rhythmus, mindestens 30 und höchstens 180 Tage |
+| Zeiten merken | sofort beim Widerruf, sonst zwölf Monate nach dem letzten Besuch |
 | gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |
 | alles zu einem Kunden, der es verlangt | sofort, wenn du es löschst |
 | Daten eines verlorenen Schlüssels | dieselben Fristen, spätestens nach 180 Tagen |
@@ -35,6 +40,7 @@ Verlangt ein Kunde die Löschung, machst du das in der Verwaltung, siehe [Kunden
 - Chats, SMS, Anrufe und Kontakte auf deinem Handy löschst du selbst.
 - Eine vorgemerkte Erinnerung an den nächsten Termin löschst du dort mit, auch wenn der Termin selbst schon weg ist.
 - Auch die üblichen Zeiten löschst du dort mit. Sind die Termine schon weg, brauchst du für die Suche die vollständige Nummer oder E-Mail.
+- Mit Zustimmung gemerkte Zeiten löschst du dort ebenfalls mit. Die findest du auch nach dem Namen.
 - Verschickte E-Mails stehen noch bei Resend, Zahlungen bei Stripe.
 - Der abonnierte Apple-Kalender entfernt den Termin beim nächsten Abgleich.
 - Eigene Zeiten und Urlaubsnotizen durchsucht die App nicht. Hast du dort einen Namen eingetragen, lösch ihn selbst.

@@ -5,20 +5,59 @@ description: Termine am Telefon eintragen und eigene Zeiten sperren.
 
 ## Für Kunden
 
-Schreib einen Satz, zum Beispiel „Mehmet morgen halb vier“. Die App erkennt Name, Angebot und Zeit. Oder tipp alles an:
+Jemand ruft an, und es soll schnell gehen. Drei Schritte:
 
-1. Kunde, falls er schon einmal da war
-2. Angebot
-3. Zeit antippen, der Termin steht
+1. **Wer?** Tipp ein paar Buchstaben vom Namen oder die letzten Ziffern der Nummer.
+2. **Kurz ansehen.** Du siehst, wann der Kunde zuletzt da war und wann er meistens kommt.
+3. **Zeit antippen.** Der Termin steht.
 
-Ist die genannte Zeit nicht frei, zeigt die App die nächstgelegenen.
+„Eintragen“ findest du auf jeder Seite der Verwaltung, auch wenn du gerade in den Einstellungen bist.
 
-- **Handynummer** ist freiwillig. Ohne sie gibt es keine Nachricht, und der Eintrag heißt ohne Namen „Telefonkunde“.
-- **Dauer** kannst du für diesen einen Termin ändern. Mit „Andere …“ tippst du die Minuten selbst ein. Die App rechnet in Schritten von 5 Minuten und zeigt nur Zeiten, in die der Termin ganz hineinpasst.
-- **In 4, 5 oder 6 Wochen** springt zum nächsten Besuch.
-- Mit Handynummer kannst du die Bestätigung sofort per WhatsApp schicken oder später aus der Liste.
+### Den Kunden finden
 
-Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon. Auch ein Angebot, das gerade aus ist, kannst du eintragen. Soll ein Termin über den Feierabend oder in die Pause reichen, trag ihn kürzer ein und [verlängere ihn](/docs/verwaltung/verlaengern/).
+Bei der Nummer genügen drei Ziffern, egal welche: 354 findet auch 0678 126354. Passen die letzten Ziffern, steht der Kunde oben. Du tippst ihn dann an.
+
+Kleine Tippfehler und andere Schreibweisen machen nichts. Passt nur einer, ist er gleich gewählt. Passen mehrere oder klingt noch jemand ähnlich, etwa Maier, Mayer und Meier, tippst du auf den richtigen. Ist es niemand davon, nimm „Jemand anderer“.
+
+Die Nummer ist nicht nötig. **Ein Name oder eine Nummer reicht**, sogar ganz ohne geht es, dann heißt der Eintrag „Telefonkunde“. Mit Handynummer bekommt der Kunde aber eine Bestätigung, und du erkennst ihn beim nächsten Anruf wieder. Kopierst du die Nummer aus deiner Anrufliste, füg sie einfach im selben Feld ein.
+
+### Eine Zeit vorschlagen
+
+- **Passend:** zuerst die üblichen Zeiten des Kunden, zum Beispiel Montagabend oder Mittwochmittag, dann andere Tage zur selben Uhrzeit. Hat das Angebot einen [Rhythmus](/docs/einstellungen/angebot/#wiederkommen), liegen die Vorschläge rund um den passenden Tag. Darunter tippst du an, was der Kunde lieber möchte: Wochentage, Tageszeit oder „In 5 Wochen“.
+- **Nächste freie:** so bald wie möglich.
+- **Im Kalender:** Tag wählen, dann siehst du alle freien Zeiten. Am Computer kannst du auch links im Kalender auf eine Lücke tippen, der gewählte Kunde bleibt dabei stehen.
+
+Oder schreib alles in einem Satz: „Anna morgen halb vier“. Ist die Zeit nicht frei, zeigt die App die nächstgelegenen.
+
+### Zeiten merken
+
+Ohne Zustimmung weiß die App nur, was in den letzten 30 Tagen war. Wer alle fünf Wochen kommt, ist dann schon vergessen. Deshalb kannst du fragen: „Darf ich mir merken, wann du gern kommst?“
+
+Sagt der Kunde Ja, setz das Häkchen **Zeiten merken**. Es steht gleich nach dem Eintragen da und später in jedem Termin mit Name und Handynummer. Setz es nur, wenn der Kunde wirklich zugestimmt hat.
+
+- Gemerkt werden Name, Nummer, Sprache, der letzte Besuch und Wochentag und Uhrzeit der letzten fünf Besuche. Dazu der Tag der Zustimmung.
+- Zwölf Monate nach dem letzten Besuch löscht die App alles von selbst.
+- Möchte der Kunde nicht mehr, nimm das Häkchen weg oder tipp beim Kunden auf „Nicht mehr merken“. Es ist sofort gelöscht.
+- Teilt sich eine Familie eine Nummer, gilt das Häkchen nur für die eine Person.
+
+### Gut zu wissen
+
+- **Angebot und Dauer** übernimmt die App vom letzten Mal. Mit „Ändern“ wählst du etwas anderes, die Dauer in Schritten von 5 Minuten.
+- **Schreiben ist freiwillig.** Der Termin steht sofort. Hat der Kunde alles schon am Telefon gehört, tipp auf „Am Telefon geklärt“. Sonst schickst du die Bestätigung per WhatsApp oder SMS, gleich oder später aus der Liste. Bei Festnetz ist nichts zu tun.
+- Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon. Auch ein Angebot, das gerade aus ist, kannst du eintragen. Soll ein Termin über den Feierabend oder in die Pause reichen, trag ihn kürzer ein und [verlängere ihn](/docs/verwaltung/verlaengern/).
+
+### Sonderfälle am Telefon
+
+| Fall | Was passiert |
+| --- | --- |
+| Der Kunde hat schon einen Termin | Er steht gleich oben, mit „Ändern“ zum Verschieben oder Absagen. |
+| Der letzte Besuch ist länger als 30 Tage her | Mit [Zeiten merken](#zeiten-merken) kennt die App ihn noch. Sonst ist er schon [gelöscht](/docs/betrieb/datenschutz/#wann-gelöscht-wird). Frag, wann es am besten passt, und tipp den Wunsch an. |
+| Der Kunde war erst einmal da | Die App schlägt eine ähnliche Zeit vor. Als Gewohnheit gilt es ab zwei Besuchen zur selben Zeit. |
+| Zwei Kunden heißen gleich | Du wählst, wer es ist. Vorher zeigt die App keine Zeiten, damit die Bestätigung nicht an die falsche Person geht. |
+| Eine Familie teilt sich eine Nummer | Jede Person steht einzeln da, mit eigenen Zeiten. |
+| Die Nummer hat keinen Namen | Du siehst die Nummer und kannst den Namen ergänzen. |
+| Die Person kam schon einmal nicht oder ist online gesperrt | Das steht dabei. Eintragen kannst du trotzdem. |
+| Jemand bucht dieselbe Zeit gerade online | Du bekommst einen Hinweis und wählst eine andere. Deine Angaben bleiben stehen. |
 
 ## Für mich
 

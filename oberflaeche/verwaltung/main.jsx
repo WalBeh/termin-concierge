@@ -64,13 +64,14 @@ function App() {
   const kontakt = b => N.kontakt(b, { tx: texte[b.lang] || texte[s.cfg.sprachen.std], betrieb: s.cfg.salon.name });
   const c = { ...s, tu, nachricht, kontakt, oeffne: setOffen, zuSeite: k => geheTab('set', k) }, d = tag || now().d;
   const fehlt = s.cfg.setup < 9 ? [] : fehlend(s), geheTab = (k, z = null) => { const h = WEG[k] + (z ? '/' + z : ''), los = () => { location.hash = h; }; if (h === location.hash) scrollTo(0, 0); else if (offen.ja) setFrage(() => los); else los(); }, setTab = k => geheTab(k);
-  const eintragen = x => { if (sehrBreit) setSeite(o => ({ k: o.k + 1, start: x })); else setEintrag(x || {}); };
+  // Eine angetippte Lücke übernimmt das Formular daneben, ohne den gewählten Kunden zu vergessen. Alles andere fängt neu an.
+  const daneben = sehrBreit && tab === 'tag', eintragen = x => { if (daneben) setSeite(o => ({ k: o.k + !x?.fix, start: x })); else setEintrag(x || {}); };
   const fertig = t => { setTag(t); setTab('tag'); }; fertig.zu = () => setEintrag(null);
   return (
     <Kontext.Provider value={c}>
       <Leiste titel={s.cfg.setup < 9 ? 'Einrichtung' : tab === 'tag' ? 'Verwaltungskalender' : 'Verwaltung'} />
       <header data-slot="kopf" className="border-b"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5"><Marke look={s.cfg.look} name={s.cfg.salon.name} />
-          <div className="flex items-center gap-1">{s.cfg.setup >= 9 && <nav className="hidden gap-1 lg:flex">{TABS.map(([k, l, I]) => <Button key={k} variant={tab === k ? 'secondary' : 'ghost'} aria-current={tab === k ? 'page' : undefined} onClick={() => geheTab(k)}><I />{l}{k === 'tun' && zahl > 0 && <Zahl n={zahl} />}</Button>)}</nav>}{breit && !sehrBreit && s.cfg.setup >= 9 && <Button onClick={() => eintragen()}><Plus />Eintragen</Button>}<ThemaKnopf /></div></div></header>
+          <div className="flex items-center gap-1">{s.cfg.setup >= 9 && <nav className="hidden gap-1 lg:flex">{TABS.map(([k, l, I]) => <Button key={k} variant={tab === k ? 'secondary' : 'ghost'} aria-current={tab === k ? 'page' : undefined} onClick={() => geheTab(k)}><I />{l}{k === 'tun' && zahl > 0 && <Zahl n={zahl} />}</Button>)}</nav>}{!daneben && (breit || tab !== 'tag') && s.cfg.setup >= 9 && <Button onClick={() => eintragen()}><Plus />Eintragen</Button>}<ThemaKnopf /></div></div></header>
       <div className="mx-auto min-h-dvh max-w-7xl px-4 pt-5 pb-44 lg:pb-10">
         {s.cfg.setup < 9 ? <Einrichtung /> : <main className="grid gap-4 pt-1">
           {tab === 'tag' && <div className="grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)_23rem]">{breit && <Card className="sticky top-15 p-3 sm:p-3"><Uebersicht tag={d} setTag={setTag} /></Card>}<div className="grid min-w-0 gap-4">{zahl > 0 && <button type="button" onClick={() => setTab('tun')} className="flex min-h-12 items-center justify-between rounded-lg bg-warnung-flaeche px-4 text-left font-semibold text-warnung outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><span>{zahl === 1 ? '1 Sache wartet auf dich' : `${zahl} Sachen warten auf dich`}</span><span className="underline underline-offset-4">Ansehen</span></button>}
@@ -84,7 +85,7 @@ function App() {
         {tab === 'tag' && <div className="px-4 pt-3"><Button size="lg" className="w-full" onClick={() => eintragen()}><Plus />Termin eintragen</Button></div>}
         <nav className="grid grid-cols-3">{TABS.map(([k, l, I]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => geheTab(k)} className={cn('relative grid min-h-15 content-center justify-items-center gap-0.5 text-sm font-medium outline-none focus-visible:bg-accent', tab === k ? 'text-primary' : 'text-muted-foreground')}><span className="relative"><I className="size-6" />{k === 'tun' && zahl > 0 && <Zahl n={zahl} className="absolute -top-1.5 left-4" />}</span>{l}</button>)}</nav></div>}
       <Sheet open={!!eintrag} onOpenChange={v => !v && setEintrag(null)}><SheetContent title="Termin eintragen">{eintrag && <Eintragen start={eintrag} tag={tag} onFertig={fertig} />}</SheetContent></Sheet>
-      {offenId && <TerminBlatt key={offenId} id={offenId} onZu={() => setOffen(null)} setTag={setTag} onWieder={b => { setTab('tag'); eintragen({ cust: b.phone ? T.phoneKey(b.phone) : b.name.toLowerCase(), svc: b.svc, wieder: rhythmus(b.svc) }); }} />}
+      {offenId && <TerminBlatt key={offenId} id={offenId} onZu={() => setOffen(null)} setTag={setTag} onWieder={b => { setTab('tag'); eintragen({ von: b.id, svc: b.svc, wieder: rhythmus(b.svc) }); }} />}
       <Verlassen auf={!!frage} onBleiben={() => setFrage(null)} onWeg={() => { offen.verwerfen(); setFrage(null); frage(); }} />
       <Toaster />
     </Kontext.Provider>
