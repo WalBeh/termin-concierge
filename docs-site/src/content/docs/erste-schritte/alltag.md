@@ -20,7 +20,7 @@ description: Was täglich zu tun ist und was die App von selbst macht.
 | täglich um 10 Uhr | Erinnerungen für den nächsten Tag gehen raus oder stehen in deiner Liste. |
 | täglich um 10 Uhr | Wer das angekreuzt hat, bekommt eine E-Mail, wenn es [Zeit für den nächsten Termin](/docs/einstellungen/angebot/#wiederkommen) ist. |
 | spätestens 48 Stunden nach einem Vorschlag | Antwortet der Kunde nicht, wird die Zeit wieder frei. |
-| 30 Tage nach dem Termin | Die Kundendaten werden gelöscht. |
+| 30 Tage nach dem Termin | Der Termin mit den Kundendaten wird gelöscht. Für einiges gelten [andere Fristen](/docs/betrieb/datenschutz/#wann-gelöscht-wird). |
 
 ## Erinnerungen genau
 

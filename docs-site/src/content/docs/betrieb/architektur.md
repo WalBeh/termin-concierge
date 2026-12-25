@@ -1,6 +1,6 @@
 ---
 title: Architektur
-description: Aufbau der App, Datenhaltung und Ordner im Repository.
+description: Aufbau der App, warum sie so gebaut ist, und Ordner im Repository.
 ---
 
 Jeder Betrieb hat seine eigene Installation in seinem eigenen Cloudflare-Konto.
@@ -16,6 +16,19 @@ Jeder Betrieb hat seine eigene Installation in seinem eigenen Cloudflare-Konto.
 | Statische Dateien (`public/`) | Kundenseite, Verwaltung und diese Dokumentation. Cloudflare liefert sie direkt aus. |
 | Worker (`src/worker.js`) | Nimmt `/api/*` und `/kalender/*` an und reicht sie weiter. |
 | Durable Object (`src/salon.js`) | Genau eine Instanz mit allen Regeln und Daten, Speicherort EU. |
+
+## Warum so
+
+Die Entscheidung: ein eigenes Cloudflare-Konto je Betrieb, darin ein Worker und ein Durable Object mit SQLite.
+
+| Dafür spricht | Was es dich kostet |
+| --- | --- |
+| **Getrennte Daten.** Kein Betrieb liegt mit einem anderen in derselben Datenbank. | **Updates je Installation.** Jeder Betrieb spielt [neue Versionen](/docs/betrieb/aktualisieren/) selbst ein. |
+| **Keine Doppelbuchung.** Prüfen und Eintragen passieren an einer Stelle. | **Wiederherstellung je Installation.** Niemand sichert zentral mit. Den [Schlüssel](/docs/betrieb/sicherheit/#schlüssel-sichern) hebst du selbst auf. |
+| **Wenig Betrieb.** Kein Server, keine eigene Datenbank, nichts zu warten. | **Abhängig von Cloudflare.** Fällt Cloudflare aus, geht die App nicht. Ein Wechsel zu einem anderen Anbieter wäre ein Umbau. |
+| **Günstig.** Ausgelegt auf den kostenlosen Tarif. | **Feste Grenzen.** Sie stehen unter [Kosten und Grenzen](/docs/betrieb/kosten/). |
+
+Für viele Standorte oder ein großes Team mit eigenen Kalendern ist dieser Aufbau nicht gedacht.
 
 ## Warum ein einziges Objekt
 
