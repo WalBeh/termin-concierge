@@ -18,6 +18,7 @@ import { Feld } from '@/components/feld';
 import { Flagge, Marke } from '@/components/piktogramm';
 import { DESIGNS } from '@/designs';
 import { api } from '@/lib/server';
+import { useOffen } from '@/lib/offen';
 import { cn } from '@/lib/utils';
 import { S, useApp } from './kern.js';
 import { Symbolwahl } from './angebot.jsx';
@@ -26,7 +27,8 @@ import { Form, Speichern } from './teile.jsx';
 const LAENDER = [['AT', 'Österreich'], ['DE', 'Deutschland'], ['CH', 'Schweiz']];
 export function Betrieb({ knopf, danach, kurz }) {
   const { cfg, tu } = useApp(), [s, set] = useState(cfg.salon), [land, setLand] = useState(cfg.land), f = (k, label, x) => <Feld key={k} label={label} value={s[k]} onChange={v => set({ ...s, [k]: v })} fehler={!kurz && ['owner', 'street', 'city', 'phone', 'email'].includes(k) && !s[k]?.trim() && 'Fehlt noch'} {...x} />;
-  return <Form onSubmit={async () => { if (await tu('cfg', { set: { salon: s, land } }, { ok: 'Gespeichert.' })) danach?.(); }}>{f('name', 'Name des Betriebs')}{!kurz && f('slogan', 'Satz darunter', { zusatz: 'freiwillig', hint: 'Steht oben auf der Seite für Kunden.' })}{f('owner', 'Dein voller Name', { autoComplete: 'name', hint: 'Muss im Impressum stehen.' })}{f('street', 'Straße und Hausnummer', { autoComplete: 'street-address' })}{f('city', 'PLZ und Ort')}
+  const gesichert = useOffen([s, land], !kurz);
+  return <Form onSubmit={async () => { if (await tu('cfg', { set: { salon: s, land } }, { ok: 'Gespeichert.' })) { gesichert(); danach?.(); } }}>{f('name', 'Name des Betriebs')}{!kurz && f('slogan', 'Satz darunter', { zusatz: 'freiwillig', hint: 'Steht oben auf der Seite für Kunden.' })}{f('owner', 'Dein voller Name', { autoComplete: 'name', hint: 'Muss im Impressum stehen.' })}{f('street', 'Straße und Hausnummer', { autoComplete: 'street-address' })}{f('city', 'PLZ und Ort')}
     <Feld label="Land" liste={LAENDER} value={land} onChange={setLand} hint="Bestimmt Feiertage, Währung und Vorwahl." />{f('phone', 'Telefonnummer für Kunden', { type: 'tel', autoComplete: 'tel' })}{f('whatsapp', 'WhatsApp-Nummer für Kunden', { type: 'tel', zusatz: 'freiwillig', hint: 'Damit können dir Kunden schreiben, die keinen Termin finden. Leer lassen, wenn es die Handynummer oben ist.' })}{f('email', 'Deine E-Mail-Adresse', { type: 'email', autoComplete: 'email', hint: 'Steht im Impressum. Antworten von Kunden landen hier.' })}
     {!kurz && <>{f('taetigkeit', 'Tätigkeit', { hint: 'So steht sie im Impressum.' })}{f('kammer', 'Kammer oder Verband', { zusatz: 'freiwillig' })}{f('uid', 'UID-Nummer', { zusatz: 'freiwillig' })}</>}<Speichern text={knopf} /></Form>;
 }
@@ -55,6 +57,7 @@ async function kopiere(text) { try { await navigator.clipboard.writeText(text); 
 
 function NeueSprache({ start = '', onFertig }) {
   const { tu, cfg } = useApp(), [ziel, setZiel] = useState(''), [md, setMd] = useState(start), [p, setP] = useState(null), [laeuft, setL] = useState(false), datei = useRef(null);
+  useOffen([ziel, md]);
   const pruefe = async (text = md) => { setMd(text); setL(true); setP(await tu('sprache', { md: text, probe: true }, { leise: true })); setL(false); };
   return <div className="grid gap-5">
     {!start && <div className="grid gap-3"><b>1. Übersetzen lassen</b><Feld label="Welche Sprache soll dazu?" placeholder="z. B. Italienisch" value={ziel} onChange={setZiel} /><Button variant="outline" className="justify-self-start" disabled={!ziel.trim()} onClick={async () => { const v = await api('/admin/sprache/' + cfg.sprachen.std); kopiere(S.auftrag(ziel.trim(), v.md)); }}><ClipboardCopy />Auftrag für die KI kopieren</Button><p className="text-sm text-muted-foreground">Füg den Auftrag in Claude, ChatGPT oder eine andere KI ein. Er enthält alle Texte und die Regeln. Du brauchst dafür keinen Schlüssel.</p></div>}
@@ -69,8 +72,9 @@ function NeueSprache({ start = '', onFertig }) {
 
 function Text({ k, vorlage, wert, code, eigen, onNeu }) {
   const { tu } = useApp(), [v, setV] = useState(wert || ''), id = 'tx-' + k; useEffect(() => setV(wert || ''), [wert]);
+  const gesichert = useOffen(v);
   return <div className="grid gap-1.5 border-t py-3"><Label htmlFor={id} className="font-normal text-muted-foreground">{vorlage}</Label><Textarea id={id} rows={1} className="min-h-11 [field-sizing:content]" placeholder="Noch nicht übersetzt" value={v} onChange={e => setV(e.target.value)} />
-    {(v !== (wert || '') || eigen) && <div className="flex gap-1">{v !== (wert || '') && <Button size="sm" onClick={async () => { if (await tu('spracheText', { code, key: k, text: v }, { ok: 'Gespeichert.' })) onNeu(); }}>Speichern</Button>}{eigen && <Button size="sm" variant="ghost" onClick={async () => { if (await tu('spracheText', { code, key: k, text: '' }, { ok: 'Zurückgesetzt.' })) onNeu(); }}>Zurücksetzen</Button>}</div>}</div>;
+    {(v !== (wert || '') || eigen) && <div className="flex gap-1">{v !== (wert || '') && <Button size="sm" onClick={async () => { if (await tu('spracheText', { code, key: k, text: v }, { ok: 'Gespeichert.' })) { gesichert(); onNeu(); } }}>Speichern</Button>}{eigen && <Button size="sm" variant="ghost" onClick={async () => { if (await tu('spracheText', { code, key: k, text: '' }, { ok: 'Zurückgesetzt.' })) onNeu(); }}>Zurücksetzen</Button>}</div>}</div>;
 }
 function SpracheBlatt({ code, onZu }) {
   const { cfg, tu, sprachen } = useApp(), [p, setP] = useState(null), [vor, setVor] = useState(null), [q, setQ] = useState(''), m = sprachen.find(s => s.code === code), std = cfg.sprachen.std;

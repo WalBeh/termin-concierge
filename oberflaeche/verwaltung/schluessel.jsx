@@ -9,6 +9,7 @@ import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
 import { toast } from '@/components/ui/sonner';
 import { Feld, Haken } from '@/components/feld';
 import { ThemaKnopf } from '@/components/thema';
+import { useOffen } from '@/lib/offen';
 import { api } from '@/lib/server';
 import { T, useApp, wann } from './kern.js';
 import { Form, Hilfe, Link, Speichern } from './teile.jsx';
@@ -60,7 +61,7 @@ export function Angehalten({ d, laden }) {
 }
 // Einstellungen: beiseitegelegte Daten zurückholen oder löschen
 export function AlteDaten() {
-  const { beiseite, tu } = useApp(), [k, set] = useState(''), [wort, setW] = useState(''), [r, setR] = useState(null), tag = ms => T.dateText(T.wien(ms).d);
+  const { beiseite, tu } = useApp(), [k, set] = useState(''), [wort, setW] = useState(''), [r, setR] = useState(null), tag = ms => T.dateText(T.wien(ms).d); useOffen([k, wort]);
   const ergebnis = r && <Alert variant={r.doppelt.length ? 'warnung' : 'gut'}><AlertDescription><p><b>{r.anzahl === 1 ? 'Ein Eintrag ist' : `${r.anzahl} Einträge sind`} wieder da.</b> Sie sind jetzt mit dem neuen Schlüssel verschlüsselt, den alten brauchst du nicht mehr.</p>{r.doppelt.length > 0 && <><p>Diese überschneiden sich mit neuen Terminen. Verschieb oder sag einen davon ab:</p><ul className="list-disc pl-5">{r.doppelt.map((b, i) => <li key={i}>{b.name}, {wann(b)}</li>)}</ul></>}</AlertDescription></Alert>;
   if (!beiseite.length) return ergebnis || <p>Es liegen keine alten Daten mehr beiseite.</p>;
   return <div className="grid gap-5">{ergebnis}
