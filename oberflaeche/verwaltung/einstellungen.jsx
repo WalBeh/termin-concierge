@@ -1,5 +1,5 @@
 // Einstellungen: eine Liste, jeder Punkt öffnet eine eigene Seite. Die Einrichtung benutzt dieselben Formulare.
-import { ArrowLeft, Ban, Bot, CalendarDays, Check, ChevronRight, CircleAlert, Clock, ConciergeBell, CreditCard, Gauge, Globe, KeyRound, Languages, ListChecks, LogOut, Mail, MessageCircle, MessageCircleQuestion, Package, Paintbrush, Palmtree, Store, X } from 'lucide-react';
+import { ArrowLeft, Ban, Bot, CalendarDays, Check, ChevronRight, CircleAlert, Clock, ConciergeBell, CreditCard, Gauge, Globe, KeyRound, Languages, ListChecks, LogOut, Mail, MessageCircle, MessageCircleQuestion, Package, Paintbrush, Palmtree, Store, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,7 @@ import { Fragen, Leistungen, Planung, Produkte } from './angebot.jsx';
 import { Aussehen, Betrieb, Sprachen } from './auftritt.jsx';
 import { Concierge } from './concierge.jsx';
 import { T, fehlend, now, useApp, wann } from './kern.js';
+import { KundeLoeschenSeite } from './loeschen.jsx';
 import { Profile } from './profile.jsx';
 import { Sperrliste } from './sperre.jsx';
 import { Form, Link, Speichern } from './teile.jsx';
@@ -93,7 +94,7 @@ function Passwort() {
 }
 const anaus = x => x ? ['an', 'gut'] : ['aus'];
 const seiten = ({ cfg, on }) => [
-  ['Alltag', [['online', Globe, 'Online-Buchung', 'Ein, aus und Buchungsprofile', Online, anaus(cfg.web)], ['urlaub', Palmtree, 'Urlaub und freie Tage', '', Urlaub], ['zeiten', Clock, 'Öffnungszeiten', 'Mit Pausen und Feiertagen', Zeiten], ['concierge', ConciergeBell, 'Concierge informieren', 'Nachricht zu Beginn und am Ende', Concierge, anaus(cfg.concierge.an)], ['sperre', Ban, 'Gesperrte Kunden', cfg.sperrliste.length ? `${cfg.sperrliste.length} gesperrt` : '', Sperrliste]]],
+  ['Alltag', [['online', Globe, 'Online-Buchung', 'Ein, aus und Buchungsprofile', Online, anaus(cfg.web)], ['urlaub', Palmtree, 'Urlaub und freie Tage', '', Urlaub], ['zeiten', Clock, 'Öffnungszeiten', 'Mit Pausen und Feiertagen', Zeiten], ['concierge', ConciergeBell, 'Concierge informieren', 'Nachricht zu Beginn und am Ende', Concierge, anaus(cfg.concierge.an)], ['sperre', Ban, 'Gesperrte Kunden', cfg.sperrliste.length ? `${cfg.sperrliste.length} gesperrt` : '', Sperrliste], ['loeschen', Trash2, 'Kundendaten löschen', 'Wenn ein Kunde es verlangt', KundeLoeschenSeite]]],
   ['Was du anbietest', [['leistungen', ListChecks, 'Angebote und Preise', cfg.services.length + (cfg.services.length === 1 ? ' Angebot' : ' Angebote'), Leistungen], ['planung', Gauge, 'Zeitplanung', `Slot ${cfg.slot} Min., Sicherheit ${cfg.sicher > 0 ? '+' : ''}${cfg.sicher} %`, Planung], ['fragen', MessageCircleQuestion, 'Fragen beim Buchen', cfg.felder.length ? `${cfg.felder.length} eigene` : 'nur Name und Nummer', Fragen], ['produkte', Package, 'Artikel zum Mitnehmen', '', Produkte, anaus(cfg.produkte.an)]]],
   ['Auftritt', [['betrieb', Store, 'Dein Betrieb', 'Name, Adresse, Impressum', BetriebSeite], ['aussehen', Paintbrush, 'Aussehen', 'Design, Farbe, Logo', Aussehen], ['sprachen', Languages, 'Sprachen', `${cfg.sprachen.an.length} aktiv`, Sprachen]]],
   ['Verbindungen', [['mail', Mail, 'E-Mail an Kunden', '', EMail, anaus(on.mail)], ['kalender', CalendarDays, 'Apple-Kalender', '', KalenderAbo], ['dep', CreditCard, 'Anzahlung', '', Anzahlung, anaus(on.dep)], ['wa', MessageCircle, 'WhatsApp automatisch', '', AutoWhatsApp, anaus(on.wa)], ['bot', Bot, 'Schutz vor Robotern', '', Schutz], ['pw', KeyRound, 'Passwort ändern', '', Passwort]]],

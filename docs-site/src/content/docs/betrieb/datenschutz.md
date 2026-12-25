@@ -16,9 +16,21 @@ Je Termin: Name, Handynummer, Angebot, Zeit und Sprache. Dazu, wenn angegeben, E
 | nicht gekommen, mit Anzahlung | 180 Tage nach dem Termin |
 | Zahlungsbelege ohne Namen | nach etwa acht Jahren |
 | gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |
+| alles zu einem Kunden, der es verlangt | sofort, wenn du es löschst |
 | gemerkte Termine im Browser des Kunden | nach 60 Tagen oder mit „Vergessen“ |
 
 Die Löschung läuft täglich um 10 Uhr. Gelöschtes lässt sich nicht zurückholen. Schreib dir also heraus, was du länger brauchst.
+
+## Auf Wunsch löschen
+
+Verlangt ein Kunde die Löschung, machst du das in der Verwaltung, siehe [Kundendaten löschen](/docs/verwaltung/kontakt/#kundendaten-löschen). Einiges liegt außerhalb der App oder bleibt:
+
+- Chats, SMS, Anrufe und Kontakte auf deinem Handy löschst du selbst.
+- Verschickte E-Mails stehen noch bei Resend, Zahlungen bei Stripe.
+- Der abonnierte Apple-Kalender entfernt den Termin beim nächsten Abgleich.
+- Eigene Zeiten und Urlaubsnotizen durchsucht die App nicht. Hast du dort einen Namen eingetragen, lösch ihn selbst.
+- Zahlungsbelege ohne Namen und offene Gutscheincodes bleiben.
+- Cloudflare kann den Speicher technisch bis zu 30 Tage zurücksetzen. So lange gibt es dort noch einen älteren Stand. Die App selbst greift darauf nicht zu.
 
 ## Wer noch beteiligt ist
 

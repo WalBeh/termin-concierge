@@ -491,7 +491,7 @@ export class Salon extends DurableObject {
     if (r.art === 'refund') {
       const s = await D.stripe(this.env, await this.secret('stripe'), 'POST', '/refunds', { payment_intent: x.pi }, 're-' + x.pi);
       this.sql.exec('INSERT OR IGNORE INTO zahlungen (sid, zeit, betrag, art, termin) VALUES (?, ?, ?, ?, ?)', s.id, Date.now(), -x.amount, 'zurück', r.termin);
-      if (b?.err) { this.save({ ...b, err: '' }); this.push(); } return;
+      b = this.byId(r.termin); if (b?.err) { this.save({ ...b, err: '' }); this.push(); } return; // neu lesen, der Termin kann inzwischen gelöscht sein
     }
     if (!b || (x.kind === 'bestaetigen' && b.st !== 'verify') || (['steht', 'erinnerung', 'verschoben', 'laenger'].includes(x.kind) && b.st !== 'ok') || (x.kind === 'laenger' && x.dur !== b.dur) || (x.kind === 'vorschlag' && b.st !== 'vor') || (x.kind === 'absage' && b.st !== 'off')) return; // inzwischen überholt
     { const x = this.sicht(b, c); b = x.b; c = { ...c, salon: x.salon }; } // ab hier wird nichts mehr gespeichert
@@ -547,6 +547,36 @@ export class Salon extends DurableObject {
     this.sql.exec('DELETE FROM zahlungen WHERE zeit < ?', Date.now() - 2920 * DAY);
     const c = this.cfg(), away = c.away.filter(a => a.to >= T.add(n.d, -KEEP_DAYS)), tage = Object.fromEntries(Object.entries(c.tage).filter(([d]) => d >= n.d));
     if (away.length !== c.away.length || Object.keys(tage).length !== Object.keys(c.tage).length) this.setCfg({ ...c, away, tage });
+  }
+
+  /* ---------- Kundendaten auf Wunsch löschen ---------- */
+  // Alle Termine eines Kunden, gesucht über Termin, Nummer oder E-Mail. Hat ein Treffer eine weitere Nummer oder E-Mail, zählt auch die.
+  spuren(x) {
+    const b0 = x.id ? this.byId(x.id) : null, phone = str(x.phone, 30), email = str(x.email, 120).toLowerCase(); must(!x.id || (b0 && b0.src !== 'priv' && b0.st !== 'hold'), 'Diesen Termin gibt es nicht mehr.', 409);
+    must(b0 || phone || email, 'Trag eine Handynummer oder E-Mail-Adresse ein.'); must(!phone || T.phoneOk(phone), 'Bitte prüf die Handynummer.'); must(!email || isMail(email), 'Bitte prüf die E-Mail-Adresse.');
+    const tel = new Set(phone ? [T.phoneKey(phone)] : []), mails = new Set(email ? [email] : []), da = new Set(), alle = this.rows("st <> 'hold'").filter(b => b.src !== 'priv');
+    for (let mehr = true; mehr;) { mehr = false; for (const b of alle) if (!da.has(b) && (b.id === b0?.id || (b.phone && tel.has(T.phoneKey(b.phone))) || (b.email && mails.has(b.email)))) { da.add(b); if (b.phone) tel.add(T.phoneKey(b.phone)); if (b.email) mails.add(b.email); mehr = true; } }
+    return { phone, email, tel, mails, termine: alle.filter(b => da.has(b)) };
+  }
+  // Solange zu einem kommenden Termin Geld offen ist, muss er zuerst abgesagt werden. Sonst wüsste niemand mehr, wem es gehört.
+  geldOffen(b) { return b.st === 'pay' ? 'zahlt' : b.pay && ['ok', 'vor'].includes(b.st) && T.toMs(b.d, b.s) > Date.now() ? 'anzahlung' : undefined; }
+  spurenZeigen(x, c) {
+    const { tel, termine } = this.spuren(x), offen = code => code && this.sql.exec('SELECT 1 FROM gutscheine WHERE code = ? AND benutzt IS NULL', code).toArray().length ? code : undefined;
+    return { termine: termine.map(b => ({ id: b.id, d: b.d, s: b.s, st: b.st, name: b.name, phone: b.phone, email: b.email, sname: b.sname, kommt: T.active(b) && T.toMs(b.d, b.s) > Date.now(), bezahlt: !!b.pay, geld: this.geldOffen(b), code: offen(b.end?.code || b.gut?.code) })), sperren: c.sperrliste.filter(s => tel.has(s.phone)) };
+  }
+  // ids: was weg soll, gesehen: was die Vorschau gezeigt hat. Kam inzwischen etwas dazu, wird nichts gelöscht.
+  // Zahlungsbelege und offene Rückzahlungen bleiben, darin stehen keine Namen. Neue Tabellen mit Kundendaten gehören auch hierher und in die Vorschau.
+  kundeLoeschen(x, c) {
+    const { phone, tel, termine } = this.spuren(x), liste = l => Array.isArray(l) ? l.map(String) : [], ids = new Set(liste(x.ids)), gesehen = new Set(liste(x.gesehen)), weg = termine.filter(b => ids.has(b.id));
+    must(gesehen.size === termine.length && termine.every(b => gesehen.has(b.id)) && weg.length === ids.size, 'Inzwischen hat sich etwas geändert. Es ist nichts gelöscht, bitte sieh noch einmal nach.', 409);
+    must(!weg.some(b => this.geldOffen(b)), 'Zu einem kommenden Termin gibt es eine Anzahlung. Sag ihn zuerst ab, dann kannst du löschen.', 409);
+    const nummern = new Set([...(phone ? [T.phoneKey(phone)] : []), ...weg.filter(b => b.phone).map(b => T.phoneKey(b.phone))]), betroffen = c.sperrliste.filter(s => tel.has(s.phone) && nummern.has(s.phone));
+    must(weg.length || betroffen.length, 'Es ist nichts zum Löschen ausgewählt.');
+    for (const b of weg) { this.sql.exec("DELETE FROM ausgang WHERE termin = ? AND art <> 'refund'", b.id); this.sql.exec('DELETE FROM bremse WHERE k = ?', 'wahl:' + b.id); this.drop(b.id); }
+    // Eine Sperre bleibt nur als Nummer, außer der Betrieb hebt sie gleich mit auf
+    if (betroffen.length) this.setCfg({ ...c, sperrliste: x.entsperren === true ? c.sperrliste.filter(s => !betroffen.includes(s)) : c.sperrliste.map(s => betroffen.includes(s) ? { ...s, name: '', grund: '' } : s) });
+    this.back = null; // sonst käme der Kunde über „Rückgängig“ zurück
+    return { anzahl: weg.length };
   }
 
   /* ---------- Anzahlung über Stripe ---------- */
@@ -719,6 +749,8 @@ export class Salon extends DurableObject {
         this.setCfg({ ...c, sperrliste: [{ phone, name: b ? b.name : str(x.name, 60), grund: str(x.grund, 120), seit: now.d }, ...c.sperrliste.filter(s => s.phone !== phone)] }); break;
       }
       case 'entsperren': this.setCfg({ ...c, sperrliste: c.sperrliste.filter(s => s.phone !== x.phone) }); break;
+      case 'kundeSuche': return json({ ok: true, ...this.spurenZeigen(x, c) });
+      case 'kundeLoeschen': Object.assign(out, this.kundeLoeschen(x, c)); break;
       case 'undo': {
         const u = this.back; must(u && u.id === x.undo, 'Das lässt sich nicht mehr rückgängig machen.', 409);
         for (const r of u.rows) {
