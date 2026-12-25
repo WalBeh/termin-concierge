@@ -121,6 +121,7 @@ async function fuellen(z, g) {
   await versuch(() => buche(14, 'David Test', tage[2], 840, 'kinder'));
   // Für „Zu erledigen“ jeder Weg einmal: nur Anruf (Festnetz, 030 23125 ist ebenfalls für Film reserviert), WhatsApp, SMS und E-Mail, dazu eine Absage, von der der Kunde noch nichts weiß
   await versuch(() => buche(17, 'Fritz Festnetz', tage[1], 540, 'herren', { phone: '+49 30 23125017' }));
+  await versuch(() => buche(23, 'Frida Festnetz', tage[2], 540, 'herren', { phone: '+49 30 23125023', email: 'frida@vorschau.test' }));
   await versuch(() => buche(18, 'Hakan Anfrage', tage[2], 900, 'bart'));
   await versuch(async () => {
     await op('cfg', { set: { mail: { aus: true } } });

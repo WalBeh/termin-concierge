@@ -79,6 +79,9 @@ try {
   { const hol = async () => (await verwaltung()).rows.find(x => x.token === t2.token), { id } = await hol(), r = await gut(op('confirm', { id, ohne: true })); let x = await hol(); a.deepEqual([x.st, x.msg.steht], ['ok', 'weg']); await gut(op('undo', { undo: r.undo })); x = await hol(); a.deepEqual([x.st, x.msg.steht], ['req', undefined]);
     // Geöffnet, aber nicht gesendet: Die Nachricht kommt wieder in die Liste, auch nach mehrmaligem Öffnen
     const r2 = await gut(op('confirm', { id })); for (const how of ['wa', 'sms']) await gut(op('mark', { id, kind: 'steht', how })); a.equal((await hol()).msg.steht, 'auf'); await gut(op('mark', { id, kind: 'steht', how: 'offen' })); a.equal((await hol()).msg.steht, 'offen'); a.equal((await op('mark', { id, kind: 'absage', how: 'offen' })).s, 400); a(r2.undo); }
+  // E-Mail-Adresse nachtragen: geprüft, klein geschrieben, rückgängig zu machen, nur für den Betrieb
+  { const hol = async () => (await verwaltung()).rows.find(x => x.token === t1.token), { id } = await hol(); a.equal((await op('email', { id, email: 'quatsch' })).s, 400); a.equal((await req('/api/admin/op', { op: 'email', id, email: 'x@test.at' })).s, 401);
+    const r = await gut(op('email', { id, email: ' Neu@Test.at ' })); a.equal((await hol()).email, 'neu@test.at'); await gut(op('undo', { undo: r.undo })); a.equal((await hol()).email, ''); }
   // Der Betrieb bestätigt, Nachricht steht in der Liste
   let v = await verwaltung(), b = v.rows.find(x => x.token === t1.token); await gut(op('confirm', { id: b.id }));
   v = await verwaltung(); b = v.rows.find(x => x.id === b.id); a.equal(b.st, 'ok'); a.equal(b.msg.steht, 'offen');

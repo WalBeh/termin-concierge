@@ -19,7 +19,8 @@ Unter „Alle zeigen“, am Computer rechts, steht die ganze Liste. Ein Tipp fü
 
 Du siehst nur, was bei diesem Kunden geht.
 
-- **WhatsApp** und **SMS** brauchen eine Handynummer. Bei Festnetz gibt es nur „Anrufen“.
+- **WhatsApp** und **SMS** brauchen eine Handynummer. Fehlt sie, steht auf der Karte ein gelber Hinweis „Keine Handynummer“, und du rufst an.
+- Verschickt die App E-Mails, kannst du bei einer Anfrage ohne Handynummer die **E-Mail-Adresse eintragen**, zum Beispiel am Telefon erfragt. Danach genügt „Bestätigen“, und der Kunde bekommt die E-Mail von selbst.
 - **E-Mail** gibt es, wenn der Kunde mit E-Mail gebucht hat, die App sie aber nicht selbst verschickt hat. Es öffnet sich dein eigenes Mailprogramm.
 
 ## Absage oder Vorschlag mitteilen
