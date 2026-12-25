@@ -21,8 +21,9 @@ import { Gewaehlt, Kalender, Leistungen, Wann, Wieder } from './zeiten.jsx';
 
 const LEER = { name: '', phone: '', email: '', adr: '', felder: {}, prod: {}, via: 'wa', okwa: false, pay: 'card', code: '', ok1: false, ok2: false, wait: false, wieder: false, wmail: '', merken: false, bot: '' };
 const tokenAus = () => location.hash.match(/^#t=([\w-]{20,40})$/)?.[1] || null;
-// Links aus der Erinnerung an den nächsten Termin: #wieder und #buchen nennen Angebot, Tag und Minute, #aus meldet ab
-const linkAus = () => { const m = location.hash.match(/^#(wieder|buchen)=([a-z][a-z0-9_-]{0,30})\.(\d{4}-\d\d-\d\d)\.(\d{1,4})$/), aus = location.hash.match(/^#aus=([0-9a-f]{32})$/)?.[1]; return aus ? { aus } : m && { art: m[1], svc: m[2], d: m[3], s: +m[4] }; };
+// Links aus der Erinnerung an den nächsten Termin: #wieder und #buchen nennen Angebot, Tag und Minute, #aus meldet ab.
+// #angebot=… ist der eigene Link eines Angebots, den der Betrieb verteilt
+const linkAus = () => { const a = location.hash.match(/^#angebot=([a-z][a-z0-9_-]{0,30})$/)?.[1]; if (a) return { art: 'angebot', svc: a }; const m = location.hash.match(/^#(wieder|buchen)=([a-z][a-z0-9_-]{0,30})\.(\d{4}-\d\d-\d\d)\.(\d{1,4})$/), aus = location.hash.match(/^#aus=([0-9a-f]{32})$/)?.[1]; return aus ? { aus } : m && { art: m[1], svc: m[2], d: m[3], s: +m[4] }; };
 // Jeder Schritt beim Buchen ist ein Eintrag im Verlauf des Browsers: { schritt: angebot | tag | uhrzeit | form, von, svc, tag, zeit, hid }.
 // So führt die Zurück-Taste einen Schritt zurück statt von der Seite weg, und Neuladen bleibt, wo man war. Am Computer stehen die ersten drei zusammen auf einer Seite.
 const SCHRITTE = ['angebot', 'tag', 'uhrzeit'], lage = () => { const x = history.state || {}, k = x.schritt === 'form' ? x.von : x.schritt; return { schritt: SCHRITTE.includes(k) ? k : 'angebot', svc: x.svc || null, tag: x.tag || null }; };
@@ -79,8 +80,9 @@ function App() {
     } catch (e) { if (nr !== lauf.current) return; if (e.daten?.taken) return zuSpaet(x); if (nochmal) gehe({ schritt: lage().schritt, von: null }, true); toast.error(c.fehler(e)); } finally { wartet.current = false; }
   }
   folge.current = x => {
-    if (!st.web || !da.some(s => s.id === x.svc)) return; gehe({ schritt: 'tag', von: null, svc: x.svc, tag: null }, true);
-    if (x.art === 'buchen') waehle(x); else { setUm({ d: x.d, s: x.s }); setWunsch(null); setSeite('schnell'); zuWann(); }
+    if (!st.web) return; if (!da.some(s => s.id === x.svc)) { if (x.art === 'angebot') toast.error(t('fehler.leistung')); return; }
+    gehe({ schritt: 'tag', von: null, svc: x.svc, tag: null }, true);
+    if (x.art === 'angebot') { if (!handy) zuWann(); } else if (x.art === 'buchen') waehle(x); else { setUm({ d: x.d, s: x.s }); setWunsch(null); setSeite('schnell'); zuWann(); }
   };
   const loslassen = () => history.back(); // gibt die Zeit frei, siehe verlauf
   const nimm = id => { setUm(null); setKnapp(false); setWunsch(null); gehe({ svc: id }, true); gehe({ schritt: 'tag', tag: null }); };
