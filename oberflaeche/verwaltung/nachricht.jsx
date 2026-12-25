@@ -43,7 +43,7 @@ export function Wege({ label, klein, ...p }) {
 export function KontaktAufnehmen({ b }) {
   const { kontakt } = useApp(), text = kontakt(b);
   return <section className="grid gap-2" aria-label="Kontakt aufnehmen"><div className="flex flex-wrap items-baseline justify-between gap-x-3"><b className="font-medium">Kontakt aufnehmen</b><span className="text-muted-foreground tabular-nums">{b.phone}</span></div>
-    <div className="grid grid-flow-col auto-cols-fr gap-2">{T.mobil(b.phone) && <><Button variant="outline" className="px-2" asChild><a href={N.weg.wa(b.phone, text)} target="_blank" rel="noopener"><MessageCircle />WhatsApp</a></Button><Button variant="outline" className="px-2" asChild><a href={N.weg.sms(b.phone, text)}><MessageSquareText />SMS</a></Button></>}<Button variant="outline" className="px-2" asChild><a href={'tel:' + b.phone.replace(/\s/g, '')}><Phone />Anrufen</a></Button></div></section>;
+    <div className="grid grid-flow-col auto-cols-fr gap-2">{T.mobil(b.phone) && <><Button variant="outline" className="rounded-full px-2" asChild><a href={N.weg.wa(b.phone, text)} target="_blank" rel="noopener"><WaZeichen className="size-4.5" />WhatsApp</a></Button><Button variant="outline" className="rounded-full px-2" asChild><a href={N.weg.sms(b.phone, text)}><MessageSquareText />SMS</a></Button></>}<Button variant="outline" className="rounded-full px-2" asChild><a href={'tel:' + b.phone.replace(/\s/g, '')}><Phone />Anrufen</a></Button></div></section>;
 }
 // Eine Zeit ist frei geworden: Wer wollte früher kommen?
 export function Frueher({ d, s }) {
