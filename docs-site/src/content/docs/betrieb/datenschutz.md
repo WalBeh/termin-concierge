@@ -55,6 +55,7 @@ Verlangt ein Kunde die Löschung, machst du das in der Verwaltung, siehe [Kunden
 ## Wer noch beteiligt ist
 
 - **Cloudflare:** Betrieb und Speicher
+- **KI-Übersetzung:** läuft bei Cloudflare. Sie bekommt nur deine eigenen öffentlichen Texte, zum Beispiel Namen von Angeboten, und deine Tätigkeit, nie Daten von Kunden. Wo Cloudflare sie ausführt, legt die App nicht fest, das kann auch außerhalb der EU sein.
 - **Resend:** nur wenn E-Mail an ist. Meldet auf Wunsch, ob E-Mails zugestellt wurden.
 - **Meta:** wenn du per WhatsApp schreibst
 - **Dein Concierge:** nur wenn eingeschaltet. Er bekommt Beginn und Ende, auf Wunsch die Adresse des Termins.

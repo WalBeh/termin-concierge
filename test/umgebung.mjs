@@ -9,9 +9,9 @@ import a from 'node:assert/strict';
 import '../gemeinsam/logic.js';
 export const T = globalThis.Termin, zufall = () => randomBytes(32).toString('base64url'), warte = ms => new Promise(r => setTimeout(r, ms));
 
-export async function installation(port, { schluessel = zufall(), appSecret = zufall() } = {}) {
+export async function installation(port, { schluessel = zufall(), appSecret = zufall(), dienste = 'http://127.0.0.1:9' } = {}) {
   const daten = mkdtempSync(join(tmpdir(), 'termine-')), U = `http://127.0.0.1:${port}`, code = 'code-' + zufall(); let cookie = '', nr = 0;
-  const proc = spawn('npx', ['wrangler', 'dev', '--port', port, '--ip', '127.0.0.1', '--inspector-port', port + 100, '--persist-to', daten, '--var', 'LOKAL:1', '--var', 'NAME:test-app', '--var', 'TEST_DIENSTE:http://127.0.0.1:9', '--var', 'APP_SECRET:' + appSecret, '--var', 'SETUP_CODE:' + code, '--var', 'KUNDEN_SCHLUESSEL:' + schluessel, '--show-interactive-dev-session=false'],
+  const proc = spawn('npx', ['wrangler', 'dev', '--port', port, '--ip', '127.0.0.1', '--inspector-port', port + 100, '--persist-to', daten, '--var', 'LOKAL:1', '--var', 'NAME:test-app', '--var', 'TEST_DIENSTE:' + dienste, '--var', 'APP_SECRET:' + appSecret, '--var', 'SETUP_CODE:' + code, '--var', 'KUNDEN_SCHLUESSEL:' + schluessel, '--show-interactive-dev-session=false'],
     { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: '1' } });
   let log = ''; for (const s of [proc.stdout, proc.stderr]) s.on('data', x => { log += x; if (process.env.LAUT) process.stdout.write(x); });
   const signal = s => { try { process.kill(-proc.pid, s); } catch {} };
@@ -22,7 +22,7 @@ export async function installation(port, { schluessel = zufall(), appSecret = zu
     U, req, gut, op, verwaltung, schluessel, appSecret, log: () => log,
     zeile: async token => (await verwaltung()).rows.find(b => b.token === token),
     // Erst nach dem Beenden aufrufen, dann gehört die Datenbank dem Test
-    db: f => { for (const x of readdirSync(daten, { recursive: true, withFileTypes: true })) if (x.name.endsWith('.sqlite')) { const db = new DatabaseSync(join(x.parentPath, x.name)); try { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'termine'").get()) return f(db); } finally { db.close(); } } throw new Error('Datenbank nicht gefunden'); },
+    db: f => { for (const x of readdirSync(daten, { recursive: true, withFileTypes: true })) if (x.name.endsWith('.sqlite')) { const db = new DatabaseSync(join(x.parentPath, x.name), { timeout: 8000 }); /* der beendete Server gibt die Datei manchmal erst kurz danach frei */ try { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'termine'").get()) return f(db); } finally { db.close(); } } throw new Error('Datenbank nicht gefunden'); },
     runter: async () => { await beende(); for (let i = 0; i < 40; i++) { try { await fetch(U + '/api/version'); await warte(100); } catch { return; } } },
     weg: async () => { await app.runter(); rmSync(daten, { recursive: true, force: true }); },
   };

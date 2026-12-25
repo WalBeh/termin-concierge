@@ -68,6 +68,7 @@ flagge: at
 ## Auswahl
 
 - wahl.leistung: Was dürfen wir für dich tun?
+- wahl.ki: Teilweise mit KI übersetzt
 - wahl.wann: Wann passt es dir?
 - wahl.tipp: Unser Vorschlag für dich
 - wahl.tipp.ja: Passt, nehme ich

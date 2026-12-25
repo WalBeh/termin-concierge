@@ -9,6 +9,8 @@ export const wann = (b, c) => `${tagText(b, c.now, c.lang)}, ${c.t('zeit.uhr', {
 export const fest = (b, c) => `${T.dayName(b.d, { d: '2000-01-01' }, c.lang)}, ${T.dateText(b.d, c.lang)}, ${c.t('zeit.uhr', { zeit: T.hm(b.s) })}`;
 // Namen, die der Betrieb vergeben hat, in der Sprache des Kunden
 export const name = (c, b) => c.t('inhalt.leistung.' + (b.svc || b.id)) || b.sname || b.name;
+// Dezenter Hinweis, sobald in dieser Sprache etwas von der KI übersetzt ist
+export const kiHinweis = c => c.ki ? c.t('wahl.ki') : '';
 export const dauer = (c, n) => S.dauer({ 'zeit.minuten': c.t('zeit.minuten'), 'zeit.stunden': c.t('zeit.stunden') }, n, c.lang);
 export const takt = (c, r) => S.takt(Object.fromEntries(['tagen', 'woche', 'wochen', 'monat', 'monaten'].map(k => ['zeit.in.' + k, c.t('zeit.in.' + k)])), r);
 export const preis = (c, s) => s.price == null ? (s.ab ? c.t('preis.offen') : '') : !s.price ? c.t('preis.frei') : s.ab ? c.t('preis.ab', { preis: c.geld(s.price) }) : c.geld(s.price);

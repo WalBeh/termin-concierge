@@ -21,7 +21,7 @@ try {
   const datei = join(heim, 'termin-schluessel-selfservice-abcdef.txt'), schluessel = () => readFileSync(datei, 'utf8').match(/^[A-Za-z0-9_-]{43}$/m)[0], ziel = ['--konto', konto, '--domain', 'keine'], geheim = [];
 
   // Neu installieren: der Plan legt nichts an, danach steht der Schlüssel in der Datei und bei Cloudflare
-  setze({}); a.equal(ruf('installieren', ...ziel).s, 0); a(!existsSync(datei)); let r = ruf('installieren', ...ziel, '--ja'); a.equal(r.s, 0, r.t); a(r.t.includes(datei)); geheim.push(schluessel()); a.equal(lies().secrets.KUNDEN_SCHLUESSEL, geheim[0]); a.notEqual(lies().secrets.APP_SECRET, geheim[0]); if (process.platform !== 'win32') a.equal(statSync(datei).mode & 0o777, 0o600);
+  setze({}); a.equal(ruf('installieren', ...ziel).s, 0); a(!existsSync(datei)); let r = ruf('installieren', ...ziel, '--ja'); a.equal(r.s, 0, r.t); a(r.t.includes(datei)); geheim.push(schluessel()); a.equal(lies().secrets.KUNDEN_SCHLUESSEL, geheim[0]); a.deepEqual(JSON.parse(readFileSync(join(app, 'wrangler.installation.json'), 'utf8')).ai, { binding: 'AI' }, 'Anschluss für die Übersetzung'); a.notEqual(lies().secrets.APP_SECRET, geheim[0]); if (process.platform !== 'win32') a.equal(statSync(datei).mode & 0o777, 0o600);
   a.match(ruf('status').t, /der Schlüssel passt/); a.equal(ruf('aktualisieren').s, 0, 'spätere Updates fragen nicht mehr'); a.equal(lies().secrets.KUNDEN_SCHLUESSEL, geheim[0]);
   // Secret verloren: kein neuer Schlüssel von selbst, sondern der gesicherte
   { const w = lies(); delete w.secrets.KUNDEN_SCHLUESSEL; setze(w); r = ruf('aktualisieren', '--ja'); a.equal(r.s, 1); a.match(r.t, /schluessel --datei/); a.equal(lies().hoch, w.hoch); a.equal(ruf('status').s, 1); }

@@ -14,7 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Feld } from '@/components/feld';
+import { Feld, Schalter } from '@/components/feld';
 import { Flagge, Marke } from '@/components/piktogramm';
 import { DESIGNS } from '@/designs';
 import { api } from '@/lib/server';
@@ -70,10 +70,10 @@ function NeueSprache({ start = '', onFertig }) {
   </div>;
 }
 
-function Text({ k, vorlage, wert, code, eigen, onNeu }) {
+function Text({ k, vorlage, wert, code, eigen, ki, onNeu }) {
   const { tu } = useApp(), [v, setV] = useState(wert || ''), id = 'tx-' + k; useEffect(() => setV(wert || ''), [wert]);
   const gesichert = useOffen(v);
-  return <div className="grid gap-1.5 border-t py-3"><Label htmlFor={id} className="font-normal text-muted-foreground">{vorlage}</Label><Textarea id={id} rows={1} className="min-h-11 [field-sizing:content]" placeholder="Noch nicht übersetzt" value={v} onChange={e => setV(e.target.value)} />
+  return <div className="grid gap-1.5 border-t py-3"><Label htmlFor={id} className="font-normal text-muted-foreground">{vorlage}{ki && <span className="text-xs"> · Mit KI übersetzt</span>}</Label><Textarea id={id} rows={1} className="min-h-11 [field-sizing:content]" placeholder="Noch nicht übersetzt" value={v} onChange={e => setV(e.target.value)} />
     {(v !== (wert || '') || eigen) && <div className="flex gap-1">{v !== (wert || '') && <Button size="sm" onClick={async () => { if (await tu('spracheText', { code, key: k, text: v }, { ok: 'Gespeichert.' })) { gesichert(); onNeu(); } }}>Speichern</Button>}{eigen && <Button size="sm" variant="ghost" onClick={async () => { if (await tu('spracheText', { code, key: k, text: '' }, { ok: 'Zurückgesetzt.' })) onNeu(); }}>Zurücksetzen</Button>}</div>}</div>;
 }
 function SpracheBlatt({ code, onZu }) {
@@ -85,15 +85,17 @@ function SpracheBlatt({ code, onZu }) {
     <TabsContent value="texte" className="grid gap-3"><div className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" /><Input className="pl-10" aria-label="Text suchen" placeholder="Text suchen" value={q} onChange={e => setQ(e.target.value)} /></div>
       {p.fehlt.length > 0 && !q && <Alert variant="warnung"><AlertDescription>{p.fehlt.length === 1 ? 'Ein Text fehlt noch. Hier steht nur dieser.' : `${p.fehlt.length} Texte fehlen noch. Hier stehen nur diese.`} <Button variant="link" className="min-h-0" onClick={() => setQ(' ')}>Alle zeigen</Button></AlertDescription></Alert>}
       <p className="text-sm text-muted-foreground">Wörter in Klammern wie {'{betrieb}'} ersetzt die App. Sie müssen im Text bleiben.</p>
-      {gruppen.map(([g, l]) => <section key={g}><h3 className="pb-2 font-bold">{g}</h3>{l.map(([k, a]) => <Text key={k} k={k} vorlage={a} wert={p.texte[k]} code={code} eigen={p.eigen.includes(k)} onNeu={lade} />)}</section>)}{!gruppen.length && <p className="text-muted-foreground">Dazu gibt es keinen Text.</p>}</TabsContent>
+      {gruppen.map(([g, l]) => <section key={g}><h3 className="pb-2 font-bold">{g}</h3>{l.map(([k, a]) => <Text key={k} k={k} vorlage={a} wert={p.texte[k]} code={code} eigen={p.eigen.includes(k)} ki={p.ki.includes(k)} onNeu={lade} />)}</section>)}{!gruppen.length && <p className="text-muted-foreground">Dazu gibt es keinen Text.</p>}</TabsContent>
     <TabsContent value="md" className="grid gap-5"><Button variant="outline" className="justify-self-start" onClick={() => laden(p)}><Download />{code}.md herunterladen</Button><NeueSprache key={p.md} start={p.md} onFertig={lade} />
       {(!m.dabei || m.geaendert) && <Rueckfrage titel={m.dabei ? 'Alle Änderungen zurücknehmen?' : `${m.name} löschen?`} text={m.dabei ? 'Danach gelten wieder die mitgelieferten Texte.' : 'Das Sprachpaket ist danach weg. Lad es vorher herunter, wenn du es behalten willst.'} ja={m.dabei ? 'Zurücknehmen' : 'Löschen'} onJa={async () => { if (await tu('spracheWeg', { code }, { ok: 'Erledigt.' })) m.dabei ? lade() : onZu(); }}><Button variant="ghost" className="justify-self-start text-destructive"><Trash2 />{m.dabei ? 'Eigene Änderungen verwerfen' : 'Sprache löschen'}</Button></Rueckfrage>}</TabsContent></Tabs>;
 }
 export function Sprachen() {
-  const { cfg, tu, sprachen } = useApp(), { std, an } = cfg.sprachen, [auf, setAuf] = useState(null), setze = (x, ok) => tu('cfg', { set: { sprachen: { std, an, ...x } } }, { ok });
+  const { cfg, tu, sprachen, ki } = useApp(), { std, an } = cfg.sprachen, [auf, setAuf] = useState(null), setze = (x, ok) => tu('cfg', { set: { sprachen: { std, an, ...x } } }, { ok });
   return <div className="grid gap-5">
     <Feld label="Standardsprache" hint="Gilt, wenn der Browser eines Kunden keine der aktiven Sprachen spricht." liste={sprachen.map(s => [s.code, s.name])} value={std} onChange={v => setze({ std: v, an: an.filter(x => x !== std || !/^de/.test(v) || !/^de/.test(std)) }, 'Standardsprache geändert.')} />
     <div className="grid gap-2"><span className="font-medium">Sprachen für Kunden</span><p className="text-sm text-muted-foreground">Kunden wählen oben rechts aus einer Liste. Tipp auf den Stift, um Texte zu ändern.</p><ItemGroup>{[...sprachen].sort((a, b) => an.includes(b.code) - an.includes(a.code)).map(s => <Item key={s.code}><Flagge code={s.flagge} className="size-8" /><ItemContent><ItemTitle>{s.name}</ItemTitle>{(s.code === std || !s.dabei) && <ItemDescription>{s.code === std ? 'Standard' : 'Von dir'}</ItemDescription>}</ItemContent><ItemActions><Button variant="ghost" size="icon" aria-label={`${s.name} bearbeiten`} onClick={() => setAuf(s.code)}><Pencil /></Button><Switch aria-label={`${s.name} für Kunden`} disabled={s.code === std} checked={an.includes(s.code)} onCheckedChange={v => setze({ an: v ? [...an, s.code] : an.filter(x => x !== s.code) }, v ? `${s.name} ist an.` : `${s.name} ist aus.`)} /></ItemActions></Item>)}</ItemGroup></div>
+    {an.length > 1 && <div data-slot="ki" className="grid gap-2"><Schalter checked={cfg.uebersetzen} onCheckedChange={v => tu('cfg', { set: { uebersetzen: v } }, { ok: v ? 'Die KI übersetzt, was fehlt.' : 'Ausgeschaltet. Kunden sehen das Original oder deine eigenen Übersetzungen.' })} hint="Angebote, Fragen, Artikel und dein Satz unter dem Namen. Kunden sehen dazu einen kleinen Hinweis. Lies die Texte einmal durch, ausbessern kannst du sie im Angebot oder mit dem Stift.">Deine Texte mit KI übersetzen</Schalter>
+      {cfg.uebersetzen && ki.offen > 0 && (ki.grund ? <Alert variant="warnung"><AlertDescription className="grid justify-items-start gap-2">{ki.grund === 'kontingent' ? 'Für heute ist das kostenlose Kontingent bei Cloudflare verbraucht. Morgen geht es von selbst weiter.' : 'Die Übersetzung ist gerade nicht erreichbar. Die App versucht es von selbst wieder.'} Bis dahin sehen Kunden das Original.<Button size="sm" variant="outline" onClick={() => tu('kiJetzt', {}, { leise: true })}>Jetzt noch einmal</Button></AlertDescription></Alert> : <p className="text-sm text-muted-foreground" role="status">Wird gerade übersetzt …</p>)}</div>}
     <Button variant="outline" className="justify-self-start" onClick={() => setAuf('neu')}><Plus />Neue Sprache mit KI</Button>
     <Sheet open={!!auf} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neue Sprache' : sprachen.find(s => s.code === auf)?.name || ''}>{auf === 'neu' ? <NeueSprache onFertig={() => setAuf(null)} /> : auf && <SpracheBlatt code={auf} onZu={() => setAuf(null)} />}</SheetContent></Sheet></div>;
 }

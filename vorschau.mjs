@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Startet einen Stand der App auf dem eigenen Rechner, mit Testdaten. Nichts geht zu Cloudflare, keine E-Mail und keine Zahlung verlässt den Rechner.
-// Aufruf: npm run vorschau -- 13 (Pull Request) | <branch> | main     dazu --neu (Testdaten neu anlegen)     npm run vorschau -- stopp
+// Aufruf: npm run vorschau -- 13 (Pull Request) | <branch> | main     dazu --neu (Testdaten neu anlegen), --ki (echte Übersetzung)     npm run vorschau -- stopp
+// Mit --ki übersetzt die echte KI über die eigene Anmeldung bei Cloudflare (npx wrangler login) und deren Tageskontingent. Dorthin gehen dann nur Texte der Angebote. Ohne --ki antworten feste Beispiele.
 // Alles liegt unter .vorschau/, je Stand getrennt. Der eigene Arbeitsstand, .installation.json und .dev.vars in diesem Ordner bleiben unberührt.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
@@ -13,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HIER = dirname(fileURLToPath(import.meta.url)), ORDNER = join(HIER, '.vorschau'), PID = join(ORDNER, 'pid');
 const PORT = 8750, POST = 8751, PRUEF = 8752, APP = `http://localhost:${PORT}`, UEBERSICHT = `http://localhost:${POST}`;
 const PASSWORT = 'vorschau-lokal'; // gilt nur für die Testdaten auf diesem Rechner
-const args = process.argv.slice(2), neu = args.includes('--neu'), wunsch = args.find(x => !x.startsWith('--')) || 'main';
+const args = process.argv.slice(2), neu = args.includes('--neu'), echteKi = args.includes('--ki'), wunsch = args.find(x => !x.startsWith('--')) || 'main';
 const sag = (...t) => console.log(...t), warte = ms => new Promise(r => setTimeout(r, ms));
 class Stopp extends Error {}
 const stopp = t => { throw new Stopp(t); };
@@ -56,7 +57,7 @@ function daten(z) {
 
 function server(z, g) {
   const c = JSON.parse(readFileSync(join(z.app, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
-  for (const k of ['account_id', 'routes', 'route', 'env']) delete c[k];
+  for (const k of ['account_id', 'routes', 'route', 'env', 'ai']) delete c[k]; if (echteKi) c.ai = { binding: 'AI', remote: true };
   Object.assign(c, { name: 'vorschau-lokal', main: 'vorschau-eingang.js', vars: { NAME: 'vorschau', LOKAL: '1', TEST_DIENSTE: `http://127.0.0.1:${POST}/dienst` } });
   writeFileSync(join(z.app, 'wrangler.vorschau.json'), JSON.stringify(c, null, 2));
   writeFileSync(join(z.app, '.dev.vars'), `APP_SECRET=${g.secret}\nSETUP_CODE=${g.code}\nKUNDEN_SCHLUESSEL=${g.kunden}\n`, { mode: 0o600 });
@@ -95,11 +96,21 @@ function postfach(z) {
     if (q.url === '/dienst/resend/webhooks') { if (q.method === 'POST') { const x = JSON.parse(b); merkeHaken({ id: 'lokal', status: 'enabled', endpoint: x.endpoint, events: x.events, signing_secret: 'whsec_' + randomBytes(24).toString('base64') }); return json({ id: haken.id, signing_secret: haken.signing_secret }); } return json({ data: haken ? [{ ...haken, signing_secret: undefined }] : [] }); }
     if (q.url === '/dienst/resend/webhooks/lokal' && haken) { const x = haken; if (q.method === 'DELETE') { haken = null; rmSync(hakenDatei, { force: true }); } return json(x); }
     const mel = q.method === 'POST' && q.headers.origin === UEBERSICHT && q.url.match(/^\/melde\/(\d+)$/), art = mel && new URLSearchParams(b).get('art'); if (mel && Object.hasOwn(ART, art)) return melde(+mel[1], art).then(() => { r.writeHead(303, { Location: '/' }); r.end(); });
+    if (q.url.startsWith('/dienst/ki/')) { // nachgestellte Übersetzung: feste Beispiele zu den Testdaten, was nicht dabei ist, bleibt im Original
+      const m = JSON.parse(b).messages, i = SPRACHEN.findIndex(([, name]) => m[0].content.includes(`language: ${name}`)); return json({ response: Object.fromEntries(Object.entries(JSON.parse(m.at(-1).content)).flatMap(([k, { text }]) => BEISPIELE[text]?.[i] ? [[k, BEISPIELE[text][i]]] : [])) });
+    }
     if (q.url.startsWith('/dienst/')) return json({ message: 'In der Vorschau gibt es das nicht.', error: { message: 'In der Vorschau gibt es das nicht.' } }, 400);
     const m = post[q.url.match(/^\/post\/(\d+)$/)?.[1]]; if (m) return html(m.html); if (q.url === '/') return html(seite());
     r.writeHead(404); r.end();
   }); }).listen(POST, '127.0.0.1');
 }
+
+// Beispiele für die nachgestellte Übersetzung. Sie stammen aus einem echten Lauf vom 25.12.2026, samt kleiner Schwächen.
+const SPRACHEN = [['en', 'English'], ['tr', 'Turkish'], ['it', 'Italian'], ['es', 'Spanish'], ['fr', 'French'], ['bs', 'Bosnian'], ['ro', 'Romanian'], ['hu', 'Hungarian']], BEISPIELE = {
+  'Ansatzfarbe': ['Root touch-up', 'Kök boyası', 'Ritocco colore radici', 'Retoque de raíz', 'Retouche racines', 'Boja na korijenu', 'Colorare rădăcini', 'Gyökérszín'],
+  'Ab 2 cm Nachwuchs, dauert etwa 90 Minuten.': ['For regrowth of at least 2 cm; takes approx. 90 minutes.', '2 cm uzamadan itibaren, yaklaşık 90 dakika sürer.', 'Da 2 cm di ricrescita, durata circa 90 minuti.', 'A partir de 2 cm de crecimiento, dura unos 90 minutos.', 'À partir de 2 cm de repousse, durée environ 90 minutes.', 'Od 2 cm rasta, traje oko 90 minuta.', 'De la 2 cm de creștere, durează aproximativ 90 de minute.', '2 cm-nél több növekedés, kb. 90 perc.'],
+  'Hochsteckfrisur für die Braut': ['Bridal updo', 'Gelin topuzu', 'Acconciatura raccolta per la sposa', 'Peinado recogido para novia', 'Chignon de mariée', 'Visoka frizura za mladu', 'Coafură de mireasă', 'Felsőfésű frizura a menyasszonynak'],
+};
 
 /* ---------- Testdaten ----------
    Die Nummern sind bei der Bundesnetzagentur für Film und Fernsehen reserviert (0171 39200 00 bis 99), sie gehören niemandem.
@@ -116,6 +127,11 @@ async function fuellen(z, g) {
   await op('secret', { name: 'resend', value: 're_vorschau_lokal' }); await op('cfg', { set: { mail: { from: 'termine@vorschau.test' } } }); await op('mailTest');
   // Was ein älterer Stand noch nicht kann, fehlt dort einfach
   const versuch = async f => { try { await f(); } catch (e) { sag('  Ein Teil der Testdaten fehlt: ' + e.message); } };
+  // Eigene Angebote in allen mitgelieferten Sprachen (ab 2.28)
+  await versuch(async () => {
+    const v = await ruf('/api/admin'), neu = (id, name, icon, price, info = '') => ({ id, name, icon, price, info, ort: 'hier' }); if (v.cfg.uebersetzen === undefined) return;
+    await op('cfg', { set: { sprachen: { std: 'de', an: ['de', ...SPRACHEN.map(x => x[0])] }, services: [...v.cfg.services, neu('ansatz', 'Ansatzfarbe', 'palette', 48, 'Ab 2 cm Nachwuchs, dauert etwa 90 Minuten.'), neu('braut', 'Hochsteckfrisur für die Braut', 'sparkles', 120)] } });
+  });
   await versuch(() => op('cfg', { set: { sprachen: { std: 'de', an: ['de', 'en', 'tr', 'it', 'es', 'fr', 'bs', 'ro', 'hu'] } } })); // ab 2.27 alle dabei
   const tage = []; for (let d = T.add(T.wien(Date.now()).d, 1); tage.length < 4; d = T.add(d, 1)) if (T.hours(d)) tage.push(d);
   const wer = (n, name) => ({ name, phone: '+49 171 39200' + String(n).padStart(2, '0') }), buche = (n, name, d, s, svc, x = {}) => ruf('/api/book', { ...wer(n, name), d, s, svc, via: 'wa', lang: 'de', ...x });

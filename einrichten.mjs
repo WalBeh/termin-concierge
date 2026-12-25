@@ -118,6 +118,7 @@ const KUNDENDATEN = {
 };
 function schreibeConfig(z) {
   const c = JSON.parse(readFileSync(join(HIER, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  c.ai = { binding: 'AI' }; // Übersetzung der Angebote. Steht nicht in wrangler.jsonc, weil es dafür auf dem eigenen Rechner nichts Nachgestelltes gibt.
   Object.assign(c, { name: z.name, account_id: z.konto, workers_dev: !z.domain, vars: { NAME: z.name, ...(z.kennung && z.kennung !== APP ? { KENNUNG: z.kennung } : {}), ...(z.domain ? { HOST: z.domain } : {}), ...(z.frueher.length ? { FRUEHER: z.frueher.join() } : {}), ...(z.test ? { TEST: '1' } : {}), ...(z.beta ? { BETA: '1' } : {}) }, ...(z.domain ? { routes: [z.domain, ...z.frueher].map(pattern => ({ pattern, custom_domain: true })) } : {}) });
   if (z.test || z.beta || z.frueher.length) c.assets.run_worker_first = true; // Testversion: auch Seiten und Schriften nur mit Passwort. Umzug: auch Seiten weiterleiten.
   writeFileSync(CONFIG, JSON.stringify(c, null, 2) + '\n');

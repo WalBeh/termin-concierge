@@ -2,6 +2,8 @@
 import { ChevronDown, ChevronRight, Clock, Copy, ImageUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Entscheidung } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
@@ -18,9 +20,10 @@ import { Auswahl } from '@/components/ui/select';
 import { Feld, Haken, Schalter } from '@/components/feld';
 import { Switch } from '@/components/ui/switch';
 import { Zeitraum } from '@/components/zeitraum';
-import { GRUPPEN, Piktogramm } from '@/components/piktogramm';
+import { Flagge, GRUPPEN, Piktogramm } from '@/components/piktogramm';
 import { bildUrl, oeffneBild, rechneBild } from '@/lib/bild';
 import { useOffen } from '@/lib/offen';
+import { api } from '@/lib/server';
 import { cn, waehrung } from '@/lib/utils';
 import { DAUERN, T, dauer, now, preis, stand, tagKurz, takt, useApp } from './kern.js';
 import { Form, Speichern } from './teile.jsx';
@@ -134,6 +137,21 @@ function DirektLink({ id }) {
   return <div data-slot="direktlink" className="grid gap-2"><b className="font-medium">Eigener Link</b><p className="text-sm text-muted-foreground">Öffnet die Kundenseite gleich mit diesem Angebot. Zum Beispiel für Instagram, eine Nachricht oder einen QR-Code.</p>
     <div className="flex flex-wrap items-center gap-2"><code className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 text-sm break-all select-all">{link}</code><Button variant="outline" onClick={kopiere}><Copy />Kopieren</Button></div></div>;
 }
+// Was Kunden in anderen Sprachen lesen. Die KI übersetzt nach dem Speichern, hier lässt sich jeder Text ausbessern. Eigene Texte überschreibt sie nicht.
+const HERKUNFT = { ki: ['secondary', 'Mit KI übersetzt'], eigen: ['outline', 'Von dir'], fest: ['outline', 'Mitgeliefert'] };
+function Uebersetzt({ code, x, name, onNeu }) {
+  const { tu } = useApp(), [v, setV] = useState(x.text), info = x.key.endsWith('.info'), [variant, text] = HERKUNFT[x.art] || ['warnung', 'Kunden sehen das Original']; useEffect(() => setV(x.text), [x.text]);
+  const gesichert = useOffen(v), sichern = async (t, ok) => { if (await tu('spracheText', { code, key: x.key, text: t }, { ok })) { gesichert(); onNeu(); } };
+  return <div className="grid gap-1.5"><Textarea rows={1} className="min-h-11 [field-sizing:content]" lang={code} maxLength={info ? 400 : 150} aria-label={`${info ? 'Beschreibung' : 'Name'} auf ${name}`} placeholder={info ? 'Beschreibung' : 'Name'} value={v} onChange={e => setV(e.target.value)} />
+    <div className="flex flex-wrap items-center gap-2"><Badge variant={variant}>{text}</Badge>{v !== x.text && v.trim() && <Button size="sm" onClick={() => sichern(v, 'Gespeichert.')}>Speichern</Button>}{x.art === 'eigen' && <Button size="sm" variant="ghost" onClick={() => sichern('', 'Zurückgesetzt.')}>Zurücksetzen</Button>}</div></div>;
+}
+function Uebersetzungen({ id }) {
+  const { sv, ki, cfg } = useApp(), [l, setL] = useState(null), lade = () => api('/admin/angebot/' + id).then(r => setL(r.sprachen), () => setL([])); useEffect(() => { lade(); }, [id, sv]);
+  if (!l?.length) return null;
+  const ohne = l.filter(s => s.texte.some(x => !x.art)).length;
+  return <Collapsible data-slot="uebersetzungen"><CollapsibleTrigger asChild><Item asChild variant="outline"><button type="button" className="group w-full hover:bg-accent/60"><ItemContent><ItemTitle>In anderen Sprachen</ItemTitle><ItemDescription>{ohne ? cfg.uebersetzen && ki.offen && !ki.grund ? 'Wird gerade übersetzt …' : `In ${ohne === 1 ? 'einer Sprache' : `${ohne} Sprachen`} sehen Kunden das Original` : l.length === 1 ? l[0].name : `${l.length} Sprachen, ansehen und ausbessern`}</ItemDescription></ItemContent><ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" /></button></Item></CollapsibleTrigger>
+    <CollapsibleContent className="grid grid-cols-1 gap-5 px-1 pt-4">{l.map(s => <section key={s.code} className="grid gap-2"><h3 className="flex items-center gap-2 font-medium"><Flagge code={s.flagge} className="size-5" />{s.name}</h3>{s.texte.map(x => <Uebersetzt key={x.key} code={s.code} name={s.name} x={x} onNeu={lade} />)}</section>)}</CollapsibleContent></Collapsible>;
+}
 // Bestehendes Angebot: alle Teile auf einen Blick, nur der angetippte ist offen
 function LeistungBlatt({ s, onOk, onWeg }) {
   const { cfg } = useApp(), e = useEntwurf(s, onOk), [auf, setAuf] = useState(null);
@@ -148,13 +166,16 @@ function LeistungBlatt({ s, onOk, onWeg }) {
 }
 export function Leistungen() {
   const { cfg, tu } = useApp(), l = cfg.services, [auf, setAuf] = useState(null), s = auf === 'neu' ? { id: '', name: '', icon: cfg.look.icon, dur: null, puf: 0, price: null, ab: false, ort: 'hier', info: '' } : l[auf];
-  const sichern = async (services, ok) => { if (await tu('cfg', { set: { services } }, { ok })) setAuf(null); };
+  // Hat der Betrieb Übersetzungen selbst geschrieben und ändert nun das Original, entscheidet er, ob sie noch passen
+  const [frage, setFrage] = useState(null);
+  const sichern = async (services, ok, x = { fragen: true }) => { const r = await tu('cfg', { set: { services }, ...x }, { fn: r => r.frage ? '' : ok }); if (r?.frage) setFrage({ services, ok, sprachen: r.frage }); else if (r) setAuf(null); };
   return <div className="grid gap-4">
     <p className="text-sm text-muted-foreground">Mit dem Schalter nimmst du etwas aus der Online-Buchung. Tipp auf den Namen, um etwas zu ändern. Unter „Wann buchbar“ stehen Zeitraum und Pause.</p>
     <ItemGroup>{l.map((s, i) => { const z = stand(s); return <div key={s.id} className="flex items-center"><Item asChild className="min-w-0 flex-1"><button type="button" onClick={() => setAuf(i)} className="hover:bg-accent/60">{s.bild ? <img src={bildUrl(s, true)} alt="" className={cn('size-10 shrink-0 rounded-lg object-cover', (z.aus || z.vorbei) && 'opacity-50 grayscale')} /> : <ItemMedia className={z.aus || z.vorbei ? 'bg-muted text-muted-foreground' : ''}><Piktogramm name={s.icon} /></ItemMedia>}<ItemContent><ItemTitle>{s.name}</ItemTitle><ItemDescription>{dauer(s.dur || cfg.slot)}{s.puf ? ` + ${s.puf} Min. Pause` : ''}{preis(s, cfg.land) && `, ${preis(s, cfg.land)}`}{s.ort !== 'hier' && `, ${s.ort === 'kunde' ? 'beim Kunden' : 'online'}`}</ItemDescription>{z.text && <ItemDescription className="font-medium text-warnung first-letter:uppercase">{z.text}</ItemDescription>}</ItemContent><ItemActions><ChevronRight className="size-5 text-muted-foreground" /></ItemActions></button></Item>
       {!z.vorbei && <span className="px-4"><Switch checked={!z.aus} aria-label={`${s.name} online buchbar`} onCheckedChange={v => sichern(l.map((y, k) => k === i ? { ...y, pause: v ? null : { von: now().d, ab: null } } : y), v ? `${s.name} ist wieder online buchbar.` : `${s.name} ist aus. Gebuchte Termine bleiben.`)} /></span>}</div>; })}</ItemGroup>
     <Button variant="outline" className="justify-self-start" disabled={l.length >= 30} onClick={() => setAuf('neu')}><Plus />Angebot dazu</Button>
-    <Sheet open={!!s} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neues Angebot' : 'Angebot ändern'}>{auf === 'neu' ? <Assistent s={s} onOk={x => sichern([...l, x], `${x.name.trim()} ist dabei.`)} /> : s && <LeistungBlatt key={auf} s={s} onOk={x => sichern(l.map((y, i) => i === auf ? x : y), 'Gespeichert.')} onWeg={l.length > 1 ? () => sichern(l.filter((_, i) => i !== auf), 'Gelöscht. Schon gebuchte Termine bleiben.') : null} />}</SheetContent></Sheet>
+    <Sheet open={!!s} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neues Angebot' : 'Angebot ändern'}>{auf === 'neu' ? <Assistent s={s} onOk={x => sichern([...l, x], `${x.name.trim()} ist dabei.`)} /> : s && <LeistungBlatt key={auf} s={s} onOk={x => sichern(l.map((y, i) => i === auf ? x : y), 'Gespeichert.')} onWeg={l.length > 1 ? () => sichern(l.filter((_, i) => i !== auf), 'Gelöscht. Schon gebuchte Termine bleiben.') : null} />}{s && auf !== 'neu' && <Uebersetzungen id={s.id} />}</SheetContent></Sheet>
+    <Entscheidung auf={!!frage} titel="Passen deine Übersetzungen noch?" text={`Du hast den Text geändert, aber eigene Übersetzungen dafür geschrieben: ${frage?.sprachen.join(', ')}.`} ja="Ja, behalten" nein={cfg.uebersetzen ? 'Neu übersetzen' : 'Verwerfen'} onZu={() => setFrage(null)} onWahl={behalten => { const { services, ok } = frage; setFrage(null); sichern(services, ok, { behalten }); }} />
   </div>;
 }
 

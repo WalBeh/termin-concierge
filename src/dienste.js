@@ -1,5 +1,6 @@
 // Fremde Dienste: Resend (E-Mail), WhatsApp über Meta, Stripe (Anzahlung), Turnstile (Bot-Schutz).
 // Jede Funktion wirft bei einem Fehler, der Aufrufer entscheidet über Wiederholung.
+import { ENTWURF, PRUEFER, auftrag, lies } from './uebersetzer.js';
 import { b64, hmac, hmac64, same } from './krypto.js';
 
 export class DienstFehler extends Error { constructor(text, status, code) { super(text); this.status = status; this.code = code; } }
@@ -89,4 +90,24 @@ export async function turnstile(env, secret, token, ip) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret, response: token || '', remoteip: ip }),
   }, 'Bot-Schutz');
   return r.success === true;
+}
+
+/* ---------- Übersetzung mit Workers AI ---------- */
+// Der Anschluss heißt env.AI und kommt beim Hochladen dazu (einrichten.mjs). In Tests und in der Vorschau antwortet ein nachgestellter Dienst.
+const leer = e => /3036|4006|free allocation|neurons/i.test(`${e.code || ''} ${e.message || ''}`); // Tageskontingent verbraucht, um 0 Uhr UTC geht es weiter
+export const neuerTag = (t = Date.now()) => Math.floor(t / 864e5) * 864e5 + 864e5;
+export async function uebersetze(env, sprache, texte, betrieb) {
+  const lokal = env.LOKAL === '1' && !env.AI; if (!lokal && !env.AI) throw new DienstFehler('Der Anschluss für die Übersetzung fehlt.', 0);
+  const frage = async ([modell, mehr], entwurf) => {
+    const x = { messages: auftrag(sprache, texte, betrieb, entwurf), temperature: 0.2, max_completion_tokens: 6000, ...mehr }; let uhr;
+    try {
+      return lies(lokal ? await call(host(env, 'ki', 'http://127.0.0.1:9') + '/' + modell, { method: 'POST', body: JSON.stringify(x) }, 'Übersetzung')
+        : await Promise.race([env.AI.run(modell, x), new Promise((_, nein) => { uhr = setTimeout(() => nein(new Error('Zeitüberschreitung')), 60000); })]), texte, sprache.code);
+    } finally { clearTimeout(uhr); }
+  };
+  let entwurf = null, fehler = null;
+  try { entwurf = await frage(ENTWURF); } catch (e) { fehler = e; }
+  const da = entwurf && Object.keys(entwurf).length > 0;
+  if (!fehler || !leer(fehler)) try { return { ...entwurf, ...await frage(PRUEFER, da ? entwurf : undefined) }; } catch (e) { if (da) return entwurf; fehler = e; }
+  throw leer(fehler) ? new DienstFehler('Das Tageskontingent für Übersetzungen ist aufgebraucht.', 429, 'kontingent') : new DienstFehler('Die Übersetzung ist gerade nicht erreichbar.', 0);
 }
