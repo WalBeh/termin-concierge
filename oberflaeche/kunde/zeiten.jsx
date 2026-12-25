@@ -115,7 +115,7 @@ export function Kalender({ c, s, dur, onPick, skip, eng, teil, tag: fix, onTag }
     <div className={cn('grid grid-cols-1 gap-5', !eng && !teil && 'md:grid-cols-[20rem_minmax(0,1fr)] md:gap-8')}>
       {teil !== 'zeiten' && <div className="grid min-w-0 content-start gap-3">
         {teil && <p>{t('kalender.waehlen')}</p>}
-        <Monat key={von} von={von} bis={bis} heute={now.d} tag={teil ? gut : tag} start={tag} onTag={setWahl} info={info} lang={T.LOC(lang)} vor={t('kalender.vor')} nach={t('kalender.nach')} />
+        <Monat key={von} von={von} bis={bis} heute={now.d} tag={teil ? gut : tag} start={tag} onTag={setWahl} info={info} lang={lang} vor={t('kalender.vor')} nach={t('kalender.nach')} />
         <Legende texte={{ viel: t('kalender.viel'), wenig: t('kalender.wenig'), voll: t('kalender.voll'), zu: t('kalender.zu') }} />
         <p className="text-sm text-muted-foreground">{t('kalender.balken')}</p>
       </div>}

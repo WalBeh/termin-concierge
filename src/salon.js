@@ -307,7 +307,7 @@ export class Salon extends DurableObject {
     const v = vorlage(c), t = this.texte(code, c, true);
     return { meta, texte: t, md: S.schreibe(meta, t, plan(c), true), fehlt: Object.keys(v).filter(k => !t[k]), eigen: Object.keys(this.eigen(code)?.texte || {}) };
   }
-  preis(n, c, l) { return new Intl.NumberFormat(T.LOC(l), { style: 'currency', currency: c.land === 'CH' ? 'CHF' : 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n); }
+  preis(n, c, l) { return new Intl.NumberFormat(T.LOC(l), { style: 'currency', currencyDisplay: 'narrowSymbol', currency: c.land === 'CH' ? 'CHF' : 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n); }
 
   /* ---------- Verteiler ---------- */
   async rumpf(req, max) {

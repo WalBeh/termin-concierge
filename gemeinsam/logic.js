@@ -76,8 +76,9 @@
   const diff = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
   const hm = m => String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   // Tage und Monate kommen aus dem Browser oder Server selbst, das funktioniert für jede Sprache
-  const LOC = l => !l || /^de/.test(l) ? 'de-AT' : l.split('-')[0], FMTS = {};
-  const fmt = (l, o) => FMTS[LOC(l) + JSON.stringify(o)] ||= new Intl.DateTimeFormat(LOC(l), { timeZone: 'UTC', ...o });
+  // Chrome kennt für Bosnisch keine Tages- und Monatsnamen. Wochentage kommen deshalb aus dem Kroatischen, Monate aus dem Serbischen („januar“ verstehen alle drei).
+  const LOC = (l, o) => !l || /^de/.test(l) ? 'de-AT' : l === 'bs' ? o?.month ? 'sr-Latn' : 'hr' : l.split('-')[0], FMTS = {};
+  const fmt = (l, o) => FMTS[LOC(l, o) + JSON.stringify(o)] ||= new Intl.DateTimeFormat(LOC(l, o), { timeZone: 'UTC', ...o });
   const gross = (x, l) => x.charAt(0).toLocaleUpperCase(LOC(l)) + x.slice(1);
   const dayName = (k, now, l) => { const n = diff(now.d, k); return gross(n === 0 || n === 1 ? new Intl.RelativeTimeFormat(LOC(l), { numeric: 'auto' }).format(n, 'day') : fmt(l, { weekday: 'long' }).format(toDate(k)), l); };
   const dayShort = (k, l) => gross(fmt(l, { weekday: 'short' }).format(toDate(k)).replace(/\.$/, ''), l);
