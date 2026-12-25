@@ -15,7 +15,7 @@ Jemand ruft an, und es soll schnell gehen. Drei Schritte:
 
 ### Den Kunden finden
 
-Bei der Nummer genügen drei Ziffern, egal welche: 354 findet auch 0678 126354. Passen die letzten Ziffern, steht der Kunde oben. Du tippst ihn dann an.
+Bei der Nummer genügen drei Ziffern, egal welche: 354 findet auch 0664 0000354. Passen die letzten Ziffern, steht der Kunde oben. Du tippst ihn dann an.
 
 Kleine Tippfehler und andere Schreibweisen machen nichts. Passt nur einer, ist er gleich gewählt. Passen mehrere oder klingt noch jemand ähnlich, etwa Maier, Mayer und Meier, tippst du auf den richtigen. Ist es niemand davon, nimm „Jemand anderer“.
 

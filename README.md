@@ -25,6 +25,7 @@ Gebraucht wird Node.js 22 oder neuer.
 npm ci
 npm run bauen   # baut oberflaeche/ nach public/
 npm run doku    # baut docs-site/ nach public/docs/
+npm run seite   # baut webseite/ und die Dokumentation nach seite-fertig/, für GitHub Pages
 npm test        # Zeitlogik, Dokumentation und Server, mit nachgestellten Diensten
 ```
 
@@ -47,6 +48,7 @@ Danach http://localhost:8751 öffnen. Dort stehen die Links zu Kundenseite und V
 | `oberflaeche/` | Kundenseite, Verwaltung und Designs |
 | `sprachen/` | Sprachpakete |
 | `docs-site/` | Dokumentation, in der App unter `/docs/` |
+| `webseite/` | Öffentliche Produktseite |
 | `test/` | Tests |
 
 Schlüssel, Passwörter und die Angaben zur Installation (`.installation.json`) gehören nicht ins Repo.
