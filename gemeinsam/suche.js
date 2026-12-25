@@ -30,6 +30,7 @@ import './logic.js';
   function nummer(q, p) {
     const roh = q.replace(/\D/g, ''); if (!p || !/^[\d\s+()/.-]+$/.test(q) || roh.length < 3) return 9;
     const a = T.phoneKey(q).replace('+', ''), b = T.phoneKey(p).replace('+', ''); if (a === b) return 0; if (b.includes(a) || b.includes(roh)) return 1; // roh: die letzten Ziffern können mit 0 beginnen
+    const ohne = roh.replace(/^0+/, ''); if (ohne.length > 3 && b.includes(ohne)) return 1; // 0171 … ohne Ländervorwahl, auch wenn die Nummer aus dem Nachbarland ist
     return a.length >= 7 && Math.min(abstand(a, b), abstand(a, b.slice(-a.length))) <= 1 ? 2 : 9;
   }
   function mail(q, m) {

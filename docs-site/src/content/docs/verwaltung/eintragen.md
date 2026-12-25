@@ -17,7 +17,7 @@ Jemand ruft an, und es soll schnell gehen. Drei Schritte:
 
 Bei der Nummer genügen drei Ziffern, egal welche: 354 findet auch 0678 126354. Passen die letzten Ziffern, steht der Kunde oben. Du tippst ihn dann an.
 
-Kleine Tippfehler und andere Schreibweisen machen nichts. Passt genau einer, ist er gleich gewählt. Passen mehrere, tippst du auf den richtigen. Ist es niemand davon, nimm „Jemand anderer“.
+Kleine Tippfehler und andere Schreibweisen machen nichts. Passt nur einer, ist er gleich gewählt. Passen mehrere oder klingt noch jemand ähnlich, etwa Maier, Mayer und Meier, tippst du auf den richtigen. Ist es niemand davon, nimm „Jemand anderer“.
 
 Die Nummer ist nicht nötig. **Ein Name oder eine Nummer reicht**, sogar ganz ohne geht es, dann heißt der Eintrag „Telefonkunde“. Mit Handynummer bekommt der Kunde aber eine Bestätigung, und du erkennst ihn beim nächsten Anruf wieder. Kopierst du die Nummer aus deiner Anrufliste, füg sie einfach im selben Feld ein.
 

@@ -28,9 +28,10 @@ import './suche.js';
     const teil = !!nummer && !name, q = teil ? nummer : nummer ? '' : name; if (q.trim().length < 2) return { treffer: [], sicher: null, unklar: false };
     const ziffern = nummer.replace(/\D/g, ''), endet = k => +k.phone.replace(/\D/g, '').endsWith(ziffern); // meist sind es die letzten Ziffern
     const l = alle.map(k => [S.treffer(q, teil ? { phone: k.phone } : { name: k.name, email: k.email }), k]).filter(([w]) => w < 9).sort((a, b) => a[0] - b[0] || (teil && endet(b[1]) - endet(a[1]))), gut = l.filter(([w]) => w < 2), voll = worte(q).length > 1 ? l.filter(([w]) => !w) : [];
+    // Am Telefon hört man nicht, ob Maier, Mayer oder Meier. Klingt noch jemand ähnlich, wird nicht von selbst gewählt, außer der ganze Name stimmt genau.
     // Bei einem Teil der Nummer wird nie von selbst gewählt, es kann der Anfang einer neuen sein
-    const sicher = teil ? null : voll.length === 1 ? voll[0][1] : gut.length === 1 ? gut[0][1] : null;
-    return { treffer: l.map(x => x[1]), sicher, unklar: !sicher && (teil ? l.length > 0 && !T.phoneOk(nummer) : gut.length > 1) };
+    const sicher = teil ? null : voll.length === 1 ? voll[0][1] : gut.length === 1 && l.length === 1 ? gut[0][1] : null;
+    return { treffer: l.map(x => x[1]), sicher, unklar: !sicher && (teil ? gut.length > 0 || (l.length > 0 && !T.phoneOk(nummer)) : gut.length > 0) };
   }
   // Wochentag und Uhrzeit der letzten Besuche, neueste zuerst
   const zeiten = (k, n) => k.termine.filter(b => ['ok', 'done'].includes(b.st) && vorbei(b, n)).slice(-5).reverse().map(b => [T.wd(b.d), b.s]);
