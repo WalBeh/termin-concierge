@@ -18,7 +18,7 @@ import { Einrichtung } from './einrichtung.jsx';
 import { Einstellungen } from './einstellungen.jsx';
 import { Eintragen } from './eintragen.jsx';
 import { Erledigen } from './erledigen.jsx';
-import { Kontext, N, T, aufgaben, fehlend, now } from './kern.js';
+import { Kontext, N, T, aufgaben, fehlend, now, rhythmus } from './kern.js';
 import { Angehalten } from './schluessel.jsx';
 import { Tag, Uebersicht } from './tag.jsx';
 import { TerminBlatt } from './termin.jsx';
