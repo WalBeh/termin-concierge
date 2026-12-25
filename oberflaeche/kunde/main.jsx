@@ -1,5 +1,5 @@
 import { ConciergeBell, Languages, Phone } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -18,19 +18,23 @@ import { T, angebot, macheT } from './sprache.js';
 import { Gesendet, MeinTermin } from './termin.jsx';
 import { Leistungen, Wann, Wieder } from './zeiten.jsx';
 
-const LEER = { name: '', phone: '', email: '', adr: '', felder: {}, prod: {}, via: 'wa', okwa: false, pay: 'card', code: '', ok1: false, ok2: false, wait: false, merken: false, bot: '' };
+const LEER = { name: '', phone: '', email: '', adr: '', felder: {}, prod: {}, via: 'wa', okwa: false, pay: 'card', code: '', ok1: false, ok2: false, wait: false, wieder: false, wmail: '', merken: false, bot: '' };
 const tokenAus = () => location.hash.match(/^#t=([\w-]{20,40})$/)?.[1] || null;
+// Links aus der Erinnerung an den nächsten Termin: #wieder und #buchen nennen Angebot, Tag und Minute, #aus meldet ab
+const linkAus = () => { const m = location.hash.match(/^#(wieder|buchen)=([a-z][a-z0-9_-]{0,30})\.(\d{4}-\d\d-\d\d)\.(\d{1,4})$/), aus = location.hash.match(/^#aus=([0-9a-f]{32})$/)?.[1]; return aus ? { aus } : m && { art: m[1], svc: m[2], d: m[3], s: +m[4] }; };
 const gemerkt = () => { try { return localStorage.getItem('sprache') || 'auto'; } catch { return 'auto'; } };
 
 function App() {
   const { stand: st, setStand, fehler, laden } = useLaden('/state');
   useLeitung('/api/live', m => m ? (uhr(m.ts), setStand(m)) : laden()); useTakt();
-  const [wahl, setWahl] = useState(gemerkt), [texte, setTexte] = useState(null), [token, setToken] = useState(tokenAus), [svc, setSvc] = useState(null), [wunsch, setWunsch] = useState(null), [um, setUm] = useState(null), [knapp, setKnapp] = useState(false), [seite, setSeite] = useState('kalender'), [zeit, setZeit] = useState(null), [halten, setHalten] = useState(null), [form, setForm] = useState(LEER), [gesendet, setGesendet] = useState(null), [runde, neu] = useState(0), [wartet, setWartet] = useState(false);
-  const daheim = !token && !gesendet && !zeit, meine = useMeine(daheim ? st : null, runde);
+  const [wahl, setWahl] = useState(gemerkt), [texte, setTexte] = useState(null), [token, setToken] = useState(tokenAus), [link, setLink] = useState(linkAus), [svc, setSvc] = useState(null), [wunsch, setWunsch] = useState(null), [um, setUm] = useState(null), [knapp, setKnapp] = useState(false), [seite, setSeite] = useState('kalender'), [zeit, setZeit] = useState(null), [halten, setHalten] = useState(null), [form, setForm] = useState(LEER), [gesendet, setGesendet] = useState(null), [runde, neu] = useState(0), [wartet, setWartet] = useState(false);
+  const daheim = !token && !link?.aus && !gesendet && !zeit, meine = useMeine(daheim ? st : null, runde);
   useEffect(() => { let da = true; api('/sprache/' + wahl).then(x => da && setTexte(x), () => {}); return () => { da = false; }; }, [wahl, st?.sv]);
-  useEffect(() => { const f = () => { setToken(tokenAus()); setZeit(null); setGesendet(null); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEffect(() => { const f = () => { setToken(tokenAus()); setLink(linkAus()); setZeit(null); setGesendet(null); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const lang = texte?.code || 'de', t = useMemo(() => macheT(texte?.texte), [texte]);
   useEffect(() => { document.documentElement.lang = lang.split('-')[0]; if (st) zeigeLook(st.look, t('start.titel', { betrieb: st.salon.name })); }, [lang, t, st?.look, st?.salon.name]);
+  // Aus der E-Mail: das Angebot ist schon gewählt. Eine angetippte Zeit wird gleich reserviert, ist sie weg, stehen die nächsten da.
+  const folge = useRef(null); useEffect(() => { if (link?.art && st && texte) { setLink(null); history.replaceState(null, '', '/'); folge.current?.(link); } }, [link, st, texte]);
   const bs = useMemo(() => { if (!st) return []; T.configure(st); return st.busy.map(([d, s, dur], i) => ({ id: 'x' + i, d, s, plan: dur, st: 'ok' })); }, [st]);
   const sprache = l => { setWahl(l); setWunsch(null); try { localStorage.setItem('sprache', l); } catch {} };
   // Ohne Verbindung gibt es noch keine Texte, deshalb steht dieser eine Hinweis fest hier
@@ -39,19 +43,24 @@ function App() {
     online: dur => x => T.erlaubt(st.halb[x.d], x.s, dur) && !st.full.includes(T.weekOf(x.d)) };
   // Ohne Wahl zuerst etwas, das schon ab heute zu haben ist
   const da = angebot(c.now), leistung = da.some(s => s.id === svc) ? svc : (da.find(s => T.spanne(s, c.now)[0] === c.now.d) || da[0])?.id, zuWann = () => setTimeout(() => document.getElementById('wann')?.scrollIntoView({ behavior: 'smooth' }));
-  const heim = () => { if (location.hash) history.pushState(null, '', '/'); setToken(null); setZeit(null); setGesendet(null); scrollTo(0, 0); };
+  const heim = () => { if (location.hash) history.pushState(null, '', '/'); setToken(null); setLink(null); setZeit(null); setGesendet(null); scrollTo(0, 0); };
   const zuSpaet = x => { setZeit(null); setHalten(null); setWunsch(null); setUm(x); setKnapp(true); setSeite('schnell'); laden(); zuWann(); };
   async function waehle(x) {
     if (wartet) return; setWartet(true);
     try { const h = await api('/hold', { d: x.d, s: x.s, svc: x.svc || leistung, hid: halten?.hid }); setSvc(x.svc || leistung); setHalten(h); setZeit({ d: x.d, s: x.s }); setKnapp(false); scrollTo(0, 0); }
     catch (e) { if (e.daten.taken) zuSpaet(x); else toast.error(c.fehler(e)); } finally { setWartet(false); }
   }
+  folge.current = x => {
+    if (!st.web || !da.some(s => s.id === x.svc)) return; setSvc(x.svc);
+    if (x.art === 'buchen') waehle(x); else { setUm({ d: x.d, s: x.s }); setWunsch(null); setSeite('schnell'); zuWann(); }
+  };
   const loslassen = () => { if (halten?.hid) api('/unhold', { hid: halten.hid }).catch(() => {}); setHalten(null); setZeit(null); scrollTo(0, 0); };
   const vergessen = async () => { await api('/last', { alles: true }).catch(() => {}); neu(n => n + 1); toast(t('wieder.geloescht')); };
   // Der Betrieb hat die Leistung abgeschaltet, während das Formular offen war: nie still auf eine andere wechseln
   if (zeit && svc !== leistung) return <Weg onWeg={() => { loslassen(); toast.error(t('fehler.leistung')); }} />;
   let inhalt;
-  if (token) inhalt = <MeinTermin key={token} token={token} c={c} onHome={heim} onWieder={b => { heim(); if (T.svc(b.svc)) setSvc(b.svc); setUm({ d: T.add(b.d, 35), s: b.s }); setWunsch(null); setSeite('schnell'); zuWann(); }} />;
+  if (link?.aus) inhalt = <Abmelden schluessel={link.aus} c={c} onHome={heim} />;
+  else if (token) inhalt = <MeinTermin key={token} token={token} c={c} onHome={heim} onWieder={b => { heim(); if (T.svc(b.svc)) setSvc(b.svc); const r = T.svc(b.svc)?.rhythmus; setUm({ d: r ? T.wiederAm(b.d, r) : T.add(b.d, 35), s: b.s }); setWunsch(null); setSeite('schnell'); zuWann(); }} />;
   else if (gesendet) inhalt = <Gesendet b={gesendet} c={c} onHome={heim} />;
   else if (zeit) inhalt = <Buchen c={c} zeit={zeit} svc={leistung} halten={halten} form={form} setForm={setForm} onZurueck={loslassen} onWeg={zuSpaet}
     onAbgelaufen={() => { setZeit(null); setHalten(null); toast(t('buchung.abgelaufen')); }}
@@ -77,6 +86,13 @@ function App() {
       <Toaster />
     </div>
   );
+}
+// Erst der Knopf meldet ab, denn manche Mailprogramme öffnen Links von selbst
+function Abmelden({ schluessel, c, onHome }) {
+  const { t } = c, [fertig, setFertig] = useState(false), [laeuft, setLaeuft] = useState(false);
+  const los = async () => { setLaeuft(true); try { await api('/aus/' + schluessel, {}); setFertig(true); } catch (e) { toast.error(c.fehler(e)); } finally { setLaeuft(false); } };
+  return <div className="grid justify-items-start gap-4" aria-live="polite"><h1 className="text-3xl font-bold">{t(fertig ? 'abmelden.fertig' : 'abmelden.titel')}</h1><p className="text-lg text-muted-foreground">{t(fertig ? 'abmelden.fertig.text' : 'abmelden.text')}</p>
+    <div className="flex flex-wrap gap-2">{!fertig && <Button size="lg" disabled={laeuft} onClick={los}>{t('abmelden.ja')}</Button>}<Button size="lg" variant="outline" onClick={onHome}>{t('app.start')}</Button></div></div>;
 }
 function Weg({ onWeg }) { useEffect(onWeg, []); return null; }
 // Sprachen nur als Flaggen. Der Name steht für Vorleseprogramme dabei. Bei mehr als dreien klappt eine Auswahl auf.

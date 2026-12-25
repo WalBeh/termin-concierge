@@ -7,10 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Flagge, Piktogramm } from '@/components/piktogramm';
 import { cn } from '@/lib/utils';
 import { Reservieren } from './reservieren.jsx';
-import { T, dauer, kunden, now, regel, stand, useApp, wann } from './kern.js';
+import { T, dauer, kunden, now, regel, stand, takt, useApp, wann } from './kern.js';
 import { WhatsApp } from './nachricht.jsx';
 import { DauerWahl } from './verlaengern.jsx';
-const LEER = { text: '', cust: null, svc: null, weeks: 0, phone: null, lang: null, dur: null, adr: null };
+const LEER = { text: '', cust: null, svc: null, wieder: null, phone: null, lang: null, dur: null, adr: null };
 export const Chip = ({ an, className, ...p }) => <Button size="sm" variant={an ? 'default' : 'outline'} aria-pressed={!!an} className={className} {...p} />;
 
 // Ein Termin für Kunden oder eine Zeit für dich selbst
@@ -26,9 +26,10 @@ function FuerKunden({ start, onFertig }) {
   const set = x => setQ(o => ({ ...o, ...x })), leeren = () => { setQ(LEER); setFix(null); setRunde(r => r + 1); };
   const p = T.parse(q.text, n, alle), c = q.cust ? alle.find(x => x.id === q.cust) : p.cust, da = T.SERVICES.filter(s => !stand(s).vorbei), liste = da.length ? da : T.SERVICES, svc = [q.svc, p.svc, c?.svc].find(x => liste.some(s => s.id === x)) || (liste.find(s => T.spanne(s, n)[0] === n.d) || liste[0]).id, phone = q.phone ?? (p.phone || c?.phone || ''), name = c?.name || p.name || '', lang = q.lang || c?.lang || cfg.sprachen.std;
   const leistung = T.svc(svc), adr = q.adr ?? (c?.adr || ''), dur = q.dur ? T.planen(q.dur) + (leistung.puf || 0) : leistung.plan, s = regel(leistung);
+  const eigener = leistung.rhythmus, takte = [4, 5, 6].map(w => ({ n: w, e: 'w' })); if (eigener && !takte.some(w => takt(w) === takt(eigener))) takte.unshift(eigener);
   let r, at = null, hit = false, daneben = false;
   if (fix) { hit = T.isFree(rows, fix.d, fix.s, dur, n); const m = T.quick(rows, dur, n, { days: [fix.d], at: fix.s }).list; r = hit ? [fix, ...m.filter(x => x.s !== fix.s || x.d !== fix.d)].slice(0, 6) : m; at = fix.s; }
-  else if (q.weeks && !p.hasTime) { const z = T.add(n.d, q.weeks * 7), mo = T.weekOf(z); r = T.quick(rows, dur, n, { days: [z, ...[0, 1, 2, 3, 4, 5].map(i => T.add(mo, i)).filter(d => d !== z)] }, 6, null, s).list; }
+  else if (q.wieder && !p.hasTime) { const z = T.wiederAm(n.d, q.wieder), mo = T.weekOf(z); r = T.quick(rows, dur, n, { days: [z, ...[0, 1, 2, 3, 4, 5].map(i => T.add(mo, i)).filter(d => d !== z)] }, 6, null, s).list; }
   else { const x = T.quick(rows, dur, n, p, 6, null, s); r = x.list; hit = x.hit; at = p.at; daneben = p.hasTime && at == null && x.exact === false; }
   const treffer = p.hits?.length > 1 && !q.cust ? p.hits.slice(0, 5) : null, leute = treffer || (q.text.trim() && p.name ? (c ? [c] : []) : alle.slice(0, 6));
   async function nimm(x) {
@@ -43,10 +44,10 @@ function FuerKunden({ start, onFertig }) {
   return (
     <div className="grid gap-4">
       <div className="relative"><Input className="pr-11" autoComplete="off" autoCapitalize="words" enterKeyHint="done" aria-label="Name, Angebot und Zeit" placeholder="z. B. Mehmet morgen halb vier" value={q.text} onChange={e => { set({ text: e.target.value, cust: null, svc: null }); if (T.parse(e.target.value, n).hasTime) setFix(null); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (hit && r[0]) nimm(r[0]); else e.target.blur(); } }} />
-        {(q.text || q.cust || q.svc || q.weeks || fix) && <Button variant="ghost" size="icon" className="absolute top-0.5 right-0.5" aria-label="Leeren" onClick={leeren}><X /></Button>}</div>
+        {(q.text || q.cust || q.svc || q.wieder || fix) && <Button variant="ghost" size="icon" className="absolute top-0.5 right-0.5" aria-label="Leeren" onClick={leeren}><X /></Button>}</div>
       {leute.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Kunde">{leute.map(x => <Chip key={x.id} an={c?.id === x.id} onClick={() => set({ cust: q.cust === x.id ? null : x.id, svc: null, phone: null })}>{x.name}</Chip>)}</div>}
       <div className="flex flex-wrap gap-2" aria-label="Angebot">{liste.map(s => <Chip key={s.id} an={svc === s.id} onClick={() => set({ svc: s.id, dur: null })}><Piktogramm name={s.icon} />{s.name}</Chip>)}</div>
-      <div className="flex flex-wrap gap-2" aria-label="Wieder in">{[4, 5, 6].map(w => <Chip key={w} an={q.weeks === w} onClick={() => { setFix(null); set({ weeks: q.weeks === w ? 0 : w }); }}>In {w} Wochen</Chip>)}</div>
+      <div className="flex flex-wrap gap-2" aria-label="Wieder in">{takte.map(w => { const an = q.wieder && takt(q.wieder) === takt(w); return <Chip key={takt(w)} an={an} onClick={() => { setFix(null); set({ wieder: an ? null : w }); }}>In {takt(w)}</Chip>; })}</div>
       <div className="grid grid-cols-[1fr_auto] items-center gap-2"><div className="relative"><Phone className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground" /><Input className="pl-10" type="tel" autoComplete="off" aria-label="Handynummer (freiwillig)" placeholder="Handynummer (freiwillig)" value={phone} onChange={e => set({ phone: e.target.value })} /></div>
         <DauerWahl key={svc + runde} value={q.dur || leistung.dur} onChange={dur => set({ dur })} /></div>
       {leistung.ort === 'kunde' && <div className="relative"><MapPin className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground" /><Input className="pl-10" autoComplete="off" aria-label="Adresse des Kunden" placeholder="Adresse des Kunden" value={adr} onChange={e => set({ adr: e.target.value })} /></div>}

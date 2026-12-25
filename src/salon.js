@@ -12,7 +12,7 @@ import * as D from './dienste.js';
 import { terminDatei, aboDatei } from './kalender.js';
 import { kennung } from './kennung.js';
 import { VERSION } from './version.js';
-import { brief, terminBox } from './post.js';
+import { brief, strecke, terminBox, zeitenBox } from './post.js';
 import { PAKETE, DE, vorlage, plan } from './pakete.js';
 
 const T = globalThis.Termin, N = globalThis.Nachricht, S = globalThis.Sprache, B = globalThis.Branchen, F = globalThis.Farbe;
@@ -35,6 +35,7 @@ const ausV1 = ({ dur = 60, ...c }) => ({
 });
 const SECRETS = ['resend', 'stripe', 'stripeHook', 'wa', 'bot'];
 const MEINE = 5; // so viele kommende Termine merkt sich ein Browser
+const NACHFRIST = 14; // so viele Tage nach dem passenden Tag verfällt eine Erinnerung, die nicht verschickt werden konnte
 const WA_KINDS = ['bestaetigen', 'steht', 'erinnerung', 'verschoben', 'laenger', 'vorschlag', 'absage', 'abgesagt'], WA_EXTRA = ['laenger', 'vorschlag', 'absage']; // fehlt nur für diese die Freigabe, läuft alles andere weiter
 
 const FELDER = /\{(name|wann|leistung|alt|bis|dauer|bisher|ende)\}/g; // was in einer WhatsApp-Vorlage stehen kann
@@ -64,7 +65,8 @@ export class Salon extends DurableObject {
       CREATE TABLE IF NOT EXISTS bremse (k TEXT PRIMARY KEY, n INTEGER NOT NULL, bis INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS ausgang (id TEXT PRIMARY KEY, art TEXT NOT NULL, termin TEXT, data TEXT NOT NULL, ab INTEGER NOT NULL, versuche INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS gutscheine (code TEXT PRIMARY KEY, betrag INTEGER NOT NULL, erstellt INTEGER NOT NULL, benutzt INTEGER);
-      CREATE TABLE IF NOT EXISTS zahlungen (sid TEXT PRIMARY KEY, zeit INTEGER NOT NULL, betrag INTEGER NOT NULL, art TEXT NOT NULL, termin TEXT);`);
+      CREATE TABLE IF NOT EXISTS zahlungen (sid TEXT PRIMARY KEY, zeit INTEGER NOT NULL, betrag INTEGER NOT NULL, art TEXT NOT NULL, termin TEXT);
+      CREATE TABLE IF NOT EXISTS wieder (id TEXT PRIMARY KEY, email TEXT NOT NULL, data TEXT NOT NULL);`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
@@ -153,6 +155,9 @@ export class Salon extends DurableObject {
       const url = new URL(req.url), p = url.pathname, post = req.method === 'POST';
       if (p === '/api/stripe' && post) return await this.stripeHook(req);
       if (p.startsWith('/kalender/')) return await this.abo(p);
+      // Abmelden geht auch direkt aus dem Mailprogramm (List-Unsubscribe), deshalb ohne Prüfung der Herkunft. Der Schlüssel im Link reicht.
+      const ab = p.match(/^\/api\/aus\/([0-9a-f]{32})$/);
+      if (ab && post) { must(this.limit('aus:' + await this.who(req), 60, HOUR), DE['fehler.versuche'], 429, { key: 'fehler.versuche' }); await this.abmelden(ab[1]); return json({ ok: true }); }
       if (post || req.headers.get('Upgrade')) must(req.headers.get('Origin') === url.origin, 'Diese Anfrage kommt nicht von der Seite selbst.', 403);
       const c = this.begin();
       if (p === '/api/live') return await this.live(req);
@@ -179,7 +184,7 @@ export class Salon extends DurableObject {
       if (p === '/api/book' && post) return json(await this.book(body, req));
       if (p === '/api/last' && post) return this.last(body, req);
       if (p === '/api/mein' && !post) return json({ termine: this.meine(req) });
-      const t = p.match(/^\/api\/t\/([\w-]{20,40})(?:\/(confirm|cancel|move|zusagen|waehlen|termin\.ics))?$/);
+      const t = p.match(/^\/api\/t\/([\w-]{20,40})(?:\/(confirm|cancel|move|zusagen|waehlen|vergessen|termin\.ics))?$/);
       if (t) return await this.mine(t[1], t[2], body, post);
       if (p === '/api/start' && post) return await this.start(body, req);
       if (p === '/api/login' && post) return await this.login(body, req);
@@ -277,6 +282,7 @@ export class Salon extends DurableObject {
     kunde(T.phoneOk(phone), 'fehler.telefon', 400, { field: 'phone' });
     kunde(!email || isMail(email), 'fehler.email', 400, { field: 'email' });
     kunde(via === 'wa' || (email && this.mailOn(c)), 'fehler.email', 400, { field: 'email' });
+    const wmail = via === 'mail' ? email : str(x.wmail, 120).toLowerCase(); kunde(x.wieder !== true || isMail(wmail), 'fehler.email', 400, { field: via === 'mail' ? 'email' : 'wmail' });
     kunde(!this.gesperrt(phone, c), 'fehler.gesperrt', 403);
     if (this.has('bot') && c.bot.site) kunde(await D.turnstile(this.env, await this.secret('bot'), str(x.bot, 3000), req.headers.get('CF-Connecting-IP')).catch(() => false), 'fehler.roboter', 403, { bot: true });
     // Ab hier bis zum Eintragen ohne Wartezeit
@@ -302,8 +308,10 @@ export class Salon extends DurableObject {
       kunde(this.sql.exec('UPDATE gutscheine SET benutzt = ? WHERE code = ? AND benutzt IS NULL', Date.now(), code).rowsWritten > 0, 'fehler.code', 400, { field: 'code' });
     }
     if (held) this.drop(held.id);
+    // Nur mit Häkchen des Kunden. Die Adresse steht getrennt von email, damit alle anderen Nachrichten bei WhatsApp bleiben.
+    const wieder = x.wieder === true && this.erinnert(svc, c) ? { wieder: { email: wmail, seit: Date.now() } } : {};
     const b = this.save({
-      id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(svc), ...more, name, phone, email, lang, via, src: 'web', st,
+      id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(svc), ...more, ...wieder, name, phone, email, lang, via, src: 'web', st,
       wait: x.wait === true, created: Date.now(), until: st === 'verify' ? Date.now() + VERIFY : st === 'pay' ? Date.now() + HOLD : null, msg: {},
       pay: voucher ? 'voucher' : null, amount: dep ? c.dep.amount : 0, ...(dep ? { consent: { at: Date.now(), cancel: c.cancel, amount: c.dep.amount } } : {}), news: st === 'req' ? '' : 'neu',
     });
@@ -366,7 +374,7 @@ export class Salon extends DurableObject {
   late(b, c) { return b.st !== 'vor' && !b.kulant && T.toMs(b.d, b.s) - Date.now() < c.cancel * HOUR; }
   view(b, c) {
     const { von, bis, pause } = this.regel(b);
-    return { regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: this.sicht(b, c).b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
+    return { wieder: !!b.wieder || this.vorgemerkt().some(w => w.termin === b.id), regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: this.sicht(b, c).b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
       halb: T.haelften(c, this.active(), b.d, b.id), until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
   }
   async mine(token, what, x, post) {
@@ -376,6 +384,9 @@ export class Salon extends DurableObject {
     if (what === 'termin.ics') return new Response(terminDatei(kennung(this.env), this.sicht(b, c).b, this.sicht(b, c).salon, `${c.base}/#t=${b.token}`, this.titel(b, c)), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="termin.ics"', 'Cache-Control': 'no-store' } });
     if (!what) return json(this.view(b, c));
     must(post, 'Nicht erlaubt.', 405);
+    if (what === 'vergessen') { // Erinnerung an den nächsten Termin abbestellen, auch nach dem Termin
+      if (b.wieder) { const { wieder, ...r } = b; b = this.save(r); } this.sql.exec("DELETE FROM wieder WHERE json_extract(data, '$.termin') = ?", b.id); await this.changed(); return json(this.view(b, c));
+    }
     kunde(!['move', 'waehlen'].includes(what) || !this.gesperrt(b.phone, c), 'fehler.gesperrt', 403);
     if (what === 'zusagen' || what === 'waehlen') { b = this.antwort(b, x, what, c); this.vergiss(b.id); await this.changed(); return json(this.view(b, c)); }
     kunde(T.toMs(b.d, b.s) > Date.now(), 'fehler.vorbei', 409);
@@ -486,7 +497,70 @@ export class Salon extends DurableObject {
     this.save({ ...b, err: str(text, 240) }); this.push();
   }
   brief(c, x, b, tx, aus) { return brief({ ...x, gruss: tx['nachricht.gruss'], box: terminBox(b, { tx, salon: c.salon, farbe: F.toene(c.look.farbe).hell.farbe, aus }), salon: c.salon, look: c.look, base: c.base }); }
+  /* ---------- Erinnerung an den nächsten Termin ---------- */
+  // Bietet der Betrieb für diese Leistung eine Erinnerung an, und kann sie gerade rausgehen?
+  erinnert(s, c) { return !!(s?.rhythmus && s.erinnern && this.mailOn(c)); }
+  vorgemerkt() { return this.sql.exec('SELECT * FROM wieder').toArray().map(r => ({ ...JSON.parse(r.data), id: r.id, email: r.email })); }
+  merke({ id, email, ...data }) { this.sql.exec('INSERT INTO wieder (id, email, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET email = excluded.email, data = excluded.data', id, email, JSON.stringify(data)); }
+  // Verschlüsselte Kennung einer Handynummer. Damit lässt sich ein Folgetermin erkennen, ohne die Nummer selbst aufzuheben.
+  async wer(phone) { return phone ? (await K.hmac(this.env.APP_SECRET, 'wieder:' + T.phoneKey(phone))).slice(0, 32) : ''; }
+  async abmeldung(email) { return (await K.hmac(this.env.APP_SECRET, 'aus:' + email)).slice(0, 32); }
+  // Abmelden gilt für die Adresse, also für alle Angebote. Ob es sie gab, erfährt niemand.
+  async abmelden(schluessel) {
+    const l = new Set([...this.vorgemerkt().map(w => w.email), ...this.rows("json_extract(data, '$.wieder.email') IS NOT NULL").map(b => b.wieder.email)]);
+    for (const email of l) if (await this.abmeldung(email) === schluessel) this.wiederWeg(email);
+  }
+  wiederWeg(email) {
+    this.sql.exec('DELETE FROM wieder WHERE email = ?', email);
+    for (const { wieder, ...b } of this.rows("json_extract(data, '$.wieder.email') = ?", email)) this.save(b);
+  }
+  // Täglich: vergangene Termine mit Häkchen vormerken, Fälliges verschicken. Der Termin selbst wird nach 30 Tagen gelöscht, vorgemerkt bleibt nur das Nötigste.
+  async folge(n) {
+    const phones = new Set(this.rows("st IN ('ok', 'done', 'req', 'vor', 'verify', 'pay')").map(b => b.phone).concat(this.cfg().sperrliste.map(x => x.phone)).filter(Boolean)), hash = new Map();
+    for (const p of phones) hash.set(p, await this.wer(p));
+    // Ab hier ohne Wartezeit. Was währenddessen dazukam und noch keine Kennung hat, ist morgen dran.
+    const c = this.cfg(), da = this.rows("st IN ('ok', 'done')").filter(b => b.d < n.d && b.src !== 'priv' && hash.has(b.phone));
+    for (const b of da) {
+      const wer = hash.get(b.phone), alt = this.vorgemerkt().filter(w => w.svc === b.svc && (w.wer === wer || w.email === b.wieder?.email));
+      if (b.wieder) {
+        const { wieder, ...r } = b; this.save(r); for (const w of alt) this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id);
+        const neuer = alt.find(w => w.d > b.d); this.merke({ id: 'w' + K.random(9), email: wieder.email, seit: wieder.seit, wer, svc: b.svc, lang: b.lang, d: neuer?.d || b.d, s: neuer?.s ?? b.s, termin: neuer?.termin || b.id });
+      } else for (const w of alt) if (w.d < b.d) this.merke({ ...w, d: b.d, s: b.s, termin: b.id }); // war inzwischen wieder da, der Rhythmus beginnt neu
+    }
+    const kommt = this.rows("d >= ? AND st IN ('ok', 'req', 'vor', 'verify', 'pay')", n.d).filter(b => b.src !== 'priv'), sperre = new Set(c.sperrliste.map(x => hash.get(x.phone)));
+    for (const w of this.vorgemerkt()) {
+      const s = T.svc(w.svc), b = this.byId(w.termin), ziel = s?.rhythmus && T.wiederAm(w.d, s.rhythmus);
+      // Angebot oder Rhythmus gibt es nicht mehr, der Kunde ist nicht gekommen oder gesperrt, oder es ist zu spät
+      if (!ziel || (b && !['ok', 'done'].includes(b.st)) || sperre.has(w.wer) || n.d > T.add(ziel, NACHFRIST)) { this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id); continue; }
+      if (n.d < T.add(ziel, -T.vorlauf(w.d, s.rhythmus)) || !c.web || !this.erinnert(s, c)) continue;
+      if (kommt.some(b => hash.get(b.phone) === w.wer || b.email === w.email)) continue; // hat schon einen Termin
+      if (!this.freie(w, s, ziel, c).length || this.sql.exec("SELECT 1 FROM ausgang WHERE art = 'wieder' AND termin = ?", w.id).toArray().length) continue; // nichts frei: morgen wieder
+      this.queue('wieder', w.id, { kind: 'wieder' });
+    }
+  }
+  // Bis zu drei freie Zeiten an verschiedenen Tagen rund um den passenden Tag, nur was der Kunde auch online buchen kann
+  freie(w, s, ziel, c) {
+    const now = this.now(), rows = this.active(now); if (!T.angeboten(s, now)) return [];
+    const l = [], ok = x => !l.some(y => y.d === x.d) && T.online(c, rows, x, s.plan);
+    for (let i = 0; i < 3; i++) { const x = T.suggest(rows, s.plan, now, {}, { around: { d: ziel < now.d ? now.d : ziel, s: w.s }, ok, s }).list[0]; if (!x) break; l.push(x); }
+    return l.sort((a, b) => a.d < b.d ? -1 : 1);
+  }
+  async folgeMail(r) {
+    const key = await this.secret('resend'), erst = this.vorgemerkt().find(w => w.id === r.termin), aus = erst && await this.abmeldung(erst.email);
+    // Nach dem Warten neu lesen: Der Kunde kann sich inzwischen abgemeldet haben
+    const c = this.cfg(), w = this.vorgemerkt().find(w => w.id === r.termin), s = w && T.svc(w.svc); if (!w || !key || !this.erinnert(s, c)) return;
+    const lang = c.sprachen.an.includes(w.lang) ? w.lang : c.sprachen.std, tx = this.texte(lang, c), ziel = T.wiederAm(w.d, s.rhythmus), farbe = F.toene(c.look.farbe).hell.farbe, salon = c.adrSpaet ? { ...c.salon, street: '' } : c.salon;
+    const a = { betrieb: salon.name, leistung: tx['inhalt.leistung.' + s.id] || s.name, dauer: S.takt(tx, s.rhythmus) }, titel = S.fuelle(tx['nachricht.wieder.betreff'], a), text = S.fuelle(tx['nachricht.wieder.text'], a), knopf = tx['nachricht.wieder.knopf'];
+    const link = (art, x) => `${c.base}/#${art}=${s.id}.${x.d}.${x.s}`, zeiten = this.freie(w, s, ziel, c).map(x => ({ d: x.d, s: x.s, url: link('buchen', x) })), url = link('wieder', { d: ziel, s: w.s }), weg = `${c.base}/#aus=${aus}`;
+    await D.mail(this.env, key, {
+      from: c.mail.from, to: w.email, replyTo: salon.email || undefined, subject: titel, headers: { 'List-Unsubscribe': `<${c.base}/api/aus/${aus}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+      text: [text, ...(zeiten.length ? [[tx['nachricht.wieder.zeiten'], ...zeiten.map(x => `${N.when(x, tx, lang)}: ${x.url}`)].join('\n')] : []), `${knopf}:\n${url}`, [salon.name, salon.street, salon.city, salon.phone].filter(Boolean).join('\n'), `${tx['nachricht.wieder.grund']} ${tx['nachricht.wieder.aus']}: ${weg}`].join('\n\n'),
+      html: brief({ lang, titel, text, knopf, url, gruss: tx['nachricht.gruss'], box: strecke({ d: w.d, ziel, svc: s.id, sname: s.name, lang }, { tx, farbe }) + (zeiten.length ? zeitenBox(zeiten, { tx, lang, farbe }) : ''), fussnote: { text: tx['nachricht.wieder.grund'], link: tx['nachricht.wieder.aus'], url: weg }, salon, look: c.look, base: c.base }),
+    }, r.id);
+    this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id); // genau eine E-Mail, danach ist nichts mehr gespeichert
+  }
   async deliver(r, x) {
+    if (r.art === 'wieder') return this.folgeMail(r);
     let c = this.cfg(), b = this.byId(r.termin);
     if (r.art === 'refund') {
       const s = await D.stripe(this.env, await this.secret('stripe'), 'POST', '/refunds', { payment_intent: x.pi }, 're-' + x.pi);
@@ -524,7 +598,7 @@ export class Salon extends DurableObject {
     this.begin();
     for (const b of this.rows("st = 'pay' AND until <= ?", Date.now())) await this.expirePay(b).catch(() => { const x = this.byId(b.id); if (x?.st === 'pay') this.save({ ...x, until: Date.now() + 5 * MIN }); });
     const n = this.now();
-    if (n.m >= 600 && this.get('tag') !== n.d) { this.set('tag', n.d); this.remind(n); this.clean(n); }
+    if (n.m >= 600 && this.get('tag') !== n.d) { this.set('tag', n.d); this.remind(n); await this.folge(n).catch(e => console.error(e?.stack || e)); this.clean(n); }
     this.push(); await this.flush(); await this.wake();
   }
   // Täglich um 10 Uhr: automatisch für morgen, zum Selberschicken schon für den nächsten offenen Tag
@@ -807,7 +881,7 @@ export class Salon extends DurableObject {
         this.set('passwort', await K.hashPassword(pw, this.env.APP_SECRET)); this.sql.exec('DELETE FROM sitzungen WHERE hash <> ?', session); break;
       }
       case 'testTag': { // nur in der lokalen Testumgebung: tut so, als wäre es an diesem Tag 10 Uhr
-        must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const n = { d: x.d, m: 600 }; this.remind(n); this.clean(n); break;
+        must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const n = { d: x.d, m: 600 }; if (!x.nurFolge) this.remind(n); await this.folge(n); if (!x.nurFolge) this.clean(n); break;
       }
       case 'testAlt': { must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); const { profile, std, tage, ...alt } = c; this.set('cfg', { ...alt, prof: { part: x.part, max: x.max } }); break; } // Einstellungen wie vor 2.8
       case 'testFrist': must(this.env.LOKAL === '1', 'Das kennt die App nicht.'); need('vor'); this.save({ ...b, until: Date.now() - 1 }); this.begin(); break;
@@ -882,10 +956,11 @@ export class Salon extends DurableObject {
           const { von, bis, pause } = s; must((!von && !bis) || (isDay(von) && isDay(bis) && von <= bis), `Bitte prüf den Zeitraum bei „${name}“.`);
           must(!von || T.diff(this.now().d, von) <= 365, `Der Zeitraum bei „${name}“ beginnt erst in mehr als einem Jahr.`);
           must(!pause || (isDay(pause.von) && (pause.ab == null || (isDay(pause.ab) && pause.von < pause.ab))), `Bitte prüf bei „${name}“, ab wann es wieder buchbar ist.`);
+          must(!s.rhythmus || T.rhythmusOk(s.rhythmus), `Bitte prüf bei „${name}“, wann Kunden wiederkommen: 7 bis 90 Tage, 1 bis 52 Wochen oder 1 bis 24 Monate.`);
           // bild ist nur der Stand des Bildes, das Bild selbst liegt getrennt. bildNeu bringt ein neues mit.
           const id = kennung(s.id, 's'), da = s.bild && c.services.find(y => y.id === id)?.bild, bild = s.bildNeu ? Date.now() : da;
           if (s.bildNeu) bilder[id] = { gross: bildAus(s.bildNeu.gross, 400000), klein: bildAus(s.bildNeu.klein, 150000) };
-          return { ...(bild ? { bild } : {}), ...(von ? { von, bis } : {}), ...(pause ? { pause: { von: pause.von, ab: pause.ab ?? null } } : {}), id, name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160), ...((s.ort || 'hier') === 'hier' && str(s.wo, 120) ? { wo: str(s.wo, 120) } : {}) };
+          return { ...(bild ? { bild } : {}), ...(von ? { von, bis } : {}), ...(pause ? { pause: { von: pause.von, ab: pause.ab ?? null } } : {}), ...(s.rhythmus ? { rhythmus: { n: s.rhythmus.n, e: s.rhythmus.e }, erinnern: s.erinnern === true } : {}), id, name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160), ...((s.ort || 'hier') === 'hier' && str(s.wo, 120) ? { wo: str(s.wo, 120) } : {}) };
         }); einmal(n.services);
       } else if (k === 'salon') { for (const f of Object.keys(START.salon)) if (f in v) n.salon[f] = str(v[f], 100); must(n.salon.name.length >= 2, 'Bitte gib den Namen deines Betriebs ein.'); must(!n.salon.whatsapp || T.phoneOk(n.salon.whatsapp), 'Bitte prüf die WhatsApp-Nummer.'); must(!n.salon.email || isMail(n.salon.email), 'Bitte prüf deine E-Mail-Adresse.'); }
       else if (k === 'mail') { if (typeof v?.aus === 'boolean') n.mail = { ...n.mail, aus: v.aus }; if (v?.from === undefined) continue; const f = str(v.from, 140), a = f.match(/<([^<>]+)>$/)?.[1] || f; must(isMail(a), 'Bitte prüf den Absender, zum Beispiel termine@deine-domain.at.'); const from = f.includes('<') ? f : `${n.salon.name.replace(/[<>"]/g, '')} <${f}>`; n.mail = { ...n.mail, from, ok: from === c.mail.from && c.mail.ok }; }

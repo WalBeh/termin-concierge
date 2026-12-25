@@ -11,7 +11,8 @@ Jede Nachricht enthält einen persönlichen Link. Damit sieht der Kunde seinen T
 - **Verschieben:** bis zu deiner Frist, normal 48 Stunden vorher. Danach steht dort deine Telefonnummer.
 - **Absagen:** jederzeit bis zum Beginn. Siehe [Der Kunde sagt ab](/docs/absagen/kunde/).
 - **Auf einen Vorschlag antworten:** wenn du absagen musstest.
-- **In 5 Wochen wieder?** Der nächste Termin zur gewohnten Zeit.
+- **In 5 Wochen wieder?** Der nächste Termin zur gewohnten Zeit, im [Rhythmus](/docs/einstellungen/angebot/#wiederkommen) des Angebots. Liegt der weiter weg, als Kunden buchen können, fehlt der Knopf.
+- **Nicht erinnern:** wenn beim Buchen die Erinnerung an den nächsten Termin angekreuzt war.
 
 Die Links gelten auch, wenn du die Online-Buchung ausschaltest.
 
@@ -34,4 +35,4 @@ Kreuzt der Kunde beim Buchen „Meine Termine auf diesem Gerät merken“ an, st
 
 ## Wiederkommen
 
-Kennt der Browser den letzten Termin, schlägt die Seite Zeiten vier bis fünf Wochen danach vor, möglichst zur selben Uhrzeit.
+Kennt der Browser den letzten Termin, schlägt die Seite passende Zeiten im [Rhythmus](/docs/einstellungen/angebot/#wiederkommen) des Angebots vor, möglichst zur selben Uhrzeit. Ohne Rhythmus sind es vier bis fünf Wochen danach.

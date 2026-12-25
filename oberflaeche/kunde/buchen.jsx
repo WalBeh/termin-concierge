@@ -10,7 +10,7 @@ import { Feld, Haken } from '@/components/feld';
 import { Piktogramm } from '@/components/piktogramm';
 import { bildUrl } from '@/lib/bild';
 import { api, jetzt, useTakt } from '@/lib/server';
-import { T, dauer, letzter, name, preis, tagText } from './sprache.js';
+import { T, dauer, letzter, name, preis, tagText, takt } from './sprache.js';
 
 export function Zettel({ b, c, zeilen }) {
   const s = T.svc(b.svc), ort = b.ort || s?.ort || 'hier', O = { kunde: House, online: Video, hier: MapPin }[ort], a = c.st.salon;
@@ -54,7 +54,7 @@ function Roboterschutz({ site, lang, onToken, runde }) {
 export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, onFertig, onAbgelaufen }) {
   const { t, st } = c, s = T.svc(svc), dep = st.dep, [fehler, setFehler] = useState({}), [laeuft, setLaeuft] = useState(false), [runde, setRunde] = useState(0), box = useRef(null), frei = t('buchung.freiwillig');
   const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setFehler({}); }, setF = (id, v) => set('felder', { ...form.felder, [id]: v });
-  const via = st.mail ? form.via : 'wa', adr = s.ort === 'kunde' ? form.adr : s.wo, gutschein = dep > 0 && form.pay === 'voucher', prod = st.produkte.map(p => ({ ...p, n: form.prod[p.id] || 0 })).filter(p => p.n);
+  const via = st.mail ? form.via : 'wa', erinnern = st.mail && !!s.rhythmus && s.erinnern, wieder = erinnern && form.wieder, adr = s.ort === 'kunde' ? form.adr : s.wo, gutschein = dep > 0 && form.pay === 'voucher', prod = st.produkte.map(p => ({ ...p, n: form.prod[p.id] || 0 })).filter(p => p.n);
   useEffect(() => { if (Object.keys(fehler).length) box.current?.querySelector('[aria-invalid=true]')?.focus(); }, [fehler]);
   async function los(e) {
     e.preventDefault(); if (laeuft) return;
@@ -62,20 +62,21 @@ export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, 
     if (form.name.trim().length < 2) return nein('name', 'fehler.name');
     if (!T.phoneOk(form.phone)) return nein('phone', 'fehler.telefon');
     if (via === 'mail' && !/^\S+@\S+\.\S+$/.test(form.email.trim())) return nein('email', 'fehler.email');
+    if (wieder && via === 'wa' && !/^\S+@\S+\.\S+$/.test(form.wmail.trim())) return nein('wmail', 'fehler.email');
     if (s.ort === 'kunde' && form.adr.trim().length < 5) return nein('adr', 'fehler.adresse');
     for (const f of st.felder) { const v = form.felder[f.id]; if (f.pflicht && (v == null || v === false || (typeof v === 'string' && !v.trim()))) return nein('f_' + f.id, 'fehler.feld'); }
     if (via === 'wa' && !form.okwa) return nein('okwa', st.mail ? 'fehler.whatsapp.mail' : 'fehler.whatsapp');
     if (dep && !(form.ok1 && form.ok2)) return nein(form.ok1 ? 'ok2' : 'ok1', 'fehler.hinweise');
     setLaeuft(true);
     try {
-      const r = await api('/book', { d: zeit.d, s: zeit.s, svc, hid: halten?.hid, name: form.name, phone: form.phone, email: via === 'mail' ? form.email : '', adr: form.adr, felder: form.felder, prod: form.prod, via, lang: c.lang, wait: form.wait, pay: form.pay, code: form.code, ok1: form.ok1, ok2: form.ok2, bot: form.bot });
+      const r = await api('/book', { d: zeit.d, s: zeit.s, svc, hid: halten?.hid, name: form.name, phone: form.phone, email: via === 'mail' ? form.email : '', adr: form.adr, felder: form.felder, prod: form.prod, via, lang: c.lang, wait: form.wait, wieder, wmail: wieder && via === 'wa' ? form.wmail : '', pay: form.pay, code: form.code, ok1: form.ok1, ok2: form.ok2, bot: form.bot });
       if (form.merken || letzter()) await api('/last', { d: zeit.d, s: zeit.s, svc, t: r.token }).catch(() => {});
       if (r.url) { location.href = r.url; return; }
       onFertig(r, { ...zeit, ...s, svc, prod, adr, via });
     } catch (err) {
       setLaeuft(false); setForm(f => ({ ...f, bot: '' })); setRunde(n => n + 1);
       if (err.daten.taken) return onWeg(zeit);
-      const k = err.daten.field; setFehler({ [['name', 'phone', 'email', 'code', 'ok1', 'adr'].includes(k) || k?.startsWith('f_') ? k : 'alles']: c.fehler(err) });
+      const k = err.daten.field; setFehler({ [['name', 'phone', 'email', 'wmail', 'code', 'ok1', 'adr'].includes(k) || k?.startsWith('f_') ? k : 'alles']: c.fehler(err) });
     }
   }
   const hinweis = k => fehler[k] && <p role="alert" className="font-medium text-destructive">{fehler[k]}</p>;
@@ -111,12 +112,14 @@ export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, 
             {via === 'wa' && <Haken checked={form.okwa} onChange={v => set('okwa', v)} fehler={!!fehler.okwa}>{t('buchung.whatsapp', { betrieb: st.salon.name })}</Haken>}{hinweis('okwa')}
             {dep > 0 && <><Haken checked={form.ok1} onChange={v => set('ok1', v)} fehler={!!fehler.ok1}>{t('buchung.ok.regeln')}</Haken><Haken checked={form.ok2} onChange={v => set('ok2', v)} fehler={!!fehler.ok2}>{t('buchung.ok.frist')}</Haken></>}{hinweis('ok1')}{hinweis('ok2')}
             {T.diff(c.now.d, zeit.d) > 0 && <Haken checked={form.wait} onChange={v => set('wait', v)}>{t('buchung.frueher')} <span className="text-muted-foreground">({frei})</span></Haken>}
+            {erinnern && <Haken checked={form.wieder} onChange={v => set('wieder', v)}>{t('buchung.wieder', { dauer: takt(c, s.rhythmus) })} <span className="text-muted-foreground">({frei})</span></Haken>}
+            {wieder && via === 'wa' && <Feld label={t('buchung.wieder.mail')} type="email" autoComplete="email" value={form.wmail} onChange={v => set('wmail', v)} fehler={fehler.wmail} />}
             {!letzter() && <Haken checked={form.merken} onChange={v => set('merken', v)}>{t('buchung.merken')} <span className="text-muted-foreground">({frei})</span></Haken>}
           </div>
           {st.bot && <Roboterschutz site={st.bot} lang={c.lang} onToken={v => setForm(f => ({ ...f, bot: v }))} runde={runde} />}
           {fehler.alles && <Alert variant="destructive" role="alert"><AlertDescription>{fehler.alles}</AlertDescription></Alert>}
           <Button type="submit" size="lg" disabled={laeuft}>{laeuft ? t('app.moment') : gutschein ? t('buchung.einloesen') : dep ? t('buchung.zahlen', { preis: c.geld(dep) }) : t(via === 'wa' && !st.wa ? 'buchung.anfragen' : 'buchung.buchen')}</Button>
-          <p className="text-sm text-muted-foreground">{t('buchung.daten')} <a className="text" href="/datenschutz">{t('app.datenschutz')}</a></p>
+          <p className="text-sm text-muted-foreground">{t(erinnern ? 'buchung.daten.wieder' : 'buchung.daten')} <a className="text" href="/datenschutz">{t('app.datenschutz')}</a></p>
         </form>
       </div>
     </div>

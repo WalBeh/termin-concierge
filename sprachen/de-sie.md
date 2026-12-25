@@ -24,6 +24,11 @@ flagge: at
 - zeit.uhr: {zeit} Uhr
 - zeit.minuten: {n} Min.
 - zeit.stunden: {n} Std.
+- zeit.in.tagen: {n} Tagen
+- zeit.in.woche: einer Woche
+- zeit.in.wochen: {n} Wochen
+- zeit.in.monat: einem Monat
+- zeit.in.monaten: {n} Monaten
 - preis.ab: ab {preis}
 - preis.offen: nach Aufwand
 - preis.frei: kostenlos
@@ -156,6 +161,8 @@ flagge: at
 - buchung.whatsapp: {betrieb} darf mir Bestätigung, Erinnerung und Änderungen zu meinen Terminen per WhatsApp oder SMS schicken.
 - buchung.frueher: Sagen Sie mir Bescheid, wenn vorher etwas frei wird.
 - buchung.merken: Meine Termine auf diesem Gerät merken. Dann sehen Sie hier jederzeit, ob sie bestätigt sind, und bekommen passende Vorschläge.
+- buchung.wieder: Erinnern Sie mich einmal per E-Mail, wenn es Zeit für den nächsten Termin ist, in etwa {dauer}.
+- buchung.wieder.mail: E-Mail für die Erinnerung
 - buchung.preis: Preis
 - buchung.summe: Zusammen
 - buchung.dauer: Dauer
@@ -174,6 +181,7 @@ flagge: at
 - buchung.zahlen: Zahlungspflichtig buchen, {preis}
 - buchung.einloesen: Mit Gutschein buchen
 - buchung.daten: Ihre Daten nutzen wir nur für diesen Termin.
+- buchung.daten.wieder: Ihre Daten nutzen wir nur für diesen Termin und, wenn Sie es ankreuzen, für die Erinnerung an den nächsten.
 
 ## Mein Termin
 
@@ -216,6 +224,10 @@ flagge: at
 - termin.widerruf.text: Sie treten vom Vertrag zurück. Der Termin wird frei, und Sie bekommen Ihre Anzahlung oder Ihren Gutschein zurück.
 - termin.widerruf.ja: Widerruf bestätigen
 - termin.wieder: In 5 Wochen wieder?
+- termin.wieder.in: In {dauer} wieder?
+- termin.erinnern: Wir erinnern Sie einmal per E-Mail, wenn es Zeit für den nächsten Termin ist.
+- termin.erinnern.aus: Nicht erinnern
+- termin.erinnern.weg: In Ordnung, wir erinnern Sie nicht.
 - termin.neuezeit: Neue Zeit wählen
 - termin.bisher: Bisher: {wann}
 - termin.verschoben: Verschoben auf {wann}
@@ -228,6 +240,11 @@ flagge: at
 - termin.vorschlag.nein: Kein neuer Termin
 - termin.vorschlag.nein.frage: Wirklich keinen neuen Termin?
 - termin.vorschlag.alt: Steht der alte Termin noch in Ihrem Kalender? Dann löschen Sie ihn dort bitte.
+- abmelden.titel: Keine Erinnerungen mehr?
+- abmelden.text: Dann schicken wir Ihnen keine E-Mails mehr, wenn es Zeit für den nächsten Termin ist. Gebuchte Termine bleiben, wie sie sind.
+- abmelden.ja: Abmelden
+- abmelden.fertig: Sie sind abgemeldet
+- abmelden.fertig.text: Wir haben Ihre E-Mail-Adresse für diese Erinnerungen gelöscht. Sie sind jederzeit willkommen.
 
 ## Hinweise bei Fehlern
 
@@ -269,6 +286,14 @@ flagge: at
 - nachricht.erinnerung.betreff: Erinnerung: Ihr Termin bei {betrieb}
 - nachricht.erinnerung.text: Guten Tag {name}, wir erinnern Sie an Ihren Termin bei {betrieb}: {wann}, {leistung}.
 - nachricht.erinnerung.knopf: Ansehen oder absagen
+- nachricht.wieder.betreff: Zeit für den nächsten Termin bei {betrieb}?
+- nachricht.wieder.text: Guten Tag, vielen Dank für Ihren letzten Besuch. Nach etwa {dauer} ist es wieder so weit. Suchen Sie sich in Ruhe aus, was Ihnen passt.
+- nachricht.wieder.knopf: Andere Zeit aussuchen
+- nachricht.wieder.zeiten: Diese Zeiten sind gerade frei:
+- nachricht.wieder.zuletzt: Zuletzt
+- nachricht.wieder.ziel: Wieder so weit
+- nachricht.wieder.grund: Sie bekommen diese E-Mail einmal, weil Sie das beim Buchen angekreuzt haben.
+- nachricht.wieder.aus: Nicht mehr erinnern
 - nachricht.verschoben.betreff: Ihr Termin bei {betrieb} ist verschoben
 - nachricht.verschoben.text: Guten Tag {name}, Ihr Termin bei {betrieb} ist verschoben. Neue Zeit: {wann}, {leistung}. Bitte tragen Sie sie auch in Ihren Kalender ein.
 - nachricht.verschoben.knopf: Ansehen, verschieben oder absagen

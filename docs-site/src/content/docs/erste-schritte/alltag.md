@@ -18,6 +18,7 @@ description: Was täglich zu tun ist und was die App von selbst macht.
 | 10 Minuten nach der Zeitwahl | Eine nicht fertige Buchung wird wieder frei. |
 | nach 30 Minuten | Eine Buchung, die der Kunde nicht bestätigt hat, wird wieder frei. |
 | täglich um 10 Uhr | Erinnerungen für den nächsten Tag gehen raus oder stehen in deiner Liste. |
+| täglich um 10 Uhr | Wer das angekreuzt hat, bekommt eine E-Mail, wenn es [Zeit für den nächsten Termin](/docs/einstellungen/angebot/#wiederkommen) ist. |
 | spätestens 48 Stunden nach einem Vorschlag | Antwortet der Kunde nicht, wird die Zeit wieder frei. |
 | 30 Tage nach dem Termin | Die Kundendaten werden gelöscht. |
 

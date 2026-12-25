@@ -34,7 +34,7 @@ Vor dem Beginn:
 Nach dem Beginn:
 
 - **Fertig**
-- **Fertig, wieder in 5 Wochen:** öffnet gleich den nächsten Termin.
+- **Fertig, wieder in 5 Wochen:** öffnet gleich den nächsten Termin. Hat das Angebot einen eigenen [Rhythmus](/docs/einstellungen/angebot/#wiederkommen), steht der hier.
 - **Nicht gekommen:** Die restliche Zeit wird frei. Eine Anzahlung bleibt bei dir.
 - **Verlängern:** geht auch, während der Termin läuft.
 

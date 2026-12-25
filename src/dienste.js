@@ -14,9 +14,9 @@ async function call(url, init, wer) {
   return j;
 }
 
-export const mail = (env, key, { from, to, replyTo, subject, html, text, ics }, id) => call(host(env, 'resend', 'https://api.resend.com') + '/emails', {
+export const mail = (env, key, { from, to, replyTo, subject, html, text, ics, headers }, id) => call(host(env, 'resend', 'https://api.resend.com') + '/emails', {
   method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', ...(id ? { 'Idempotency-Key': id } : {}) },
-  body: JSON.stringify({ from, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}),
+  body: JSON.stringify({ from, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}),
     ...(ics ? { attachments: [{ filename: 'termin.ics', content: b64(new TextEncoder().encode(ics)), content_type: 'text/calendar; charset=utf-8; method=PUBLISH' }] } : {}) }),
 }, 'Resend');
 

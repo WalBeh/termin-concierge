@@ -28,6 +28,7 @@ Resend zeigt DNS-Einträge an, die du **zusätzlich** einträgst. Hat deine Doma
 
 ## Gut zu wissen
 
+- Auf Wunsch erinnert die App Kunden auch an den nächsten Termin. Das schaltest du [beim Angebot](/docs/einstellungen/angebot/#wiederkommen) ein.
 - Auch mit E-Mail fragt die App nach der Handynummer.
 - Bestätigung, neue Zeit und neue Dauer enthalten den Termin als Kalenderdatei.
 - Antwortet ein Kunde auf die E-Mail, landet das bei deiner eigenen Adresse.

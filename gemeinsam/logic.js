@@ -62,6 +62,16 @@
   const toDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
   const key = dt => dt.toISOString().slice(0, 10); // nur UTC-Datumsobjekte aus toDate
   const add = (k, n) => { const d = toDate(k); d.setUTCDate(d.getUTCDate() + n); return key(d); };
+  // Wiederholungsrhythmus einer Leistung { n, e }: e ist t (Tage), w (Wochen) oder m (Monate). Mit erlaubten Werten je Einheit.
+  const RHYTHMUS = { t: [7, 90], w: [1, 52], m: [1, 24] };
+  const rhythmusOk = r => !!r && Object.hasOwn(RHYTHMUS, r.e) && Number.isInteger(r.n) && r.n >= RHYTHMUS[r.e][0] && r.n <= RHYTHMUS[r.e][1];
+  // Der Tag, an dem es wieder so weit ist. Einen 31. gibt es nicht in jedem Monat, dann zählt der letzte Tag.
+  function wiederAm(k, { n, e }) {
+    if (e !== 'm') return add(k, e === 'w' ? n * 7 : n);
+    const [y, m, d] = k.split('-').map(Number), letzter = new Date(Date.UTC(y, m + n, 0)).getUTCDate(); return key(new Date(Date.UTC(y, m - 1 + n, Math.min(d, letzter))));
+  }
+  // So viele Tage vorher kommt die Erinnerung, damit noch Zeiten frei sind: ein Fünftel des Rhythmus, 3 bis 14 Tage
+  const vorlauf = (k, r) => Math.max(3, Math.min(14, Math.round(diff(k, wiederAm(k, r)) / 5)));
   const wd = k => toDate(k).getUTCDay();
   const diff = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
   const hm = m => String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -299,14 +309,14 @@
     return { list: out, exact };
   }
 
-  // Wiederkommen: vier bis fünf Wochen nach dem letzten Termin, möglichst zur gewohnten Zeit
-  function rhythm(bs, last, dur, now, ok = () => true) {
-    const late = add(last.d, 35) < now.d, from = late ? now.d : add(last.d, 28), to = late ? add(now.d, 14) : add(last.d, 35), r = [];
+  // Wiederkommen im Rhythmus der Leistung, möglichst zur gewohnten Zeit. Ohne Rhythmus vier bis fünf Wochen nach dem letzten Termin.
+  function rhythm(bs, last, dur, now, ok = () => true, takt) {
+    const ziel = takt ? wiederAm(last.d, takt) : add(last.d, 35), late = ziel < now.d, from = late ? now.d : add(ziel, takt ? -Math.min(7, vorlauf(last.d, takt)) : -7), to = late ? add(now.d, 14) : ziel, r = [];
     for (let d = from < now.d ? now.d : from; d <= to; d = add(d, 1)) {
       const s = daySlots(bs, d, dur, now, WEB_LEAD).filter(ok), neat = s.filter(x => !waste(bs, d, x.s, dur).bad);
       const best = (neat.length ? neat : s).sort((a, b) => Math.abs(a.s - last.s) - Math.abs(b.s - last.s))[0];
       const n = diff(last.d, d);
-      if (best) r.push({ ...best, why: late ? 'wieder' : n === 28 ? 'vier' : n === 35 ? 'fuenf' : 'gutvier', rank: Math.abs(best.s - last.s) + (n % 7 ? 90 : 0) });
+      if (best) r.push({ ...best, why: late ? 'wieder' : takt ? 'rhythmus' : n === 28 ? 'vier' : n === 35 ? 'fuenf' : 'gutvier', rank: Math.abs(best.s - last.s) + ((takt ? diff(d, ziel) : n) % 7 ? 90 : 0) });
     }
     // Ist die Zeit ganz zu, etwa im Urlaub, das Nächste danach
     for (let d = add(to, 1), i = 0; !r.length && i < 42; i++, d = add(d, 1)) {
@@ -379,5 +389,5 @@
   const mobil = p => { const k = phoneKey(p || ''); return phoneOk(p || '') && (!/^\+(43|49|41)/.test(k) || /^\+(436|491[567]|417[4-9])/.test(k)); };
 
   configure(DEFAULTS);
-  root.Termin = { passt, spanne, buchbar, angeboten, zeitraum, frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
+  root.Termin = { RHYTHMUS, rhythmusOk, wiederAm, vorlauf, passt, spanne, buchbar, angeboten, zeitraum, frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
 })(globalThis);
