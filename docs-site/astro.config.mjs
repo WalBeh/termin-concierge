@@ -21,6 +21,7 @@ export default defineConfig({
       // „Seite bearbeiten“ öffnet die Quelldatei auf GitHub. Speichern geht dort als Pull Request.
       editLink: { baseUrl: 'https://github.com/WalBeh/termin-concierge/edit/main/docs-site/' },
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
+      components: { SiteTitle: './src/components/Titel.astro' },
       customCss: ['@fontsource-variable/geist/wght.css', '@fontsource-variable/geist-mono/wght.css', './src/styles/custom.css'],
       sidebar: [
         gruppe('Erste Schritte', 'erste-schritte', ['ueberblick', 'einrichten', 'alltag']),
