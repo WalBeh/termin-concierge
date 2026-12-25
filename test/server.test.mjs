@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, existsSync, mkdirSync, readFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import a from 'node:assert/strict';
+import { MELDUNGEN } from '../src/dienste.js';
 import '../gemeinsam/logic.js';
 const T = globalThis.Termin, PORT = 8791, DIENSTE = 8792, U = `http://127.0.0.1:${PORT}`, daten = mkdtempSync(join(tmpdir(), 'termine-'));
 const SECRET = 'nur-fuer-tests-0123456789-0123456789', post = [], fehler = {}; let sessions = {};
@@ -21,10 +22,23 @@ const mock = createServer((q, r) => { let b = ''; q.on('data', x => b += x); q.o
     if (path === '/v1/checkout/sessions') { const p = new URLSearchParams(b), id = 'cs_' + post.length; sessions[id] = { id, url: 'https://zahlung.test/' + id, status: 'open', payment_status: 'unpaid', metadata: { termin: p.get('metadata[termin]') }, amount_total: +p.get('line_items[0][price_data][unit_amount]') }; return out(sessions[id]); }
     const id = path.split('/')[4], s = sessions[id]; if (path.endsWith('/expire')) { if (s.status !== 'open') return out({ error: { message: 'zu' } }, 400); s.status = 'expired'; } return out(s);
   }
+  if (dienst === 'resend' && path.startsWith('/webhooks')) {
+    if (haken.nurSenden) return out({ name: 'restricted_api_key', message: 'This API key is restricted to only send emails' }, 401);
+    const id = path.split('/')[2], h = haken.l.find(x => x.id === id), { signing_secret, ...ohne } = h || {}; if (h && q.method === 'DELETE') { haken.l = haken.l.filter(x => x !== h); return out({ id }); } if (h && q.method === 'PATCH') { Object.assign(h, JSON.parse(b)); return out({ id }); } if (h) return out(h);
+    if (q.method === 'POST') { if (haken.l.length) return out({ name: 'validation_error', message: 'Nur ein Eintrag' }, 403); haken.l.push({ id: 'wh_1', status: 'enabled', signing_secret: HAKEN, ...JSON.parse(b) }); return out({ id: 'wh_1', signing_secret: HAKEN }); }
+    return out({ object: 'list', data: haken.l.map(({ signing_secret, ...x }) => x) });
+  }
+  if (dienst === 'resend' && haken.schnell) { const id = 'schnell' + post.length; melde('email.delivered', id).then(() => {}); return setTimeout(() => out({ id }), 400); }
   if (dienst === 'graph' && q.method === 'GET') return out({ data: vorlagen });
   out({ id: 'x' + post.length });
 }); }).listen(DIENSTE);
 let vorlagen = [];
+// Resend: höchstens ein Eintrag wie im kostenlosen Tarif, und Meldungen mit derselben Unterschrift wie dort
+const HAKEN = 'whsec_' + randomBytes(24).toString('base64'), haken = { l: [], nurSenden: false, schnell: false };
+const melde = (type, email_id, data = {}, { vor = 0, alt = 0, secret = HAKEN } = {}) => {
+  const body = JSON.stringify({ type, created_at: new Date(Date.now() - vor).toISOString(), data: { email_id, ...data } }), id = 'msg_' + randomBytes(6).toString('hex'), t = Math.floor(Date.now() / 1000) - alt;
+  return fetch(U + '/api/resend', { method: 'POST', body, headers: { 'svix-id': id, 'svix-timestamp': String(t), 'svix-signature': 'v1,AAAA v1,' + createHmac('sha256', Buffer.from(secret.slice(6), 'base64')).update(`${id}.${t}.${body}`).digest('base64') } }).then(r => r.status);
+};
 
 const KUNDEN = randomBytes(32).toString('base64url');
 let proc;
@@ -443,6 +457,45 @@ try {
     { await gut(op('cfg', { set: { mail: { aus: true }, dep: { on: true, amount: 20 } } })); const p = await gut(req('/api/book', kunde(94, d, zeit + 360, { ...wer(94), ok1: true, ok2: true }), { from: '10.8.1.94' })), sid = p.url.split('/').pop(), id = (await verwaltung()).rows.find(r => r.token === p.token).id;
       a.equal((await suche({ id })).termine[0].geld, 'zahlt'); a.equal((await weg({ id }, [id])).s, 409); Object.assign(sessions[sid], { status: 'complete', payment_status: 'paid', payment_intent: 'pi_94' }); a.equal(await hook(sessions[sid]), 200); a.equal((await suche({ id })).termine[0].geld, 'anzahlung'); a.equal((await weg({ id }, [id])).s, 409);
       fehler.stripe = 500; const erste = post.length, zurueck = () => post.slice(erste).filter(x => x.path === '/v1/refunds').length; await gut(op('cancel', { id })); await bis(() => zurueck() > 0); await gut(weg({ id }, [id])); a(!(await ids()).includes(id)); a.equal((await verwaltung()).offen, 1, 'Rückzahlung bleibt'); delete fehler.stripe; await gut(op('cfg', { set: { dep: { on: false, amount: 20 } } })); } }
+
+  // Zustellung: Resend meldet, was aus einer E-Mail wurde
+  { const url = U + '/api/resend', set = x => gut(op('cfg', { set: x })), rows = async () => (await verwaltung()).rows, perm = { bounce: { type: 'Permanent', subType: 'General', message: 'geheim@test.at unbekannt' } }; let n = 0, d = T.add(tag, 21); while (!T.hours(d)) d = T.add(d, 1);
+    const hol = async name => (await rows()).find(b => b.name === name), stand = async (name, kind) => { const b = await hol(name); return [b.post?.[kind]?.st, b.msg?.[kind]]; };
+    const buche = async (name, x = {}) => { const s = 540 + 60 * (n % 8), dd = T.add(d, 7 * Math.floor(n / 8)); n++; await gut(req('/api/book', { ...kunde(1, dd, s), name, phone: '0660 88800' + String(n).padStart(2, '0'), email: name.toLowerCase() + '@post.test', ...x }, { from: '10.7.7.' + n })); return hol(name); };
+    const fest = async (name, x) => { const b = await buche(name, x); await gut(op('confirm', { id: b.id })); await bis(async () => (await hol(name)).post?.steht); return hol(name); };
+    await gut(op('secret', { name: 'resend', value: 're_test_zustellung' })); await gut(op('secret', { name: 'resendHook', value: '' })); haken.l = []; await set({ mail: { from: 'termine@post.test', aus: false }, dep: { on: false, amount: 20 }, prof: { max: 0 }, salon: { ...(await verwaltung()).cfg.salon, email: 'ich@post.test' } });
+    // Nur-senden-Schlüssel und voller Tarif: verständlicher Grund, die E-Mail geht trotzdem, fremde Einträge bleiben
+    haken.nurSenden = true; a.equal((await gut(op('mailTest'))).melden, false); a.equal((await gut(op('mailMelden'))).melden.grund, 'recht'); haken.nurSenden = false;
+    const fremd = { id: 'wh_fremd', endpoint: 'https://anderswo.test/x', status: 'enabled', events: ['email.sent'], signing_secret: 'whsec_fremd' }; haken.l = [fremd]; a.equal((await gut(op('mailMelden'))).melden.grund, 'voll'); a.deepEqual(haken.l, [fremd]);
+    a.equal(await melde('email.delivered', 'x'), 400, 'ohne Einrichtung wird nichts angenommen'); const o = await buche('Ohnemeldung'); await gut(op('confirm', { id: o.id })); await warte(400); a.equal((await hol('Ohnemeldung')).post, undefined, 'dann wird auch nichts gemerkt');
+    // Von Hand mit dem Schlüssel aus Resend, danach von selbst. Beim zweiten Mal wird derselbe Eintrag benutzt.
+    a.equal((await op('secret', { name: 'resendHook', value: 'quatschquatsch' })).s, 400); await gut(op('secret', { name: 'resendHook', value: HAKEN })); a.equal((await verwaltung()).has.resendHook, true); a.equal((await gut(op('secret', { name: 'resendHook', value: '' }))).weg, true); a.deepEqual(haken.l, [fremd]);
+    haken.l = []; a.equal((await gut(op('mailTest'))).melden, true); a.deepEqual([haken.l[0].endpoint, haken.l[0].events], [url, MELDUNGEN]); haken.l[0].status = 'disabled'; await gut(op('mailMelden')); a.deepEqual([haken.l.length, haken.l[0].status], [1, 'enabled']); a(!JSON.stringify(await verwaltung()).includes(HAKEN));
+    // Testmail
+    a.equal((await verwaltung()).probe.st, 'raus'); const probe = 'x' + (post.findLastIndex(p => p.path === '/emails' && p.body.includes('ich@post.test')) + 1); a.equal(await melde('email.delivered', probe), 200); a.equal((await verwaltung()).probe.st, 'da');
+    // Fälschungen: falscher Schlüssel, zu alt, ohne Unterschrift
+    let b = await fest('Dana'); const id = b.post.steht.id; a.equal(b.post.steht.st, 'raus'); a.equal(await melde('email.delivered', id, {}, { secret: 'whsec_' + randomBytes(24).toString('base64') }), 400); a.equal(await melde('email.delivered', id, {}, { alt: 400 }), 400); a.equal((await fetch(url, { method: 'POST', body: '{}' })).status, 400); a.equal((await stand('Dana', 'steht'))[0], 'raus');
+    // Verzögert, dann zugestellt. Eine verspätete Meldung „verzögert“ ändert nichts mehr, Unbekanntes wird nur bestätigt.
+    await melde('email.delivery_delayed', id); a.deepEqual(await stand('Dana', 'steht'), ['spaeter', 'auto']); await melde('email.delivered', id); await melde('email.delivery_delayed', id); await melde('email.delivered', id); a.deepEqual(await stand('Dana', 'steht'), ['da', 'auto']); a.equal(await melde('email.bounced', 'unbekannt', perm), 200); a.equal(await melde('email.opened', id), 200);
+    // Kommt nicht an: steht zum Selberschicken in der Liste, der Wortlaut wird nicht gespeichert, die nächste Nachricht geht nicht mehr an diese Adresse
+    b = await fest('Rolf'); await melde('email.bounced', b.post.steht.id, perm); b = await hol('Rolf'); a.deepEqual([b.post.steht.st, b.post.steht.grund, b.msg.steht, b.mailTot, b.err], ['nicht', 'adresse', 'offen', true, undefined]); a(!JSON.stringify(b).includes('geheim@'));
+    { const vor = post.length; await gut(op('cancel', { id: b.id })); await warte(500); a.equal((await hol('Rolf')).msg.absage, 'offen'); a(!post.slice(vor).some(p => p.path === '/emails' && p.body.includes('rolf@'))); }
+    // Neue Adresse: ab dann geht es wieder von selbst
+    b = await fest('Nele'); await melde('email.suppressed', b.post.steht.id); a.equal((await hol('Nele')).post.steht.grund, 'sperre'); await gut(op('email', { id: b.id, email: 'nele2@post.test' })); a.equal((await hol('Nele')).mailTot, undefined); await gut(op('cancel', { id: b.id })); await bis(async () => (await hol('Nele')).post.absage); a.equal((await hol('Nele')).msg.absage, 'auto');
+    // Volles Postfach und Höchstzahl: melden, aber die Adresse gilt weiter
+    b = await fest('Vera'); await melde('email.bounced', b.post.steht.id, { bounce: { type: 'Transient', subType: 'MailboxFull' } }); b = await hol('Vera'); a.deepEqual([b.post.steht.grund, b.msg.steht, b.mailTot], ['voll', 'offen', undefined]);
+    b = await fest('Lena'); await melde('email.failed', b.post.steht.id, { failed: { reason: 'reached_daily_quota' } }); a.equal((await hol('Lena')).post.steht.grund, 'limit');
+    // Späte Meldung nach einer Absage oder wenn schon am Telefon geklärt: keine Aufgabe mehr
+    b = await fest('Otto'); await gut(op('cancel', { id: b.id })); await melde('email.bounced', b.post.steht.id, perm); a.deepEqual(await stand('Otto', 'steht'), ['nicht', undefined]);
+    // Beim Verschieben zählt nur die jüngere Nachricht
+    b = await fest('Mona'); let ziel = T.add(b.d, 14); while (!T.hours(ziel)) ziel = T.add(ziel, 1); await gut(op('move', { id: b.id, d: ziel, s: b.s })); await bis(async () => (await hol('Mona')).post?.verschoben); await melde('email.bounced', b.post.steht.id, perm); a.deepEqual(await stand('Mona', 'steht'), ['nicht', 'auto']); await melde('email.bounced', (await hol('Mona')).post.verschoben.id, perm); a.deepEqual(await stand('Mona', 'verschoben'), ['nicht', 'offen']);
+    // Der Link zum Bestätigen kam nicht an: Aus der Buchung wird eine Anfrage, die nicht nach 30 Minuten verfällt
+    b = await buche('Uwe', { via: 'mail' }); a.equal(b.st, 'verify'); await bis(async () => (await hol('Uwe')).post?.bestaetigen); await melde('email.bounced', (await hol('Uwe')).post.bestaetigen.id, perm); b = await hol('Uwe'); a.deepEqual([b.st, b.until, b.mailTot], ['req', null, true]); await gut(op('confirm', { id: b.id })); a.deepEqual([(await hol('Uwe')).st, (await hol('Uwe')).msg.steht], ['ok', 'offen']);
+    // Die Meldung ist schneller als die Antwort auf das Verschicken
+    haken.schnell = true; b = await buche('Flora'); await gut(op('confirm', { id: b.id })); await bis(async () => (await hol('Flora')).post?.steht?.st === 'da'); haken.schnell = false;
+    // Löschen nimmt den Stand mit, eine spätere Meldung legt nichts neu an. Wird der Resend-Schlüssel entfernt, verschwindet auch der Eintrag dort.
+    const l = await gut(op('kundeSuche', { id: b.id })), ids = l.termine.map(x => x.id); await gut(op('kundeLoeschen', { id: b.id, ids, gesehen: ids })); a.equal(await melde('email.bounced', b.post?.steht?.id || 'weg', perm), 200); a.equal(await hol('Flora'), undefined);
+    await gut(op('secret', { name: 'resend', value: '' })); a.deepEqual(haken.l, []); a.equal((await verwaltung()).has.resendHook, false); a.equal((await verwaltung()).probe, undefined); }
 
   // Zu viele Passwortversuche
   let gesperrt = 0; for (let i = 0; i < 10; i++) if ((await req('/api/login', { password: 'falschfalsch' }, { from: '10.9.0.1' })).s === 429) gesperrt++; a(gesperrt >= 2);

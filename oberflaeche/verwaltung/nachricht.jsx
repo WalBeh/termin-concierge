@@ -1,5 +1,5 @@
 // Öffnet WhatsApp oder SMS mit fertigem Text in der Sprache des Kunden. Senden tippt der Betrieb dort selbst.
-import { Mail, MessageCircle, MessageSquareText, Phone, PhoneCall, Plus, X } from 'lucide-react';
+import { Mail, MessageCircle, MessageSquareText, Pencil, Phone, PhoneCall, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ export function Sms({ b, kind, vorher, onFertig, children, ...p }) {
 }
 // Das Zeichen von WhatsApp (Simple Icons, CC0), damit man es sofort erkennt
 const WaZeichen = p => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" /></svg>;
-export const WEG = { wa: { name: 'WhatsApp', icon: WaZeichen, variant: 'whatsapp', da: b => T.mobil(b.phone), link: (b, m) => N.waLink(b.phone, m) }, sms: { name: 'SMS', icon: MessageSquareText, variant: 'sms', da: b => T.mobil(b.phone), link: (b, m) => N.smsLink(b.phone, m) }, mail: { name: 'E-Mail', icon: Mail, variant: 'mail', da: b => !!b.email, link: (b, m) => N.mailLink(b.email, m) } };
+export const WEG = { wa: { name: 'WhatsApp', icon: WaZeichen, variant: 'whatsapp', da: b => T.mobil(b.phone), link: (b, m) => N.waLink(b.phone, m) }, sms: { name: 'SMS', icon: MessageSquareText, variant: 'sms', da: b => T.mobil(b.phone), link: (b, m) => N.smsLink(b.phone, m) }, mail: { name: 'E-Mail', icon: Mail, variant: 'mail', da: b => !!b.email && !b.mailTot, link: (b, m) => N.mailLink(b.email, m) } };
 export const wege = b => Object.keys(WEG).filter(k => WEG[k].da(b));
 function Pille({ weg, b, kind, vorher, onStart, onFehler, onFertig, leise, klein, ruhig, className }) {
   const { name, icon: I, variant, link } = WEG[weg], [m, auf] = useBrief(b, kind, undefined, vorher, onFertig, name, { leise, onStart: onStart && (() => onStart(weg)), onFehler });
@@ -43,12 +43,13 @@ export function Wege({ label, klein, ...p }) {
   return <div role="group" aria-label={label} className={klein ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'}>{l.map((w, i) => <Pille key={w} weg={w} klein={klein} ruhig={viele && w !== haupt} {...p} className={klein ? '' : cn('sm:min-w-36', l.length % 2 && !i && 'max-sm:col-span-2')} />)}</div>;
 }
 // Kleiner gelber Hinweis, warum WhatsApp und SMS fehlen. Mit nachtragen lässt sich die E-Mail-Adresse gleich ergänzen, wenn die App E-Mails verschickt.
+// Kommt an der Adresse nichts an, lässt sie sich immer ändern, oft ist es nur ein Tippfehler.
 export function Fehlt({ b, nachtragen }) {
-  const { tu, on } = useApp(), [auf, setAuf] = useState(false), [email, setEmail] = useState(''); if (T.mobil(b.phone)) return null;
+  const { tu, on } = useApp(), [auf, setAuf] = useState(false), [email, setEmail] = useState(''), tot = !!b.mailTot, mobil = T.mobil(b.phone), ohne = !b.email || tot; if (mobil && !tot) return null;
   const sichern = async e => { e.preventDefault(); if (await tu('email', { id: b.id, email: email.trim() }, { ok: 'E-Mail-Adresse gespeichert.' })) setAuf(false); };
-  return <div className="grid gap-2" data-slot="fehlt-weg"><div className="flex flex-wrap items-center gap-2"><Badge variant="warnung"><X aria-hidden="true" />Keine Handynummer</Badge>{!b.email && <Badge variant="warnung"><X aria-hidden="true" />Keine E-Mail</Badge>}
-    {nachtragen && on.mail && !b.email && !auf && <Button variant="link" size="sm" className="h-10 px-1" onClick={() => setAuf(true)}><Plus />E-Mail eintragen</Button>}</div>
-    {auf && !b.email && <form className="flex gap-2" onSubmit={sichern}><Input autoFocus type="email" required autoComplete="off" className="min-w-0" aria-label={`E-Mail-Adresse von ${b.name}`} placeholder="name@beispiel.at" value={email} onChange={e => setEmail(e.target.value)} /><Button type="submit" variant="secondary">Speichern</Button></form>}</div>;
+  return <div className="grid gap-2" data-slot="fehlt-weg"><div className="flex flex-wrap items-center gap-2">{!mobil && <Badge variant="warnung"><X aria-hidden="true" />Keine Handynummer</Badge>}{ohne && <Badge variant="warnung"><X aria-hidden="true" />{tot ? 'E-Mail kommt nicht an' : 'Keine E-Mail'}</Badge>}
+    {(nachtragen || tot) && on.mail && ohne && !auf && <Button variant="link" size="sm" className="h-10 px-1" onClick={() => { setEmail(b.email || ''); setAuf(true); }}>{tot ? <Pencil /> : <Plus />}{tot ? 'E-Mail ändern' : 'E-Mail eintragen'}</Button>}</div>
+    {auf && ohne && <form className="flex gap-2" onSubmit={sichern}><Input autoFocus type="email" required autoComplete="off" className="min-w-0" aria-label={`E-Mail-Adresse von ${b.name}`} placeholder="name@beispiel.at" value={email} onChange={e => setEmail(e.target.value)} /><Button type="submit" variant="secondary">Speichern</Button></form>}</div>;
 }
 // Diese Nachrichten erübrigen sich, wenn der Kunde es schon am Telefon gehört hat
 export const GEKLAERT = ['steht', 'verschoben', 'laenger'];

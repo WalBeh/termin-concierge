@@ -9,7 +9,7 @@ import { Flagge } from '@/components/piktogramm';
 import { geld } from '@/lib/utils';
 import { Absagen } from './absagen.jsx';
 import { ConciergeTermin } from './concierge.jsx';
-import { KIND, N, T, dauer, now, preis, regel, rhythmus, takt, useApp, vonSelbst, wann } from './kern.js';
+import { KIND, N, POST, T, dauer, nichtDa, now, preis, regel, rhythmus, takt, useApp, vonSelbst, wann } from './kern.js';
 import { Fehlt, Frueher, GEKLAERT, KontaktAufnehmen, Mitteilen, Wege, wege } from './nachricht.jsx';
 import { Merken } from './merken.jsx';
 import { Reservieren } from './reservieren.jsx';
@@ -17,6 +17,8 @@ import { KundeLoeschen } from './loeschen.jsx';
 import { SperrKnopf } from './sperre.jsx';
 import { Verlaengern } from './verlaengern.jsx';
 const STAND = { offen: 'noch offen', auf: 'WhatsApp oder SMS geöffnet', auto: 'automatisch verschickt', weg: 'nicht nötig' };
+// Bei E-Mails steht hier, was Resend gemeldet hat, solange nicht von Hand geschrieben wurde
+const standText = (b, k, v) => { const p = b.post?.[k]; return p && v === 'auto' ? POST[p.st] : p?.st === 'nicht' && v === 'offen' ? `${POST.nicht}, noch offen` : STAND[v]; };
 export function TerminBlatt({ id, onZu, onWieder, setTag }) {
   const { rows, tu, cfg, on, sprachen } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [verschoben, setVerschoben] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [weg, setWeg] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
   if (!b) return null;
@@ -24,6 +26,7 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
   // Danach gleich fragen, ob der Kunde es schon weiß. Geht die Nachricht von selbst raus oder fehlt die Nummer, ist nichts mehr zu fragen.
   const verschiebe = async x => { if (!await tu('move', { id: b.id, d: x.d, s: x.s }, { ok: `${b.name} ist jetzt ${wann(x)}.` })) return; setTag(x.d); if (!b.phone || vonSelbst(on, b, 'verschoben')) zu(); else { setNeu(false); setText(''); setVerschoben(true); } };
   const l = neu ? T.quick(rows, T.span(b), n, T.parse(text, n), 7, b.id, regel(b)).list.filter(x => !(x.d === b.d && x.s === b.s)).slice(0, 6) : [], offen = Object.keys(KIND).filter(k => b.msg?.[k] === 'offen');
+  const fehler = b.st === 'req' ? nichtDa(b) : offen.map(k => nichtDa(b, k)).find(Boolean) || (b.mailTot && ['ok', 'vor'].includes(b.st) ? nichtDa(b, '') : '');
   return (
     <Sheet open onOpenChange={v => !v && zu()}><SheetContent title={weg ? `Daten von ${b.name} löschen` : lang ? `${b.name} verlängern` : !ab ? b.name : b.st === 'vor' ? `Vorschlag für ${b.name} ändern` : `${b.name} absagen`} description={`${wann(b)}${priv ? '' : `, ${b.sname}, ${dauer(b.dur)}`}`}>
       {weg ? <KundeLoeschen b={b} onZu={zu} onZurueck={() => setWeg(false)} />
@@ -45,8 +48,10 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
               {b.prod && <div className="flex gap-2"><dt><Package className="mt-0.5 size-5 text-muted-foreground" /><span className="sr-only">Artikel zum Mitnehmen</span></dt><dd>{b.prod.map(p => `${p.n} × ${p.name} (${geld(p.n * p.price, cfg.land)})`).join(', ')}</dd></div>}</dl>}
             {b.err && <p className="text-warnung">{b.err}</p>}
             {b.st === 'req' && <div className="grid gap-2"><Fehlt b={b} nachtragen />{vonSelbst(on, b, 'steht') ? <Button size="lg" onClick={() => mach('confirm', {}, { ok: 'Bestätigt. Die Nachricht geht von selbst raus.' })}><Check />Bestätigen</Button> : wege(b).length > 0 && <><b className="font-medium">Bestätigen und schreiben per</b><Wege label="Bestätigen und schreiben" b={b} kind="steht" vorher="confirm" /></>}<Button variant="outline" onClick={() => mach('confirm', { ohne: true }, { ok: 'Bestätigt.' })}><Check />Ohne Nachricht bestätigen</Button><Button variant="outline" onClick={() => mach('cancel', {}, { ok: 'Abgelehnt. Die Zeit ist wieder frei.' })}><XCircle />Ablehnen</Button></div>}
-            {b.st === 'verify' && <p className="text-muted-foreground">Der Kunde muss noch auf den Link in seiner Nachricht tippen. Sonst wird die Zeit nach 30 Minuten wieder frei.</p>}{b.st === 'pay' && <p className="text-muted-foreground">Der Kunde ist gerade bei der Zahlung.</p>}
-            {b.phone && Object.keys(b.msg || {}).some(k => KIND[k]) && <dl className="grid gap-1 rounded-lg bg-muted px-4 py-3">{Object.entries(b.msg).filter(([k]) => KIND[k]).map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-3"><dt>{KIND[k]}</dt><dd className={v === 'offen' ? 'font-semibold text-warnung' : 'text-muted-foreground'}>{STAND[v]}{v === 'weg' && b.st === 'ok' && GEKLAERT.includes(k) && wege(b).length > 0 && <Button variant="link" size="sm" className="h-auto px-0 pl-2" onClick={() => tu('mark', { id: b.id, kind: k, how: 'offen' }, { ok: 'Jetzt kannst du schreiben.' })}>Doch schreiben</Button>}</dd></div>)}</dl>}
+            {b.st === 'verify' && <p className="text-muted-foreground">Der Kunde muss noch auf den Link in seiner Nachricht tippen. Sonst wird die Zeit nach 30 Minuten wieder frei.{b.post?.bestaetigen && ` ${POST[b.post.bestaetigen.st]}.`}</p>}{b.st === 'pay' && <p className="text-muted-foreground">Der Kunde ist gerade bei der Zahlung.</p>}
+            {b.phone && Object.keys(b.msg || {}).some(k => KIND[k]) && <dl className="grid gap-1 rounded-lg bg-muted px-4 py-3">{Object.entries(b.msg).filter(([k]) => KIND[k]).map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-3"><dt>{KIND[k]}</dt><dd className={v === 'offen' ? 'font-semibold text-warnung' : 'text-muted-foreground'}>{standText(b, k, v)}{v === 'weg' && b.st === 'ok' && GEKLAERT.includes(k) && wege(b).length > 0 && <Button variant="link" size="sm" className="h-auto px-0 pl-2" onClick={() => tu('mark', { id: b.id, kind: k, how: 'offen' }, { ok: 'Jetzt kannst du schreiben.' })}>Doch schreiben</Button>}</dd></div>)}</dl>}
+            {Object.entries(b.msg || {}).some(([k, v]) => v === 'auto' && KIND[k] && ['da', 'spaeter'].includes(b.post?.[k]?.st)) && <p className="-mt-2 text-sm text-muted-foreground">{Object.entries(b.msg).some(([k, v]) => v === 'auto' && b.post?.[k]?.st === 'spaeter') ? 'Verzögert heißt: Das Postfach nimmt gerade nichts an, Resend versucht es weiter. Eilt es, ruf an.' : 'Zugestellt heißt: Der Mailserver des Kunden hat sie angenommen. Sie kann trotzdem im Spam liegen oder ungelesen sein.'}</p>}
+            {fehler && <p data-slot="nicht-da" className="break-words text-warnung">{fehler}</p>}{fehler && b.st !== 'req' && !offen.some(k => GEKLAERT.includes(k) && b.st === 'ok') && ['ok', 'vor'].includes(b.st) && <Fehlt b={b} />}
             {offen.map(k => GEKLAERT.includes(k) && b.st === 'ok' ? <Mitteilen key={k} b={b} kind={k} titel={KIND[k]} /> : wege(b).length > 0 && <div key={k} className="grid gap-2"><b className="font-medium">{KIND[k]} per</b><Wege label={KIND[k]} b={b} kind={k} /></div>)}
             {b.st === 'vor' && <><p className="rounded-lg bg-warnung-flaeche px-4 py-3 text-warnung"><b>{b.msg?.vorschlag === 'offen' ? 'Der Kunde weiß noch nichts.' : 'Wartet auf Antwort.'}</b> Der Termin am {wann(b.alt)} ist abgesagt, diese Zeit ist als Ersatz vorgeschlagen und reserviert{b.msg?.vorschlag === 'offen' ? '.' : ` bis ${N.bis(b.until, { 'zeit.uhr': '{zeit} Uhr' }, 'de')}.`}</p>
               <div className="grid gap-2"><Button variant="outline" onClick={() => mach('move', { d: b.d, s: b.s, tel: true }, { ok: `${b.name} kommt ${wann(b)}.` })}><Check />Am Telefon zugesagt</Button><Button variant="outline" onClick={() => setAb(true)}><CalendarClock />Vorschlag ändern oder absagen</Button></div></>}

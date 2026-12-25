@@ -3,7 +3,7 @@
 // Aufruf: npm run vorschau -- 13 (Pull Request) | <branch> | main     dazu --neu (Testdaten neu anlegen)     npm run vorschau -- stopp
 // Alles liegt unter .vorschau/, je Stand getrennt. Der eigene Arbeitsstand, .installation.json und .dev.vars in diesem Ordner bleiben unberührt.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
@@ -49,7 +49,7 @@ function holen() {
 // Eigene Testdaten und eigenes Geheimnis je Stand
 function daten(z) {
   const datei = join(z.stand, 'geheim.json'); let g = null; try { g = JSON.parse(readFileSync(datei, 'utf8')); } catch {}
-  if (neu || !g?.fertig) { for (const f of ['daten', 'post.json']) rmSync(join(z.stand, f), { recursive: true, force: true }); g = { secret: randomBytes(48).toString('base64url'), code: randomBytes(24).toString('base64url') }; }
+  if (neu || !g?.fertig) { for (const f of ['daten', 'post.json', 'melden.json']) rmSync(join(z.stand, f), { recursive: true, force: true }); g = { secret: randomBytes(48).toString('base64url'), code: randomBytes(24).toString('base64url') }; }
   g.kunden ||= randomBytes(32).toString('base64url'); // ab 2.16 sind damit die Kundendaten verschlüsselt, muss zu den Daten passen
   const merke = () => writeFileSync(datei, JSON.stringify(g), { mode: 0o600 }); merke(); return { g, fertig() { g.fertig = true; merke(); } };
 }
@@ -75,14 +75,26 @@ export default { async fetch(request, env, ctx) {
 // Übersicht mit Postfach. Steht auch an der Stelle von Resend, Stripe und Meta: E-Mails landen hier, alles andere lehnt sie ab.
 function postfach(z) {
   const datei = join(z.stand, 'post.json'), h = s => String(s ?? '').replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`); let post = []; try { post = JSON.parse(readFileSync(datei, 'utf8')); } catch {}
+  // Stellt die Meldungen von Resend nach: Die App trägt sich hier ein, danach meldet das Postfach zu jeder E-Mail, was daraus wurde. Die Adresse des Kunden entscheidet, was passiert.
+  const hakenDatei = join(z.stand, 'melden.json'); let haken = null; try { haken = JSON.parse(readFileSync(hakenDatei, 'utf8')); } catch {} const merkeHaken = x => { haken = x; writeFileSync(hakenDatei, JSON.stringify(x), { mode: 0o600 }); };
+  const ART = { da: ['email.delivered', 'zugestellt'], spaeter: ['email.delivery_delayed', 'verzögert'], nicht: ['email.bounced', 'kam nicht an', { bounce: { type: 'Permanent', subType: 'General', message: 'Nachgestellt' } }], sperre: ['email.suppressed', 'gesperrt', { suppressed: { type: 'OnAccountSuppressionList', message: 'Nachgestellt' } }] };
+  const passt = an => /kommtnichtan/.test(an) ? 'nicht' : /verzoegert/.test(an) ? 'spaeter' : /gesperrt/.test(an) ? 'sperre' : 'da';
+  const melde = async (i, art) => {
+    const m = post[i], [type, , mehr] = ART[art]; if (!haken || !m) return; m.stand = art; writeFileSync(datei, JSON.stringify(post));
+    const body = JSON.stringify({ type, created_at: new Date().toISOString(), data: { email_id: m.id, to: [m.to].flat(), subject: m.subject, ...mehr } }), id = 'msg_' + randomBytes(9).toString('hex'), t = Math.floor(Date.now() / 1000);
+    await fetch(haken.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'svix-id': id, 'svix-timestamp': String(t), 'svix-signature': 'v1,' + createHmac('sha256', Buffer.from(haken.signing_secret.slice(6), 'base64')).update(`${id}.${t}.${body}`).digest('base64') }, body }).catch(() => {});
+  };
   const seite = () => `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Vorschau ${h(z.version)}</title><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:42rem;margin:3rem auto;padding:0 1rem}li{margin:.5rem 0}small{opacity:.7}</style>
 <h1>Vorschau ${h(z.version)}</h1><p>${h(z.titel)}, Stand ${h(z.sha)}. Läuft nur auf diesem Rechner, mit erfundenen Daten.</p>
 <ul><li><a href="${APP}/">Kundenseite</a></li><li><a href="${APP}/admin">Verwaltung</a>, Passwort: <code>${PASSWORT}</code></li><li><a href="${APP}/docs/">Hilfe</a></li></ul>
-<h2>Postfach</h2><p>E-Mails der App landen hier und werden nicht verschickt. Zum Aktualisieren neu laden.</p>
-<ul>${post.map((m, i) => `<li><a href="/post/${i}">${h(m.subject)}</a><br><small>an ${h(m.to)}, ${h(new Date(m.zeit).toLocaleString('de-AT'))}</small></li>`).reverse().join('') || '<li>Noch keine E-Mails.</li>'}</ul></html>`;
+<h2>Postfach</h2><p>E-Mails der App landen hier und werden nicht verschickt. Zum Aktualisieren neu laden.</p>${haken ? '<p>Mit den Knöpfen meldest du der App, was aus einer E-Mail geworden ist, so wie es sonst Resend macht. Von selbst passiert das nach der Adresse: <code>kommtnichtan@</code>, <code>verzoegert@</code> oder <code>gesperrt@vorschau.test</code>, alles andere gilt als zugestellt.</p>' : ''}
+<ul>${post.map((m, i) => `<li><a href="/post/${i}">${h(m.subject)}</a><br><small>an ${h(m.to)}, ${h(new Date(m.zeit).toLocaleString('de-AT'))}${m.stand ? ', ' + ART[m.stand][1] : ''}</small>${haken && m.id ? `<form method="post" action="/melde/${i}">${Object.entries(ART).map(([k, [, t]]) => `<button name="art" value="${k}">${t}</button>`).join(' ')}</form>` : ''}</li>`).reverse().join('') || '<li>Noch keine E-Mails.</li>'}</ul></html>`;
   return createServer((q, r) => { let b = ''; q.setEncoding('utf8').on('data', x => b += x).on('end', () => {
     const json = (x, s = 200) => { r.writeHead(s, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(x)); }, html = x => { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data: http://localhost:*" }); r.end(x); };
-    if (q.method === 'POST' && q.url === '/dienst/resend/emails') { const { to, subject, html, text } = JSON.parse(b); post.push({ zeit: Date.now(), to, subject, html, text }); writeFileSync(datei, JSON.stringify(post)); return json({ id: 'lokal-' + post.length }); }
+    if (q.method === 'POST' && q.url === '/dienst/resend/emails') { const { to, subject, html, text } = JSON.parse(b); const id = 'lokal-' + randomBytes(9).toString('hex'); post.push({ id, zeit: Date.now(), to, subject, html, text }); writeFileSync(datei, JSON.stringify(post)); const i = post.length - 1; setTimeout(() => post[i].stand || melde(i, passt(String(to))), 700); return json({ id }); }
+    if (q.url === '/dienst/resend/webhooks') { if (q.method === 'POST') { const x = JSON.parse(b); merkeHaken({ id: 'lokal', status: 'enabled', endpoint: x.endpoint, events: x.events, signing_secret: 'whsec_' + randomBytes(24).toString('base64') }); return json({ id: haken.id, signing_secret: haken.signing_secret }); } return json({ data: haken ? [{ ...haken, signing_secret: undefined }] : [] }); }
+    if (q.url === '/dienst/resend/webhooks/lokal' && haken) { const x = haken; if (q.method === 'DELETE') { haken = null; rmSync(hakenDatei, { force: true }); } return json(x); }
+    const mel = q.method === 'POST' && q.headers.origin === UEBERSICHT && q.url.match(/^\/melde\/(\d+)$/), art = mel && new URLSearchParams(b).get('art'); if (mel && Object.hasOwn(ART, art)) return melde(+mel[1], art).then(() => { r.writeHead(303, { Location: '/' }); r.end(); });
     if (q.url.startsWith('/dienst/')) return json({ message: 'In der Vorschau gibt es das nicht.', error: { message: 'In der Vorschau gibt es das nicht.' } }, 400);
     const m = post[q.url.match(/^\/post\/(\d+)$/)?.[1]]; if (m) return html(m.html); if (q.url === '/') return html(seite());
     r.writeHead(404); r.end();
@@ -128,6 +140,15 @@ async function fuellen(z, g) {
     try { await fest(19, 'Greta Allewege', tage[3], 600, 'herren', { email: 'greta@vorschau.test' }); const b = await fest(20, 'Ingo Abgesagt', tage[3], 660, 'herren'); await op('cancel', { id: b.id }); }
     finally { await op('cfg', { set: { mail: { aus: false } } }); }
   });
+  // Zustellung (ab 2.23): Bestätigung zugestellt, verzögert und nicht angekommen, dazu eine Buchung, deren Link zum Bestätigen nie ankam. Sie wird von selbst zur Anfrage.
+  const perMail = async (n, name, adresse, d, s, ja) => {
+    const email = adresse + '@vorschau.test'; if (!ja) return buche(n, name, d, s, 'bart', { via: 'mail', email });
+    await buche(n, name, d, s, 'bart', { email }); await op('confirm', { id: (await ruf('/api/admin')).rows.find(x => x.name === name).id });
+  };
+  if ((await ruf('/api/admin')).has.resendHook) {
+    for (const x of [[31, 'Zora Zugestellt', 'zora', tage[3], 720, true], [32, 'Veit Verzögert', 'veit.verzoegert', tage[3], 780, true], [33, 'Rita Retour', 'rita.kommtnichtan', tage[3], 840, true], [34, 'Ute Unbestätigt', 'ute.kommtnichtan', tage[3], 900, false]]) await versuch(() => perMail(...x));
+    await warte(2500); // bis alles gemeldet ist
+  }
   // Zwei Neuigkeiten: Kunden, die selbst abgesagt haben
   for (const [n, name, s] of [[21, 'Jana Neuigkeit', 780], [22, 'Karl Neuigkeit', 840]]) await versuch(async () => { const b = await fest(n, name, tage[0], s, 'herren'); await ruf(`/api/t/${b.token}/cancel`, {}); });
   await versuch(() => op('add', { ...wer(15, 'Eva Telefon'), d: tage[1], s: 780, svc: 'farbe', notiz: 'Hat angerufen' }));

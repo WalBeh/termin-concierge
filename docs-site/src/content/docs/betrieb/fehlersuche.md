@@ -31,6 +31,7 @@ description: Häufige Meldungen und was dagegen hilft.
 2. Testmail schicken. Kommt sie an, liegt es an der Adresse oder am Spam-Ordner des Kunden.
 3. Ist die Domain bei Resend bestätigt?
 4. Steht unter „Zu erledigen“ ein Grund? Dann die Nachricht selbst schicken.
+5. Noch genauer weißt du es mit [Kam die E-Mail an?](/docs/verbindungen/email/#kam-die-e-mail-an)
 
 ## Bei Installation und Update
 
