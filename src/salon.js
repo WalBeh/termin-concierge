@@ -743,8 +743,8 @@ export class Salon extends DurableObject {
   stammleute() { return this.sql.exec('SELECT * FROM stamm').toArray().map(r => this.stammZeile(r)); }
   stammZeile(r, t = this.tresor) { return { ...t.auf('stamm:' + r.id, JSON.parse(r.data)), id: r.id }; }
   legeStamm({ id, ...data }) { this.sql.exec('INSERT INTO stamm (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data', id, JSON.stringify(this.tresor.zu('stamm:' + id, { ...data, zeiten: data.zeiten.slice(0, 5) }))); }
-  // Dieselbe Nummer und derselbe Name. In einer Familie mit einer Nummer gilt die Zustimmung nur für die Person, die sie gegeben hat.
-  stammVon(b, l = this.stammleute()) { return b.phone && b.name && b.name !== 'Telefonkunde' ? l.find(k => T.phoneKey(k.phone) === T.phoneKey(b.phone) && globalThis.Kunden.selbe(k.name, b.name)) : undefined; }
+  // Dieselbe Nummer und genau derselbe Name. In einer Familie mit einer Nummer gilt die Zustimmung nur für die Person, die sie gegeben hat, ein Teil des Namens reicht nicht.
+  stammVon(b, l = this.stammleute()) { return globalThis.Kunden.stammVon(b, l); }
   // Täglich vor dem Löschen: Aus Terminen, die gleich verschwinden, bleibt bei diesen Kunden die Zeit. Zwölf Monate nach dem letzten Besuch ist alles weg.
   stammPflegen(n) {
     if (!this.stammleute().length) return; const alle = this.rows("st <> 'hold'").filter(b => b.src !== 'priv'), ab = T.add(n.d, -KEEP_DAYS);
@@ -920,7 +920,7 @@ export class Salon extends DurableObject {
   geldOffen(b) { return b.st === 'pay' ? 'zahlt' : b.pay && ['ok', 'vor'].includes(b.st) && T.toMs(b.d, b.s) > Date.now() ? 'anzahlung' : undefined; }
   spurenZeigen(x, c, kennungen) {
     const { tel, termine, erinnerungen } = this.spuren(x, kennungen), offen = code => code && this.sql.exec('SELECT 1 FROM gutscheine WHERE code = ? AND benutzt IS NULL', code).toArray().length ? code : undefined;
-    return { termine: termine.map(b => ({ id: b.id, d: b.d, s: b.s, st: b.st, name: b.name, phone: b.phone, email: b.email, sname: b.sname, kommt: T.active(b) && T.toMs(b.d, b.s) > Date.now(), bezahlt: !!b.pay, geld: this.geldOffen(b), code: offen(b.end?.code || b.gut?.code) })), erinnerungen: erinnerungen.map(w => ({ id: w.id, email: w.email, d: w.stamm ? w.war?.d : w.d, ...(w.stamm ? { stamm: true, name: w.name } : {}), zeiten: w.zeiten && T.gewohnheit(w.zeiten).map(g => [g.wd, g.s]), sname: T.svc(w.svc)?.name || '' })), sperren: c.sperrliste.filter(s => tel.has(s.phone)) };
+    return { termine: termine.map(b => ({ id: b.id, d: b.d, s: b.s, st: b.st, name: b.name, phone: b.phone, email: b.email, sname: b.sname, kommt: T.active(b) && T.toMs(b.d, b.s) > Date.now(), bezahlt: !!b.pay, geld: this.geldOffen(b), code: offen(b.end?.code || b.gut?.code) })), erinnerungen: erinnerungen.map(w => ({ id: w.id, termin: w.termin, email: w.email, d: w.stamm ? w.war?.d : w.d, ...(w.stamm ? { stamm: true, name: w.name } : {}), zeiten: w.zeiten && T.gewohnheit(w.zeiten).map(g => [g.wd, g.s]), sname: T.svc(w.svc)?.name || '' })), sperren: c.sperrliste.filter(s => tel.has(s.phone)) };
   }
   // ids: was weg soll, gesehen: was die Vorschau gezeigt hat. Kam inzwischen etwas dazu, wird nichts gelöscht.
   // Zahlungsbelege und offene Rückzahlungen bleiben, darin stehen keine Namen. Neue Tabellen mit Kundendaten gehören auch hierher und in die Vorschau.

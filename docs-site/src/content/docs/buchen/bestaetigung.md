@@ -33,7 +33,7 @@ Es können höchstens 20 Anfragen gleichzeitig offen sein. Danach bittet die Sei
 
 Mit [E-Mail](/docs/verbindungen/email/) oder [automatischem WhatsApp](/docs/verbindungen/whatsapp/) bekommt der Kunde einen Link. Tippt er ihn innerhalb von 30 Minuten an und bestätigt, steht der Termin. Du musst nichts tun und siehst ihn unter „Neuigkeiten“.
 
-Bestätigt er nicht, wird die Zeit wieder frei. Die Buchung verschwindet, du bekommst dazu keinen Hinweis. Öffnet der Kunde den Link später, liest er, dass es den Termin nicht mehr gibt.
+Bestätigt er nicht, wird die Zeit wieder frei. Die Buchung verschwindet, du bekommst dazu keinen Hinweis. Öffnet der Kunde den Link später, liest er, dass es den Termin nicht mehr gibt. Ausnahme: Meldet Resend, dass die E-Mail [nicht ankam](/docs/verbindungen/email/#kam-die-e-mail-an), wird die Buchung zur Anfrage, und du kannst dich melden.
 
 ## Anzahlung
 

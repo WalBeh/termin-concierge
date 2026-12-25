@@ -29,7 +29,7 @@ Möchte ein Kunde, dass du seine Daten löschst, geht das auf zwei Wegen:
 
 Bei der Suche genügt ein Teil, zum Beispiel der Nachname oder die letzten Ziffern. Kleine Tippfehler und andere Schreibweisen wie Maier und Meyer findet sie auch. Passen mehrere Kunden oder ist der Treffer nur ähnlich, wählst du zuerst die richtige Person aus. Gelöscht wird dabei noch nichts.
 
-Danach siehst du alle Termine, die zu der Nummer und der E-Mail gehören, auch vergangene und abgesagte. Teilen sich mehrere Personen eine Nummer, nimm das Häkchen dort weg, wo es jemand anderer ist. Erst dann löschst du endgültig. Rückgängig machen geht nicht.
+Danach siehst du alle Termine, die zu der Nummer und der E-Mail gehören, auch vergangene und abgesagte. Teilen sich mehrere Personen eine Nummer, ist nur die gewählte angehakt. Setz das Häkchen auch dort, wo es dieselbe Person mit anders geschriebenem Namen ist. Erst dann löschst du endgültig. Rückgängig machen geht nicht.
 
 - Kommende Termine fallen aus, die Zeit wird wieder frei. Der Kunde bekommt keine Nachricht.
 - Nachrichten, die noch auf den Versand warten, gehen nicht mehr raus.

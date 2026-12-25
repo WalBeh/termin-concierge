@@ -39,6 +39,15 @@ Sagt der Kunde Ja, setz das Häkchen **Zeiten merken**. Es steht gleich nach dem
 - Zwölf Monate nach dem letzten Besuch löscht die App alles von selbst.
 - Möchte der Kunde nicht mehr, nimm das Häkchen weg oder tipp beim Kunden auf „Nicht mehr merken“. Es ist sofort gelöscht.
 - Teilt sich eine Familie eine Nummer, gilt das Häkchen nur für die eine Person.
+- Es zählen nur Besuche mit genau demselben Namen und derselben Nummer. Wähl den Kunden beim Eintragen aus der Liste, dann passt das von selbst.
+
+### Wenn sich mehrere eine Nummer teilen
+
+Eine Nummer ist ein Weg zum Kunden, aber keine Person. Deshalb unterscheidet die App nach Nummer und Name:
+
+- „Anna Huber“ und „Anna Huber-Mayer“ sind zwei Personen, jede mit eigenen Zeiten, eigener Adresse und eigener Zustimmung.
+- „Anna“ zählt zu „Anna Huber“, solange mit dieser Nummer sonst niemand gemeint sein kann. Gibt es zwei Annas, bleibt „Anna“ ein eigener Eintrag.
+- Ein Termin ohne Namen gehört nur dann zu einer Person, wenn sie die einzige mit dieser Nummer ist.
 
 ### Gut zu wissen
 
@@ -54,7 +63,8 @@ Sagt der Kunde Ja, setz das Häkchen **Zeiten merken**. Es steht gleich nach dem
 | Der letzte Besuch ist länger als 30 Tage her | Mit [Zeiten merken](#zeiten-merken) kennt die App ihn noch. Sonst ist er schon [gelöscht](/docs/betrieb/datenschutz/#wann-gelöscht-wird). Frag, wann es am besten passt, und tipp den Wunsch an. |
 | Der Kunde war erst einmal da | Die App schlägt eine ähnliche Zeit vor. Als Gewohnheit gilt es ab zwei Besuchen zur selben Zeit. |
 | Zwei Kunden heißen gleich | Du wählst, wer es ist. Vorher zeigt die App keine Zeiten, damit die Bestätigung nicht an die falsche Person geht. |
-| Eine Familie teilt sich eine Nummer | Jede Person steht einzeln da, mit eigenen Zeiten. |
+| Eine Familie teilt sich eine Nummer | Jede Person [steht einzeln da](#wenn-sich-mehrere-eine-nummer-teilen), mit eigenen Zeiten. |
+| Nur ein Vorname, ohne Nummer | Das können mehrere sein. Die App schlägt dann keine Zeiten vor. |
 | Die Nummer hat keinen Namen | Du siehst die Nummer und kannst den Namen ergänzen. |
 | Die Person kam schon einmal nicht oder ist online gesperrt | Das steht dabei. Eintragen kannst du trotzdem. |
 | Jemand bucht dieselbe Zeit gerade online | Du bekommst einen Hinweis und wählst eine andere. Deine Angaben bleiben stehen. |

@@ -52,4 +52,4 @@ Abgesagte Termine verschwinden aus dem Kalender.
 
 - Alle Uhrzeiten gelten in der Zeitzone Wien, egal wo dein Gerät oder der Kunde ist. In Deutschland und der Schweiz ist es dieselbe Zeit.
 - Dieselbe Zeit kann nie doppelt vergeben werden, auch wenn zwei Kunden gleichzeitig tippen.
-- Es gibt keine Kundenkartei. Stammkunden erkennt die App nur an den vorhandenen Terminen.
+- Es gibt [keine Kundenkartei](/docs/erste-schritte/idee/#was-die-app-bewusst-nicht-ist). Stammkunden erkennt die App an den Terminen der letzten 30 Tage, länger nur mit [Zeiten merken](/docs/verwaltung/eintragen/#zeiten-merken).
