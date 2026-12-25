@@ -20,7 +20,7 @@ node einrichten.mjs pruefen
 node einrichten.mjs installieren --konto <ID> --domain termine.beispiel.at
 ```
 
-Der letzte Befehl zeigt nur den Plan. Stimmen Konto und Adresse, wiederhol ihn mit `--ja`. Am Ende steht der Einrichtungslink für `/admin`.
+Der letzte Befehl zeigt nur den Plan. Stimmen Konto und Adresse, wiederhol ihn mit `--ja`. Am Ende steht der Einrichtungslink für `/admin` und wo die Datei mit dem Schlüssel für die Kundendaten liegt. [Sichere den Schlüssel](/docs/betrieb/sicherheit/#schlüssel-sichern) gleich, danach lösch die Datei.
 
 Ohne eigene Domain geht `--domain keine`, dann gibt es eine kostenlose workers.dev-Adresse. Ein späterer Umzug ist möglich.
 

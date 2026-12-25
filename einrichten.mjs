@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Bringt die Termin-App in ein Cloudflare-Konto. Legt nur an, was zu dieser App gehört, und ändert nie fremde DNS-Einträge oder Worker.
-// Aufruf: node einrichten.mjs pruefen | installieren | aktualisieren | neuer-zugang | status   (Einzelheiten in CLAUDE.md)
+// Aufruf: node einrichten.mjs pruefen | installieren | aktualisieren | neuer-zugang | schluessel | status   (Einzelheiten in CLAUDE.md)
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomInt } from 'node:crypto';
 import { Resolver, resolveNs, resolve4 } from 'node:dns/promises';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP } from './src/kennung.js';
 
@@ -91,8 +91,31 @@ async function lage(z) {
   }
   // Frühere Adressen nur mitnehmen, wenn dort wirklich diese App antwortet
   for (const d of z.frueher) if ((await version(d))?.name !== z.name) stopp(`Unter der bisherigen Adresse ${d} antwortet diese App gerade nicht. Aus Vorsicht wird nichts geändert. Bitte später noch einmal versuchen.`);
-  return { gibtEs: unser, r, frei: !da.length };
+  return { gibtEs: unser, schluessel: !!g?.includes('KUNDEN_SCHLUESSEL'), r, frei: !da.length };
 }
+
+/* ---------- Schlüssel für Kundendaten ----------
+   Er entsteht hier und steht danach nur an zwei Stellen: als Secret bei Cloudflare und in einer Datei im Benutzerordner,
+   aus der ihn der Inhaber in seinen Passwortmanager übernimmt. Er wird nie ausgegeben, sonst stünde er im Chat mit Claude Code. */
+const schluesselDatei = z => join(homedir(), `termin-schluessel-${z.name}-${z.konto.slice(0, 6)}.txt`);
+function liesSchluessel(f) {
+  if (!existsSync(f)) stopp(`Die Datei ${f} gibt es nicht.`);
+  const l = [...new Set(readFileSync(f, 'utf8').match(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g) || [])];
+  return l.length === 1 ? l[0] : stopp(`In ${f} steht kein vollständiger Schlüssel. Er hat genau 43 Zeichen und steht allein in einer Zeile.`);
+}
+function neueSchluesselDatei(z) {
+  const f = schluesselDatei(z);
+  writeFileSync(f, `Schlüssel für die Kundendaten der Termin-App „${z.name}“\n\n${randomBytes(32).toString('base64url')}\n\nSpeichere die Zeile oben in deinem Passwortmanager und heb eine zweite Kopie woanders auf, zum Beispiel ausgedruckt.\nOhne diesen Schlüssel sind die Kundendaten verloren, niemand kann sie wiederherstellen. Schick ihn niemandem, auch nicht in einen Chat.\nLösch diese Datei, sobald die App läuft und der Schlüssel gesichert ist.\n`, { flag: 'wx', mode: 0o600 });
+  chmodSync(f, 0o600); return f;
+}
+const sichern = f => `\nWICHTIG: Der Schlüssel für die Kundendaten steht in dieser Datei:\n  ${f}\nDer Inhaber öffnet sie selbst und speichert den Schlüssel in seinem Passwortmanager, dazu eine zweite Kopie an einem anderen Ort.\nOhne Schlüssel sind die Kundendaten verloren. Er gehört in keinen Chat. Ist er gesichert und läuft die App, die Datei löschen.`;
+const KUNDENDATEN = {
+  neu: 'Für die Kundendaten gibt es noch keinen Schlüssel. Bitte ausführen: node einrichten.mjs aktualisieren',
+  fehlt: 'Der Schlüssel für die Kundendaten fehlt. Es ist nichts verloren. Den gesicherten Schlüssel in eine Textdatei legen und ausführen: node einrichten.mjs schluessel --datei <Pfad>\nIst er wirklich verloren, hilft die Verwaltung unter /admin weiter.',
+  ungueltig: 'Der Schlüssel bei Cloudflare ist nicht vollständig. Es ist nichts verloren. Den gesicherten Schlüssel in eine Textdatei legen und ausführen: node einrichten.mjs schluessel --datei <Pfad>\nIst er wirklich verloren, hilft die Verwaltung unter /admin weiter.',
+  falsch: 'Der Schlüssel für die Kundendaten passt nicht. Es ist nichts verloren oder verändert. Den gesicherten Schlüssel in eine Textdatei legen und ausführen: node einrichten.mjs schluessel --datei <Pfad>\nIst er wirklich verloren, hilft die Verwaltung unter /admin weiter.',
+  umstellung: 'Die Kundendaten ließen sich nicht verschlüsseln. Es ist alles wie vorher gespeichert, die App ist aber angehalten. Bitte Hilfe holen und nichts löschen.',
+};
 function schreibeConfig(z) {
   const c = JSON.parse(readFileSync(join(HIER, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   Object.assign(c, { name: z.name, account_id: z.konto, workers_dev: !z.domain, vars: { NAME: z.name, ...(z.kennung && z.kennung !== APP ? { KENNUNG: z.kennung } : {}), ...(z.domain ? { HOST: z.domain } : {}), ...(z.frueher.length ? { FRUEHER: z.frueher.join() } : {}), ...(z.test ? { TEST: '1' } : {}), ...(z.beta ? { BETA: '1' } : {}) }, ...(z.domain ? { routes: [z.domain, ...z.frueher].map(pattern => ({ pattern, custom_domain: true })) } : {}) });
@@ -109,7 +132,7 @@ function hochladen(z, geheim) {
 async function pruefeOnline(host, z, r) {
   sag('Warte, bis die Seite antwortet. Das kann beim ersten Mal ein paar Minuten dauern.');
   if (r) for (let i = 0; i < 30 && !(await eintraege(r, host)).length; i++) await warte(4000); // erst danach normal aufrufen, sonst merkt sich der Router „gibt es nicht“
-  for (let i = 0; i < 60; i++) { const v = await version(host); if (v?.speicher && v.name === z.name) return v; if (v && !v.speicher && i > 10) stopp('Die Seite ist online, aber der Speicher für die Termine antwortet nicht. Bitte „npx wrangler tail ' + z.name + '“ ansehen.'); await warte(5000); }
+  for (let i = 0; i < 60; i++) { const v = await version(host); if (v?.speicher && v.kundendaten === 'ok' && v.name === z.name) return v; if (KUNDENDATEN[v?.kundendaten] && i > 5) stopp(KUNDENDATEN[v.kundendaten]); if (v && !v.speicher && i > 10) stopp('Die Seite ist online, aber der Speicher für die Termine antwortet nicht. Bitte „npx wrangler tail ' + z.name + '“ ansehen.'); await warte(5000); }
   stopp(`Hochgeladen, aber https://${host} antwortet noch nicht. In ein paar Minuten noch einmal prüfen mit: node einrichten.mjs status`);
 }
 const merke = (z, host) => writeFileSync(STAND, JSON.stringify({ konto: z.konto, name: z.name, domain: z.domain, frueher: z.frueher, host, kennung: z.kennung || APP, test: z.test, beta: z.beta }, null, 2) + '\n');
@@ -125,12 +148,13 @@ const befehle = {
   async installieren() {
     grundlage(); const z = ziel(), l = await lage(z);
     if (l.gibtEs) stopp(`Die App ist in diesem Konto schon installiert („${z.name}“). Zum Erneuern: node einrichten.mjs aktualisieren`);
-    sag(`Plan\n  Konto:   ${z.kontoName} (${z.konto})\n  Worker:  ${z.name} (neu)\n  Adresse: ${z.domain ? `https://${z.domain} (neu, dort gibt es noch nichts)` : 'kostenlose workers.dev-Adresse'}\n  Speicher: ein Durable Object in der EU\n  ${z.test ? 'Testversion: die ganze Seite liegt hinter einem Passwort.\n  ' : ''}Vorhandene Worker und DNS-Einträge bleiben, wie sie sind.`);
+    sag(`Plan\n  Konto:   ${z.kontoName} (${z.konto})\n  Worker:  ${z.name} (neu)\n  Adresse: ${z.domain ? `https://${z.domain} (neu, dort gibt es noch nichts)` : 'kostenlose workers.dev-Adresse'}\n  Speicher: ein Durable Object in der EU, Kundendaten verschlüsselt\n  ${z.test ? 'Testversion: die ganze Seite liegt hinter einem Passwort.\n  ' : ''}Vorhandene Worker und DNS-Einträge bleiben, wie sie sind.`);
     if (!arg.ja) return sag('\nNoch ist nichts angelegt. Wenn Konto und Adresse bestätigt sind, denselben Befehl mit --ja wiederholen.');
+    const datei = existsSync(schluesselDatei(z)) ? schluesselDatei(z) : neueSchluesselDatei(z), schluessel = liesSchluessel(datei);
     const code = neuerCode(), pw = z.test ? Array.from({ length: 4 }, () => WORTE[randomInt(WORTE.length)]).join('-') + '-' + randomInt(10, 100) : null;
-    const host = hochladen(z, { APP_SECRET: randomBytes(48).toString('base64url'), SETUP_CODE: code, ...(pw ? { TEST_PASSWORT: pw } : {}) }); merke(z, host);
+    const host = hochladen(z, { APP_SECRET: randomBytes(48).toString('base64url'), SETUP_CODE: code, KUNDEN_SCHLUESSEL: schluessel, ...(pw ? { TEST_PASSWORT: pw } : {}) }); merke(z, host);
     if (pw) sag(`\nPasswort der Testversion (steht vor der ganzen Seite):\n  ${pw}`);
-    sag(startLink(host, code)); await pruefeOnline(host, z, l.r); sag(`Fertig. Die App läuft, der Speicher antwortet: https://${host}`);
+    sag(startLink(host, code)); sag(sichern(datei) + '\n'); await pruefeOnline(host, z, l.r); sag(`Fertig. Die App läuft, der Speicher antwortet: https://${host}`);
   },
   async aktualisieren() {
     grundlage(); const z = ziel(), l = await lage(z); if (!l.gibtEs) stopp(`In diesem Konto ist noch keine App namens „${z.name}“ installiert. Zuerst: node einrichten.mjs installieren`);
@@ -142,19 +166,41 @@ const befehle = {
     }
     if (z.umzug) {
       sag(`Umzug\n  Konto:        ${z.kontoName} (${z.konto})\n  Worker:       ${z.name} (bleibt, samt allen Terminen)\n  Neue Adresse: https://${z.domain}${l.frei ? ' (dort gibt es noch nichts)' : ''}\n  Leitet dorthin weiter: ${z.frueher.join(', ')}${z.beta ? '\n  Beta: für alle offen, ohne Passwort vor der Seite, nicht in Suchmaschinen. /admin behält seinen Login.' : ''}`);
-      if (!arg.ja) return sag('\nNoch ist nichts geändert. Zum Umziehen denselben Befehl mit --ja wiederholen.');
     }
-    const host = hochladen(z); merke(z, host); const v = await pruefeOnline(host, z, l.r); sag(`Aktualisiert auf Version ${v.version}. Termine, Passwort und Schlüssel sind unverändert: https://${host}`);
+    let geheim = null, datei = null;
+    if (!l.schluessel) {
+      // Fehlt das Secret, muss klar sein, ob schon etwas verschlüsselt ist. Ein neuer Schlüssel würde dann nicht passen.
+      const v = online || (z.bisher && await version(z.bisher)); if (!v) stopp('Die laufende App antwortet gerade nicht. Deshalb ist nicht klar, ob ihre Kundendaten schon verschlüsselt sind. Bitte später noch einmal versuchen.');
+      if (v.kundendaten && v.kundendaten !== 'neu') stopp(KUNDENDATEN.fehlt);
+      const da = existsSync(datei = schluesselDatei(z)); if (!da) neueSchluesselDatei(z);
+      sag(`Neu: Die App verschlüsselt ab jetzt die Kundendaten, auch die schon gespeicherten. Danach gibt es kein Zurück auf eine ältere Version.\n${sichern(datei)}`);
+      if (!arg.ja || !da) return sag('\nNoch ist nichts hochgeladen. Ist der Schlüssel gesichert, denselben Befehl mit --ja wiederholen. Die Datei bis dahin liegen lassen.');
+      geheim = { KUNDEN_SCHLUESSEL: liesSchluessel(datei) };
+    }
+    if (z.umzug && !arg.ja) return sag('\nNoch ist nichts geändert. Zum Umziehen denselben Befehl mit --ja wiederholen.');
+    const host = hochladen(z, geheim); merke(z, host); const v = await pruefeOnline(host, z, l.r); sag(`Aktualisiert auf Version ${v.version}. Termine, Passwort und Schlüssel sind unverändert: https://${host}`); if (datei) sag(`Die Kundendaten sind jetzt verschlüsselt. Ist der Schlüssel gesichert, kann der Inhaber die Datei löschen: ${datei}`);
   },
   async 'neuer-zugang'() {
     grundlage(); const z = ziel(), l = await lage(z); if (!l.gibtEs) stopp('Die App ist hier noch nicht installiert.');
     const host = z.domain || gemerkt()?.host || stopp('Bitte die Adresse mit --domain angeben.'), code = neuerCode();
     wrangler(['secret', 'put', 'SETUP_CODE', '--name', z.name], { konto: z.konto, input: code }); sag('Termine und Einstellungen bleiben erhalten. Beim Festlegen des neuen Passworts werden alle Geräte abgemeldet.' + startLink(host, code));
   },
+  // Gesicherten Schlüssel wieder einspielen, wenn das Secret bei Cloudflare fehlt oder nicht passt
+  async schluessel() {
+    grundlage(); const z = ziel(), l = await lage(z); if (!l.gibtEs) stopp('Die App ist hier noch nicht installiert.');
+    const host = z.domain || gemerkt()?.host || stopp('Bitte die Adresse mit --domain angeben.'), v = await version(host);
+    if (!v) stopp(`https://${host} antwortet nicht. Bitte später noch einmal versuchen.`);
+    if (v.kundendaten === 'ok') return sag('Der Schlüssel passt schon. Es ist nichts zu tun.');
+    if (!['fehlt', 'falsch', 'ungueltig'].includes(v.kundendaten)) stopp(KUNDENDATEN[v.kundendaten] || 'Diese Version der App verschlüsselt noch keine Kundendaten. Bitte zuerst: node einrichten.mjs aktualisieren');
+    const f = typeof arg.datei === 'string' ? resolve(arg.datei) : schluesselDatei(z);
+    wrangler(['secret', 'put', 'KUNDEN_SCHLUESSEL', '--name', z.name], { konto: z.konto, input: liesSchluessel(f) }); sag('Eingespielt. Prüfe, ob er passt.');
+    for (let i = 0; i < 12; i++) { await warte(5000); if ((await version(host))?.kundendaten === 'ok') return sag(`Der Schlüssel passt, die App läuft wieder. Die Datei jetzt löschen: ${f}`); }
+    stopp('Dieser Schlüssel passt auch nicht. Es ist nichts verändert. Bitte die andere Sicherungskopie versuchen.');
+  },
   async status() {
     const s = gemerkt(), host = arg.domain || s?.host; if (!host) stopp('Hier ist noch nichts installiert.');
-    const v = await version(host); if (!v) stopp(`https://${host} antwortet nicht.`); sag(`https://${host}: Version ${v.version}, Speicher ${v.speicher ? 'antwortet' : 'antwortet NICHT'}${v.test ? ', Testversion mit Passwort' : ''}.`); if (!v.speicher) process.exitCode = 1;
+    const v = await version(host); if (!v) stopp(`https://${host} antwortet nicht.`); sag(`https://${host}: Version ${v.version}, Speicher ${v.speicher ? 'antwortet' : 'antwortet NICHT'}${v.test ? ', Testversion mit Passwort' : ''}.`); if (v.kundendaten === 'ok') sag('Kundendaten sind verschlüsselt, der Schlüssel passt.'); else if (KUNDENDATEN[v.kundendaten]) sag(KUNDENDATEN[v.kundendaten]); if (!v.speicher) process.exitCode = 1;
   },
-  async hilfe() { sag('Befehle: pruefen, installieren, aktualisieren, neuer-zugang, status. Ablauf in CLAUDE.md.'); },
+  async hilfe() { sag('Befehle: pruefen, installieren, aktualisieren, neuer-zugang, schluessel, status. Ablauf in CLAUDE.md.'); },
 };
 try { await (befehle[befehl] || befehle.hilfe)(); } catch (e) { if (!(e instanceof Stopp)) throw e; console.error('\nAngehalten: ' + e.message); process.exitCode = 1; }

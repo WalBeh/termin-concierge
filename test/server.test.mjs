@@ -1,7 +1,7 @@
 // Prüft den Server mit einer echten lokalen Cloudflare-Umgebung. Fremde Dienste sind nachgestellt, es geht nichts nach draußen.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,12 +26,13 @@ const mock = createServer((q, r) => { let b = ''; q.on('data', x => b += x); q.o
 }); }).listen(DIENSTE);
 let vorlagen = [];
 
+const KUNDEN = randomBytes(32).toString('base64url');
 let proc;
 async function hoch(code) {
-  proc = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--ip', '127.0.0.1', '--persist-to', daten, '--var', 'LOKAL:1', '--var', `TEST_DIENSTE:http://127.0.0.1:${DIENSTE}`, '--var', `APP_SECRET:${SECRET}`, '--var', `SETUP_CODE:${code}`, '--show-interactive-dev-session=false'],
+  proc = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--ip', '127.0.0.1', '--persist-to', daten, '--var', 'LOKAL:1', '--var', `TEST_DIENSTE:http://127.0.0.1:${DIENSTE}`, '--var', `APP_SECRET:${SECRET}`, '--var', `SETUP_CODE:${code}`, '--var', `KUNDEN_SCHLUESSEL:${KUNDEN}`, '--show-interactive-dev-session=false'],
     { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: '1' } });
   let log = ''; for (const s of [proc.stdout, proc.stderr]) s.on('data', x => { log += x; if (process.env.LAUT) process.stdout.write(x); });
-  for (let i = 0; i < 120; i++) { try { if ((await fetch(U + '/api/state')).ok) return; } catch {} await new Promise(r => setTimeout(r, 500)); }
+  for (let i = 0; i < 120; i++) { try { if ((await fetch(U + '/api/version')).ok) return; } catch {} await new Promise(r => setTimeout(r, 500)); }
   throw new Error('Server startet nicht:\n' + log);
 }
 // Der Notnagel gilt nur dem alten Server. Nach einem Neustart würde er sonst den neuen beenden.

@@ -17,6 +17,7 @@ import { Einstellungen } from './einstellungen.jsx';
 import { Eintragen } from './eintragen.jsx';
 import { Erledigen } from './erledigen.jsx';
 import { Kontext, N, T, aufgaben, fehlend, now } from './kern.js';
+import { Angehalten } from './schluessel.jsx';
 import { Tag, Uebersicht } from './tag.jsx';
 import { TerminBlatt } from './termin.jsx';
 
@@ -37,6 +38,7 @@ function App() {
   useEffect(() => { if (an) Promise.all(an.split(',').map(async l => [l, (await api('/sprache/' + l)).texte])).then(x => setTexte(Object.fromEntries(x)), () => {}); }, [an, s?.sv]);
   useEffect(() => { if (s) zeigeLook(s.cfg.look, `${zahl ? `(${zahl}) ` : ''}Verwaltung, ${s.cfg.salon.name}`); }, [zahl, s?.cfg.look, s?.cfg.salon.name]);
   if (neu || fehler?.status === 401) return <><Anmelden code={neu ? code : null} fresh={fehler?.daten.fresh} onDrin={() => { setNeu(false); laden(); }} /><Toaster /></>;
+  if (fehler?.daten?.error === 'schluessel') return <><Angehalten d={fehler.daten} laden={laden} /><Toaster /></>;
   if (!s) return <main className="mx-auto grid max-w-3xl gap-4 p-4">{fehler ? <><p role="alert">{fehler.daten?.text || fehler.message}</p><Button onClick={laden}>Noch einmal versuchen</Button></> : <><Skeleton className="h-12" /><Skeleton className="h-96" /></>}</main>;
   // Jede Änderung geht sofort an den Server. Danach zeigt ein kurzer Hinweis, was passiert ist, oft mit Rückgängig.
   async function tu(op, x = {}, { ok, fn, leise, ohne } = {}) {

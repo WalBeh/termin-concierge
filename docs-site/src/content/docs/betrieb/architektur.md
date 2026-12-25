@@ -21,6 +21,8 @@ Jeder Betrieb hat seine eigene Installation in seinem eigenen Cloudflare-Konto.
 
 Es arbeitet Änderungen nacheinander ab. Zwischen Prüfen und Eintragen liegt keine Pause, deshalb kann dieselbe Zeit nie zweimal vergeben werden. Offene Seiten bekommen jede Änderung sofort über eine WebSocket-Verbindung.
 
+`src/tresor.js` ver- und entschlüsselt die Kundendaten (AES-256-GCM). Gesucht wird über Kennungen mit geheimem Schlüssel (HMAC). Das läuft über `node:crypto` ohne Wartezeit, sonst entstünde beim Buchen doch eine Pause.
+
 Ein Wecker im Objekt räumt abgelaufene Reservierungen auf, verschickt Nachrichten und erledigt täglich um 10 Uhr Erinnerungen und Löschung.
 
 ## Ordner

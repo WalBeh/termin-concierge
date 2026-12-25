@@ -5,7 +5,7 @@ description: Welche Daten die App speichert und wann sie verschwinden.
 
 ## Was gespeichert wird
 
-Je Termin: Name, Handynummer, Angebot, Zeit und Sprache. Dazu, wenn angegeben, E-Mail, Adresse, Antworten auf deine Fragen, Artikel zum Mitnehmen und deine Notiz. Die Daten liegen in der EU.
+Je Termin: Name, Handynummer, Angebot, Zeit und Sprache. Dazu, wenn angegeben, E-Mail, Adresse, Antworten auf deine Fragen, Artikel zum Mitnehmen und deine Notiz. Die Daten liegen in der EU und sind [verschlüsselt gespeichert](/docs/betrieb/sicherheit/#kundendaten).
 
 Kreuzt ein Kunde die [Erinnerung an den nächsten Termin](/docs/einstellungen/angebot/#wiederkommen) an, merkt sich die App nach dem Termin getrennt davon: E-Mail-Adresse, Angebot, Tag und Uhrzeit des letzten Termins, Sprache und den Zeitpunkt der Zustimmung. Name und Handynummer sind nicht dabei, nur eine verschlüsselte Kennung der Nummer. Damit erkennt die App, ob es schon einen neuen Termin gibt.
 
@@ -20,6 +20,7 @@ Kreuzt ein Kunde die [Erinnerung an den nächsten Termin](/docs/einstellungen/an
 | Erinnerung an den nächsten Termin | nach dem Versand oder der Abmeldung, spätestens zwei Wochen nach dem passenden Tag |
 | gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |
 | alles zu einem Kunden, der es verlangt | sofort, wenn du es löschst |
+| Daten eines verlorenen Schlüssels | dieselben Fristen, spätestens nach 180 Tagen |
 | gemerkte Termine im Browser des Kunden | nach 60 Tagen oder mit „Vergessen“ |
 
 Die Löschung läuft täglich um 10 Uhr. Gelöschtes lässt sich nicht zurückholen. Schreib dir also heraus, was du länger brauchst.
@@ -33,6 +34,7 @@ Verlangt ein Kunde die Löschung, machst du das in der Verwaltung, siehe [Kunden
 - Verschickte E-Mails stehen noch bei Resend, Zahlungen bei Stripe.
 - Der abonnierte Apple-Kalender entfernt den Termin beim nächsten Abgleich.
 - Eigene Zeiten und Urlaubsnotizen durchsucht die App nicht. Hast du dort einen Namen eingetragen, lösch ihn selbst.
+- [Beiseitegelegte Daten](/docs/betrieb/sicherheit/#schlüssel-fehlt-oder-passt-nicht) eines verlorenen Schlüssels kann die App nicht durchsuchen. Im Zweifel löschst du den ganzen Bestand.
 - Zahlungsbelege ohne Namen und offene Gutscheincodes bleiben.
 - Cloudflare kann den Speicher technisch bis zu 30 Tage zurücksetzen. So lange gibt es dort noch einen älteren Stand. Die App selbst greift darauf nicht zu.
 

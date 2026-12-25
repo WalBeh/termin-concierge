@@ -1,5 +1,5 @@
 // Einstellungen: eine Liste, jeder Punkt öffnet eine eigene Seite. Die Einrichtung benutzt dieselben Formulare.
-import { ArrowLeft, Ban, Bot, CalendarDays, Check, ChevronRight, CircleAlert, Clock, ConciergeBell, CreditCard, Gauge, Globe, KeyRound, Languages, ListChecks, LogOut, Mail, MessageCircle, MessageCircleQuestion, Package, Paintbrush, Palmtree, Store, Trash2, X } from 'lucide-react';
+import { Archive, ArrowLeft, Ban, Bot, CalendarDays, Check, ChevronRight, CircleAlert, Clock, ConciergeBell, CreditCard, Gauge, Globe, KeyRound, Languages, ListChecks, LogOut, Mail, MessageCircle, MessageCircleQuestion, Package, Paintbrush, Palmtree, Store, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +17,7 @@ import { T, fehlend, now, useApp, wann } from './kern.js';
 import { KundeLoeschenSeite } from './loeschen.jsx';
 import { Profile } from './profile.jsx';
 import { Sperrliste } from './sperre.jsx';
+import { AlteDaten } from './schluessel.jsx';
 import { Form, Link, Speichern } from './teile.jsx';
 
 const ZEIT = []; for (let m = 0; m <= 1440; m += 15) ZEIT.push([m, T.hm(m)]);
@@ -93,15 +94,15 @@ function Passwort() {
   return <Form onSubmit={async () => { if (await tu('password', { old: a, password: b }, { ok: 'Neues Passwort gilt. Andere Geräte sind abgemeldet.' })) { setA(''); setB(''); } }}><Feld label="Bisheriges Passwort" type="password" autoComplete="current-password" value={a} onChange={setA} /><Feld label="Neues Passwort" hint="Mindestens 10 Zeichen" type="password" autoComplete="new-password" value={b} onChange={setB} /><Speichern /></Form>;
 }
 const anaus = x => x ? ['an', 'gut'] : ['aus'];
-const seiten = ({ cfg, on }) => [
-  ['Alltag', [['online', Globe, 'Online-Buchung', 'Ein, aus und Buchungsprofile', Online, anaus(cfg.web)], ['urlaub', Palmtree, 'Urlaub und freie Tage', '', Urlaub], ['zeiten', Clock, 'Öffnungszeiten', 'Mit Pausen und Feiertagen', Zeiten], ['concierge', ConciergeBell, 'Concierge informieren', 'Nachricht zu Beginn und am Ende', Concierge, anaus(cfg.concierge.an)], ['sperre', Ban, 'Gesperrte Kunden', cfg.sperrliste.length ? `${cfg.sperrliste.length} gesperrt` : '', Sperrliste], ['loeschen', Trash2, 'Kundendaten löschen', 'Wenn ein Kunde es verlangt', KundeLoeschenSeite]]],
+const seiten = ({ cfg, on, beiseite }, auf) => [
+  ['Alltag', [['online', Globe, 'Online-Buchung', 'Ein, aus und Buchungsprofile', Online, anaus(cfg.web)], ['urlaub', Palmtree, 'Urlaub und freie Tage', '', Urlaub], ['zeiten', Clock, 'Öffnungszeiten', 'Mit Pausen und Feiertagen', Zeiten], ['concierge', ConciergeBell, 'Concierge informieren', 'Nachricht zu Beginn und am Ende', Concierge, anaus(cfg.concierge.an)], ['sperre', Ban, 'Gesperrte Kunden', cfg.sperrliste.length ? `${cfg.sperrliste.length} gesperrt` : '', Sperrliste], ['loeschen', Trash2, 'Kundendaten löschen', 'Wenn ein Kunde es verlangt', KundeLoeschenSeite], ...(beiseite.length || auf === 'alte' ? [['alte', Archive, 'Alte Kundendaten', 'Alten Schlüssel eintragen', AlteDaten, ['beiseitegelegt']]] : [])]],
   ['Was du anbietest', [['leistungen', ListChecks, 'Angebote und Preise', cfg.services.length + (cfg.services.length === 1 ? ' Angebot' : ' Angebote'), Leistungen], ['planung', Gauge, 'Zeitplanung', `Slot ${cfg.slot} Min., Sicherheit ${cfg.sicher > 0 ? '+' : ''}${cfg.sicher} %`, Planung], ['fragen', MessageCircleQuestion, 'Fragen beim Buchen', cfg.felder.length ? `${cfg.felder.length} eigene` : 'nur Name und Nummer', Fragen], ['produkte', Package, 'Artikel zum Mitnehmen', '', Produkte, anaus(cfg.produkte.an)]]],
   ['Auftritt', [['betrieb', Store, 'Dein Betrieb', 'Name, Adresse, Impressum', BetriebSeite], ['aussehen', Paintbrush, 'Aussehen', 'Design, Farbe, Logo', Aussehen], ['sprachen', Languages, 'Sprachen', `${cfg.sprachen.an.length} aktiv`, Sprachen]]],
   ['Verbindungen', [['mail', Mail, 'E-Mail an Kunden', '', EMail, anaus(on.mail)], ['kalender', CalendarDays, 'Apple-Kalender', '', KalenderAbo], ['dep', CreditCard, 'Anzahlung', '', Anzahlung, anaus(on.dep)], ['wa', MessageCircle, 'WhatsApp automatisch', '', AutoWhatsApp, anaus(on.wa)], ['bot', Bot, 'Schutz vor Robotern', '', Schutz], ['pw', KeyRound, 'Passwort ändern', '', Passwort]]],
 ];
 const BetriebSeite = () => <div className="grid gap-5"><Betrieb /><p className="text-sm text-muted-foreground">Daraus entstehen <Link href="/impressum">Impressum</Link> und <Link href="/datenschutz">Datenschutz</Link>. Beides sind Entwürfe, lass sie vor dem Start prüfen, zum Beispiel bei deiner Kammer.</p></div>;
 export function Einstellungen({ onAb, start }) {
-  const app = useApp(), [auf, setAuf] = useState(start || null), fehlt = fehlend(app), gehe = k => { setAuf(k); scrollTo(0, 0); }, alle = seiten(app), s = alle.flatMap(g => g[1]).find(x => x[0] === auf);
+  const app = useApp(), [auf, setAuf] = useState(start || null), fehlt = fehlend(app), gehe = k => { setAuf(k); scrollTo(0, 0); }, alle = seiten(app, auf), /* bleibt nach dem Zurückholen offen, dort steht das Ergebnis */ s = alle.flatMap(g => g[1]).find(x => x[0] === auf);
   if (s) { const [, I, titel, , Seite] = s; return <div className="mx-auto grid w-full max-w-2xl gap-4"><Button variant="ghost" className="-ml-3 justify-self-start" onClick={() => gehe(null)}><ArrowLeft />Einstellungen</Button><h1 className="flex items-center gap-3 text-2xl font-bold"><I className="size-7 text-primary" />{titel}</h1><Card><Seite /></Card></div>; }
   return <div className="mx-auto grid w-full max-w-5xl gap-6"><h1 className="text-2xl font-bold">Einstellungen</h1>
     {fehlt.length > 0 && <section data-slot="fehlt" className="grid gap-1 rounded-xl bg-warnung-flaeche p-4 text-warnung"><h2 className="flex items-center gap-2 font-semibold"><CircleAlert className="size-5 shrink-0" />Das fehlt noch</h2>{fehlt.map(([k, text]) => <button key={text} type="button" className="flex min-h-11 items-center justify-between gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={() => gehe(k)}><span>{text}</span><span className="shrink-0 font-medium underline underline-offset-4">Ergänzen</span></button>)}</section>}

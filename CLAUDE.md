@@ -11,6 +11,7 @@ Du bist Claude Code auf dem Computer eines Betriebs. Dieser Ordner enthält eine
 - **Anmelden, zustimmen und Passwörter eingeben macht der Inhaber selbst.** Schlüssel (Resend, Stripe, Meta) gehören in die Einstellungen der App, nie in diesen Chat und nie in eine Datei.
 - `wrangler delete`, das Löschen des Durable Objects und Änderungen an `migrations`, `class_name` oder `idFromName('salon')` vernichten alle Termine. Nicht tun.
 - `APP_SECRET` nie neu setzen. Damit sind Passwort und Schlüssel verschlüsselt.
+- `KUNDEN_SCHLUESSEL` nie selbst setzen, erzeugen oder löschen. Damit sind die Kundendaten verschlüsselt, ohne ihn sind sie verloren. Die Datei `termin-schluessel-….txt` im Benutzerordner nie öffnen, ausgeben, kopieren oder löschen, und nie nach dem Schlüssel fragen. Das macht der Inhaber selbst.
 
 ## Erstinstallation
 
@@ -25,7 +26,8 @@ Du bist Claude Code auf dem Computer eines Betriebs. Dieser Ordner enthält eine
    Zeig Konto und Adresse und warte auf ein Ja.
 6. **Installieren:** derselbe Befehl mit `--ja` am Ende. Das kann einige Minuten dauern, nimm ein langes Zeitlimit (10 Minuten).
 7. Gib dem Inhaber den **Einrichtungslink** aus der Ausgabe. Dort legt er sein Passwort fest und wird durch kurze Schritte geführt: Branche, Betrieb, Angebote und Preise, Zeitplanung, Öffnungszeiten, Aussehen, E-Mail (freiwillig), Online-Buchung einschalten. Der Link gilt genau einmal.
-8. `node einrichten.mjs status` muss „Speicher antwortet“ melden. Nenn zum Schluss beide Adressen: die Kundenseite und `/admin`. Am Handy kann man `/admin` zum Home-Bildschirm hinzufügen.
+8. **Schlüssel sichern.** Das Skript nennt eine Datei im Benutzerordner. Der Inhaber öffnet sie selbst, speichert den Schlüssel in seinem Passwortmanager und legt eine zweite Kopie woandershin, zum Beispiel ausgedruckt. Danach löscht er die Datei. Frag nach, ob beides erledigt ist.
+9. `node einrichten.mjs status` muss „Speicher antwortet“ melden. Nenn zum Schluss beide Adressen: die Kundenseite und `/admin`. Am Handy kann man `/admin` zum Home-Bildschirm hinzufügen.
 
 Die Kundenseite zeigt anfangs, dass Online-Buchung noch aus ist. Das ist richtig so, der Inhaber schaltet sie selbst ein.
 
@@ -47,6 +49,8 @@ npm ci --omit=dev
 node einrichten.mjs aktualisieren
 ```
 
+Beim ersten Update auf 2.16 oder neuer hält der Befehl einmal an: Er legt den Schlüssel für die Kundendaten in eine Datei im Benutzerordner. Erst wenn der Inhaber sagt, dass er ihn gesichert hat, denselben Befehl mit `--ja` wiederholen. Danach nie wieder eine ältere Version hochladen, sie kann die verschlüsselten Daten nicht lesen.
+
 Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen Ordner zusätzlich `--konto` und `--domain` angeben.
 
 ### Auf eine andere Adresse umziehen
@@ -56,6 +60,10 @@ Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen
 ## Passwort vergessen
 
 `node einrichten.mjs neuer-zugang` erzeugt einen neuen Einrichtungslink. Termine und Einstellungen bleiben, alle Geräte werden abgemeldet.
+
+## Schlüssel für die Kundendaten fehlt oder passt nicht
+
+Die App hält dann an, verändert aber nichts. `status` und die Verwaltung melden es. Der Inhaber legt den gesicherten Schlüssel in eine Textdatei und nennt nur den Pfad: `node einrichten.mjs schluessel --datei <Pfad>`. Ist der Schlüssel wirklich verloren, hilft er sich nach dem Anmelden unter `/admin` in der „Danger Zone“ selbst: neuer Schlüssel, alte Daten beiseitelegen oder löschen. Nie von dir aus einen neuen Schlüssel anlegen.
 
 ## Was der Inhaber in der App selbst einstellt
 
@@ -96,6 +104,7 @@ Termine, Einstellungen, Passwort und Schlüssel bleiben erhalten. In einem neuen
 - `public/` ist das fertig gebaute Ergebnis. Nicht von Hand ändern. Nach Änderungen an `oberflaeche/` oder `gemeinsam/`: `npm ci`, `npm run bauen`, `npm test`, dann `node einrichten.mjs aktualisieren`.
 - **Versionsnummer:** steht nur in `package.json`. Erhöhen mit `npm version <Nummer> --no-git-tag-version`, dazu ein Eintrag in `changelog.mdx`, danach `npm run doku`. Verwaltung, `status` und Dokumentation lesen sie von dort, `npm test` meldet, wenn etwas nicht zusammenpasst.
 - **Dokumentation pflegen:** `docs-site/` (Astro, Starlight) liegt in der App unter `/docs/`, verlinkt als „Hilfe“ in der Verwaltung. Ändert sich etwas für Inhaber, Kunden oder den Betrieb der App, im selben Pull Request die passende Seite unter `docs-site/src/content/docs/` anpassen und einen kurzen Eintrag in `changelog.mdx` ergänzen. Danach `npm run doku` und `public/docs/` mit einchecken. Das gilt auch für Änderungen, die über „Seite bearbeiten“ auf GitHub entstanden sind: Sie ändern nur die Quelldatei und sind erst nach dem Bauen und Hochladen online. Keine Namen, Domains oder Daten echter Betriebe hineinschreiben, die Seiten sind ohne Anmeldung lesbar.
+- `src/tresor.js` verschlüsselt Kundendaten. Neue Felder an einem Termin sind von selbst verschlüsselt. Neue Tabellen mit Daten über Personen gehören in `umstellen()`, `weiter()` und `zurueckholen()` in `src/salon.js`, und SQL kann nicht in verschlüsselte Felder schauen.
 - `src/salon.js` ist der Server mit allen Regeln, `src/dienste.js` spricht mit Resend, Meta und Stripe, `gemeinsam/` sind Zeitlogik und Texte für beide Seiten.
 - `npm test` startet eine lokale Umgebung mit nachgestellten Diensten. Es geht nichts nach draußen und nichts in die echte App.
 - Daten: höchstens 30 Tage nach dem Termin werden Kundendaten automatisch gelöscht (mit Anzahlung nicht erschienen: 180 Tage). Für die Erinnerung an den nächsten Termin liegt nach dem Termin ein sparsamer Eintrag in der Tabelle `wieder`, ohne Name und Nummer. Er verschwindet nach dem Versand, bei Abmeldung oder zwei Wochen nach dem passenden Tag.

@@ -3,6 +3,8 @@
   "name": "termin-concierge",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  // Für die Verschlüsselung der Kundendaten ohne Wartezeit (src/tresor.js)
+  "compatibility_flags": ["nodejs_compat"],
   // Seiten, Schriften und Skripte liefert Cloudflare direkt aus. Nur diese Pfade laufen durch das Programm.
   "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/kalender/*"] },
   // Hier liegen alle Termine. Name und Eintrag nie ändern oder löschen, sonst sind die Daten weg.
