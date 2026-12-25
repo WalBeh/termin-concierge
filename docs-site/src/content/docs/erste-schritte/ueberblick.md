@@ -40,7 +40,8 @@ Mehr dazu unter [Bestätigung](/docs/buchen/bestaetigung/).
 | wartet auf Kunde | Der Kunde muss den Link antippen. Höchstens 30 Minuten. | ja |
 | Zahlung läuft | Der Kunde ist auf der Zahlungsseite. | ja |
 | online, von dir | Der Termin steht. | ja |
-| noch schreiben | Der Termin steht, aber eine Nachricht an den Kunden ist offen. | ja |
+| Nachricht offen | Der Termin steht. Du kannst dem Kunden noch schreiben oder auf „Am Telefon geklärt“ tippen. | ja |
+| noch schreiben | Du hast eine neue Zeit vorgeschlagen, der Kunde weiß aber noch nichts davon. | ja |
 | Vorschlag offen | Du hast abgesagt und eine neue Zeit vorgeschlagen. Die neue Zeit ist reserviert. | ja |
 | erledigt | Der Kunde war da. | ja |
 | nicht gekommen | Vermerkt, die restliche Zeit ist wieder buchbar. | nein |

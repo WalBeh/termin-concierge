@@ -47,7 +47,7 @@ Sagt der Kunde am Telefon zu, wähl „Am Telefon zugesagt“.
 
 ## Am Telefon geklärt
 
-Wähl die Zeit und tipp auf „Am Telefon geklärt“. Der neue Termin steht sofort. Der Kunde bekommt noch eine Nachricht mit der neuen Zeit, automatisch oder aus deiner Liste.
+Wähl die Zeit und tipp auf „Am Telefon geklärt“. Der neue Termin steht sofort. Schreiben musst du nichts mehr. Sind automatische Nachrichten eingerichtet, bekommt der Kunde die neue Zeit trotzdem geschickt.
 
 Das ist der einzige Weg, wenn der Kunde keine Handynummer hat und auch keine E-Mail automatisch rausgehen kann. Liegt die neue Zeit nur wenige Stunden entfernt, nimm stattdessen „Verschieben“. Siehe [Sonderfälle](/docs/absagen/sonderfaelle/).
 

@@ -42,6 +42,8 @@ const CFG_ZU = ['sperrliste', 'concierge']; // Einstellungen, die verschlüsselt
 const LESBAR = ['pay', 'dur', 'plan']; // was von einem Termin neben Tag, Uhrzeit, Stand und Frist lesbar gespeichert wird
 const BEISEITE_TAGE = 180; // so lange bleiben Daten eines verlorenen Schlüssels höchstens liegen
 const NACHFRIST = 14; // so viele Tage nach dem passenden Tag verfällt eine Erinnerung, die nicht verschickt werden konnte
+// Am Telefon geklärt heißt: Der Kunde kennt Termin, Zeit und Dauer. Dann erledigen sich alle drei Nachrichten auf einmal.
+const GEKLAERT = ['steht', 'verschoben', 'laenger'];
 const WA_KINDS = ['bestaetigen', 'steht', 'erinnerung', 'verschoben', 'laenger', 'vorschlag', 'absage', 'abgesagt'], WA_EXTRA = ['laenger', 'vorschlag', 'absage']; // fehlt nur für diese die Freigabe, läuft alles andere weiter
 
 const HALT = {
@@ -585,6 +587,13 @@ export class Salon extends DurableObject {
     const wa = b.via === 'wa' && b.phone && !(mail && kind === 'bestaetigen') && this.waFrei(c).includes(kind);
     return wa ? 'wa' : mail ? 'mail' : null;
   }
+  geklaert(b) {
+    const n = this.now(), msg = { ...b.msg }; for (const k of GEKLAERT) if (msg[k] === 'offen') msg[k] = 'weg';
+    // Sonst stünde der Termin für morgen gleich wieder in der Liste, diesmal zum Erinnern
+    if (!msg.erinnerung && b.d <= this.naechster(n) && !this.kanal(b, 'erinnerung')) msg.erinnerung = 'weg';
+    return this.save({ ...b, msg, err: '' });
+  }
+  naechster(n) { let d = T.add(n.d, 1); for (let i = 0; i < 14 && !T.hours(d); i++) d = T.add(d, 1); return d; } // der nächste offene Tag
   queue(art, termin, data, ab = Date.now()) { this.sql.exec('INSERT INTO ausgang (id, art, termin, data, ab) VALUES (?, ?, ?, ?, ?)', 'n' + K.random(12), art, termin, JSON.stringify(data), ab); }
   async flush() {
     if (this.sending) return this.sending;
@@ -753,8 +762,7 @@ export class Salon extends DurableObject {
   }
   // Täglich um 10 Uhr: automatisch für morgen, zum Selberschicken schon für den nächsten offenen Tag
   remind(n) {
-    let next = T.add(n.d, 1); for (let i = 0; i < 14 && !T.hours(next); i++) next = T.add(next, 1);
-    const morgen = T.add(n.d, 1), c = this.cfg();
+    const next = this.naechster(n), morgen = T.add(n.d, 1), c = this.cfg();
     for (const b of this.rows("st = 'ok' AND d > ? AND d <= ?", n.d, next)) {
       if (b.src === 'priv' || b.msg?.erinnerung) continue;
       const auto = (b.email && this.mailOn(c)) || (b.via === 'wa' && this.waOn(c));
@@ -928,7 +936,8 @@ export class Salon extends DurableObject {
         must(svc, 'Bitte wähl ein Angebot.'); must(!phone || T.phoneOk(phone), 'Bitte prüf die Handynummer.');
         const dur = x.dur ? laenge(x.dur) : svc.dur, plan = x.dur ? T.planen(dur) + svc.puf : svc.plan; free(x.d, x.s, plan);
         b = this.save({ id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(svc), dur, plan, ...(svc.ort === 'kunde' && x.adr ? { adr: str(x.adr, 160) } : {}), ...(x.notiz ? { notiz: str(x.notiz, 300) } : {}), name, phone, email: '', lang: c.sprachen.an.includes(x.lang) ? x.lang : c.sprachen.std, via: 'wa', src: 'tel', st: 'ok', created: Date.now(), msg: {}, pay: null, amount: 0 });
-        this.notify(b, 'steht'); out.id = b.id; if (!auto(b, 'steht')) undo = this.snap({ id: b.id, neu: true }); break;
+        if (!phone || T.mobil(phone)) this.notify(b, 'steht'); else this.save({ ...b, msg: { steht: 'weg' } }); // ans Festnetz geht keine Nachricht
+        out.id = b.id; if (!auto(b, 'steht')) undo = this.snap({ id: b.id, neu: true }); break;
       }
       // Eigene Zeit: frei wählbar, auch außerhalb der Öffnung, an mehreren Tagen oder wiederholt. Bestehende Termine bleiben stehen.
       case 'block': {
@@ -951,8 +960,10 @@ export class Salon extends DurableObject {
       case 'move': {
         need('ok', 'vor'); free(x.d, x.s, T.span(b), null, ohne()); const vor = b.st === 'vor', frei = !auto(b, vor ? 'steht' : 'verschoben'), alt = vor || (x.tel && b.src !== 'priv') ? alteZeit(x, x.sperren === true) : { z: [b] };
         if (frei) undo = this.snap(...alt.z);
-        if (vor) { this.fest(b, x.d, x.s, '', false); break; }
-        b = this.move(b, x.d, x.s); if (x.tel && this.knapp(x.d, x.s)) b = this.save({ ...b, kulant: true }); if (b.src !== 'priv') this.notify(b, 'verschoben'); break;
+        if (vor) { b = this.fest(b, x.d, x.s, '', false); if (x.tel && !auto(b, 'steht')) this.geklaert(b); break; }
+        b = this.move(b, x.d, x.s); if (x.tel && this.knapp(x.d, x.s)) b = this.save({ ...b, kulant: true }); if (b.src === 'priv') break;
+        if (b.msg.steht === 'offen') { const { steht, ...msg } = b.msg; b = { ...b, msg }; } // die neue Zeit genügt, zwei Nachrichten braucht niemand
+        this.notify(b, 'verschoben'); if (x.tel && !auto(b, 'verschoben')) this.geklaert(b); break;
       }
       // Neue Dauer, der Beginn bleibt. Kürzer geht es nur zurück, höchstens bis zur gebuchten Dauer. Belegte Zeit ist immer tabu, Pause und Feierabend gehen mit trotzdem.
       case 'dauer': {
@@ -991,6 +1002,7 @@ export class Salon extends DurableObject {
         if (x.kind === 'vorschlag') { // die Frist, die im Text steht
           need('vor'); const max = T.frist(Date.now(), b.d, b.s); must(max || x.how === 'weg', 'Dafür ist es zu knapp. Ruf bitte an.', 409); if (max) b.until = Number.isInteger(x.bis) && x.bis > Date.now() ? Math.min(x.bis, max) : max;
         }
+        if (x.how === 'weg' && GEKLAERT.includes(x.kind)) { this.geklaert({ ...b, msg: { ...b.msg, [x.kind]: 'weg' } }); break; }
         this.save({ ...b, msg: { ...b.msg, [x.kind]: x.how === 'weg' ? 'weg' : 'auf' }, err: '' }); break;
       case 'seen': need(); this.save({ ...b, news: '', err: '' }); break;
       case 'lang': need(); must(c.sprachen.an.includes(x.lang), 'Diese Sprache ist nicht aktiv.'); this.save({ ...b, lang: x.lang }); break;

@@ -43,7 +43,7 @@ Sagt der Kunde Ja, setz das Häkchen **Zeiten merken**. Es steht gleich nach dem
 ### Gut zu wissen
 
 - **Angebot und Dauer** übernimmt die App vom letzten Mal. Mit „Ändern“ wählst du etwas anderes, die Dauer in Schritten von 5 Minuten.
-- Mit Handynummer kannst du die Bestätigung sofort per WhatsApp schicken oder später aus der Liste.
+- **Schreiben ist freiwillig.** Der Termin steht sofort. Hat der Kunde alles schon am Telefon gehört, tipp auf „Am Telefon geklärt“. Sonst schickst du die Bestätigung per WhatsApp oder SMS, gleich oder später aus der Liste. Bei Festnetz ist nichts zu tun.
 - Du kannst bis zur aktuellen Minute eintragen. Die Grenzen für Kunden gelten für dich nicht, die Öffnungszeiten schon. Auch ein Angebot, das gerade aus ist, kannst du eintragen. Soll ein Termin über den Feierabend oder in die Pause reichen, trag ihn kürzer ein und [verlängere ihn](/docs/verwaltung/verlaengern/).
 
 ### Sonderfälle am Telefon

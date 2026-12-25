@@ -230,6 +230,14 @@ try {
   // Am Telefon geklärt, aus einem offenen Vorschlag und direkt
   await gut(op('move', { id: k.id, d: C, s: 900 })); v = await z(k.id); a.deepEqual([v.st, v.alt, v.msg.steht], ['ok', undefined, 'offen']);
   await gut(op('move', { id: k.id, d: B, s: 840, tel: true, sperren: true })); a((await sperre(C)).some(x => x.s === 900));
+  v = await z(k.id); a.deepEqual([v.msg.verschoben, v.msg.steht], ['weg', undefined], 'am Telefon geklärt braucht keine Nachricht');
+  { let F = T.add(tage[3], 1); while (!T.hours(F) || T.wd(F) >= 6) F = T.add(F, 1);
+  k = await neu(F, 600); await gut(op('vorschlag', { id: k.id, d: F, s: 720 })); await gut(op('move', { id: k.id, d: F, s: 720, tel: true })); a.equal((await z(k.id)).msg.steht, 'weg', 'am Telefon zugesagt');
+  // Eingetragen, dann verschoben: nur eine Nachricht offen. Geklärt räumt alles auf, auch die neue Dauer, und lässt sich zurücknehmen.
+  k = await neu(F, 960); a.equal(k.msg.steht, 'offen'); await gut(op('move', { id: k.id, d: F, s: 900 })); v = await z(k.id); a.deepEqual([v.msg.steht, v.msg.verschoben], [undefined, 'offen']);
+  await gut(op('dauer', { id: k.id, dur: v.dur + 10 })); const klar = await gut(op('mark', { id: k.id, kind: 'verschoben', how: 'weg' })); v = await z(k.id); a.deepEqual([v.st, v.msg.verschoben, v.msg.laenger, v.msg.erinnerung], ['ok', 'weg', 'weg', undefined]);
+  await gut(op('undo', { undo: klar.undo })); a.deepEqual([(await z(k.id)).msg.verschoben, (await z(k.id)).msg.laenger], ['offen', 'offen']); await gut(op('cancel', { id: k.id }));
+  k = await neu(F, 960, { phone: '01 5551234' }); a.equal(k.msg.steht, 'weg', 'ans Festnetz geht nichts'); await gut(op('cancel', { id: k.id })); }
   // Ohne Vorschlag: Kunde wählt über seinen Link selbst
   k = await neu(C, 1020 - 60 * 6); await gut(op('cancel', { id: k.id, sperren: true })); a(!await frei(C, 660)); a.equal((await z(k.id)).msg.absage, 'offen'); const spaeter = tage[3]; a.equal((await gut(ich(k, 'waehlen', { d: spaeter, s: 600 }))).st, 'ok'); a.equal((await z(k.id)).msg.absage, undefined);
   // Ohne Nummer nur am Telefon, zu knapp gar nicht, belegt nicht

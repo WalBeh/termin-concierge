@@ -40,7 +40,7 @@ Bestätigen oder ablehnen. Siehe [Anfrage](/docs/buchen/bestaetigung/#anfrage).
 
 ## Bestätigung, Erinnerung, neue Zeit
 
-Bestätigungen, Erinnerungen, Verschiebungen und neue Dauern, die nicht automatisch rausgehen. „Nicht nötig“ nimmt den Eintrag aus der Liste. Ist der Termin vorbei, verschwindet er von selbst.
+Bestätigungen, Erinnerungen, Verschiebungen und neue Dauern, die nicht automatisch rausgehen. Weiß der Kunde schon Bescheid, tipp auf „Am Telefon geklärt“. Bei Erinnerungen heißt der Knopf „Nicht nötig“. Beides nimmt den Eintrag aus der Liste, der Termin bleibt. Ist der Termin vorbei, verschwindet er von selbst.
 
 Steht dort „Automatisch hat es nicht geklappt“, konnte die App die E-Mail oder WhatsApp nicht zustellen. Schick die Nachricht dann selbst.
 

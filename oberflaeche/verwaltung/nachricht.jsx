@@ -1,5 +1,5 @@
 // Öffnet WhatsApp oder SMS mit fertigem Text in der Sprache des Kunden. Senden tippt der Betrieb dort selbst.
-import { Mail, MessageCircle, MessageSquareText, Phone } from 'lucide-react';
+import { Mail, MessageCircle, MessageSquareText, Phone, PhoneCall } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
@@ -38,6 +38,17 @@ function Pille({ weg, b, kind, vorher, onStart, onFehler, onFertig, leise, klein
 export function Wege({ label, klein, ...p }) {
   const da = wege(p.b), haupt = p.b.via === 'mail' && da.includes('mail') ? 'mail' : da[0], viele = da.length > 2, l = viele ? [haupt, ...da.filter(w => w !== haupt)] : da; if (!l.length) return null;
   return <div role="group" aria-label={label} className={klein ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'}>{l.map((w, i) => <Pille key={w} weg={w} klein={klein} ruhig={viele && w !== haupt} {...p} className={klein ? '' : cn('sm:min-w-36', l.length % 2 && !i && 'max-sm:col-span-2')} />)}</div>;
+}
+// Diese Nachrichten erübrigen sich, wenn der Kunde es schon am Telefon gehört hat
+export const GEKLAERT = ['steht', 'verschoben', 'laenger'];
+export function Geklaert({ b, kind, onFertig, ...p }) {
+  const { tu } = useApp();
+  return <Button variant="outline" size="lg" className="rounded-full" {...p} onClick={async () => { if (await tu('mark', { id: b.id, kind, how: 'weg' }, { ok: 'Am Telefon geklärt. Es ist nichts mehr zu tun.' })) onFertig?.(); }}><PhoneCall />Am Telefon geklärt</Button>;
+}
+// Nach dem Eintragen oder Ändern: schreiben oder es war schon am Telefon klar, beides ist gleich gut
+export function Mitteilen({ b, kind, titel, onFertig }) {
+  const da = wege(b).length > 0;
+  return <div className="grid gap-2"><b className="font-medium">{titel}</b>{!da && <p>An diese Nummer geht keine Nachricht.</p>}<Geklaert b={b} kind={kind} onFertig={onFertig} />{da && <><span className="text-muted-foreground">Oder schreiben per</span><Wege label={titel} b={b} kind={kind} /></>}</div>;
 }
 // Selbst ein Gespräch anfangen. Es wird nichts vermerkt, und der Stand des Termins ändert sich nicht. Ans Festnetz geht nur ein Anruf.
 export function KontaktAufnehmen({ b }) {
