@@ -22,6 +22,20 @@ Jeder Schritt wird sofort gespeichert. Ab Schritt 2 kannst du mit „Einrichtung
 Bis du die Online-Buchung einschaltest, sehen Kunden nur einen Hinweis und deine Telefonnummer. Das ist richtig so.
 :::
 
+## Einstellungen finden
+
+| Gruppe | Darin findest du |
+| --- | --- |
+| Termine und Zeiten | Online-Buchung, Öffnungszeiten, Urlaub und freie Tage, Zeitplanung |
+| Angebot und Buchung | Angebote und Preise, Fragen beim Buchen, Artikel zum Mitnehmen, Anzahlung |
+| Dein Auftritt | Dein Betrieb, Aussehen, Sprachen |
+| Nachrichten und Kalender | E-Mail, automatisches WhatsApp, Concierge, Apple-Kalender |
+| Kundendaten und Sicherheit | Gesperrte Kunden, Kundendaten löschen, Schutz vor Robotern, Passwort |
+
+Am Computer steht die Liste immer links. Am Handy kommst du mit „Alle Einstellungen“ oder „Zurück“ wieder zu ihr.
+
+Schalter gelten sofort. Bei Eingabefeldern tippst du auf „Speichern“. Vergisst du es, fragt die App nach, bevor du die Seite verlässt.
+
 ## Vor dem Start
 
 - **Fehlt noch etwas?** Oben im Kalender und in den Einstellungen zeigt ein gelber Hinweis, was noch offen ist.

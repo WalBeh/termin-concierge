@@ -2,13 +2,18 @@ import { XIcon } from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Drawer as V } from 'vaul';
+import { Bereich } from '@/lib/offen';
+import { Verlassen } from './alert-dialog';
 import { cn } from '@/lib/utils';
 // Wie von shadcn empfohlen: am Handy ein Drawer zum Herunterziehen, am großen Bildschirm ein Dialog
 const gross = matchMedia('(min-width: 640px)'), Breit = createContext(true);
-export function Sheet(p) {
+// Heruntergezogen, aber nicht geschlossen: Der Drawer bleibt sonst unten stehen
+const hoch = () => requestAnimationFrame(() => { for (const e of document.querySelectorAll('[data-vaul-drawer],[data-vaul-overlay]')) { e.style.transform = ''; e.style.opacity = ''; } });
+export function Sheet({ onOpenChange, ...p }) {
+  const [liste] = useState(() => new Set()), [frage, setFrage] = useState(false), aendern = v => { if (!v && liste.size) { setFrage(true); hoch(); } else onOpenChange?.(v); };
   const [breit, setBreit] = useState(gross.matches);
   useEffect(() => { const f = () => setBreit(gross.matches); gross.addEventListener('change', f); return () => gross.removeEventListener('change', f); }, []);
-  return <Breit.Provider value={breit}>{breit ? <D.Root {...p} /> : <V.Root {...p} />}</Breit.Provider>;
+  return <Bereich.Provider value={liste}><Breit.Provider value={breit}>{breit ? <D.Root onOpenChange={aendern} {...p} /> : <V.Root onOpenChange={aendern} {...p} />}<Verlassen auf={frage} onBleiben={() => setFrage(false)} onWeg={() => { setFrage(false); onOpenChange?.(false); }} /></Breit.Provider></Bereich.Provider>;
 }
 export function SheetContent({ className, children, title, description, zu = 'Schließen', ...p }) {
   const breit = useContext(Breit), X = breit ? D : V;

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Feld } from '@/components/feld';
+import { useOffen } from '@/lib/offen';
 import { T, useApp } from './kern.js';
 import { Form, Speichern } from './teile.jsx';
 
@@ -16,6 +17,7 @@ export function SperrKnopf({ b }) {
 }
 export function Sperrliste() {
   const { cfg, tu } = useApp(), [x, set] = useState({ phone: '', name: '', grund: '' }), f = (k, label, p) => <Feld label={label} value={x[k]} onChange={v => set({ ...x, [k]: v })} {...p} />;
+  useOffen(x);
   return <div className="grid gap-5"><p>Mit einer gesperrten Nummer kann niemand online buchen oder verschieben. Der Kunde liest nur, dass es online gerade nicht geht. Du selbst kannst ihn weiter eintragen.</p>
     <Form onSubmit={async () => { if (await tu('sperren', x, { ok: 'Gesperrt.' })) set({ phone: '', name: '', grund: '' }); }}>{f('phone', 'Handynummer', { type: 'tel', autoComplete: 'off' })}{f('name', 'Name', { zusatz: 'freiwillig', maxLength: 60, autoComplete: 'off' })}{f('grund', 'Grund', { zusatz: 'freiwillig, nur für dich', maxLength: 120 })}<Speichern text="Sperren" disabled={!x.phone.trim()} /></Form>
     {cfg.sperrliste.length > 0 && <ItemGroup>{cfg.sperrliste.map(s => <Item key={s.phone}><ItemMedia><Ban /></ItemMedia><ItemContent><ItemTitle>{s.name || s.phone}</ItemTitle><ItemDescription>{[s.name && s.phone, s.grund, `seit ${T.dateText(s.seit)}`].filter(Boolean).join(', ')}</ItemDescription></ItemContent><Button variant="outline" size="sm" onClick={() => tu('entsperren', { phone: s.phone }, { ok: 'Sperre aufgehoben.' })}>Aufheben</Button></Item>)}</ItemGroup>}</div>;

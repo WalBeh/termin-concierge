@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Feld, Schalter } from '@/components/feld';
+import { useOffen } from '@/lib/offen';
 import { cn } from '@/lib/utils';
 import { T, now, tagText, useApp } from './kern.js';
 import { Form, Speichern } from './teile.jsx';
@@ -54,6 +55,7 @@ export function ProfilLegende() {
 const MENGE = [[-1, 'Offen'], [0, 'Zu'], ...Array.from({ length: 12 }, (_, i) => [i + 1, `Höchstens ${i + 1}`])];
 function Blatt({ p, neu, onZu }) {
   const { cfg, tu } = useApp(), [x, setX] = useState(p), set = y => setX(o => ({ ...o, ...y })), ist = !neu && cfg.std === p.id, [std, setStd] = useState(ist), tage = Object.keys(cfg.tage).filter(d => d >= now().d && T.ausnahme(cfg, d)?.id === p.id).length;
+  useOffen([x, std]);
   const sichern = async (s, ok) => { if (await tu('cfg', { set: s }, { ok })) onZu(); };
   const menge = (k, label) => <Feld label={label} liste={x[k] > 12 ? [...MENGE, [x[k], `Höchstens ${x[k]}`]] : MENGE} value={x[k] ?? -1} onChange={n => set({ [k]: n < 0 ? null : n })} />;
   return <Form onSubmit={() => sichern({ profile: neu ? [...cfg.profile, x] : cfg.profile.map(y => y.id === p.id ? x : y), std: std ? x.id : cfg.std }, 'Gespeichert.')}>

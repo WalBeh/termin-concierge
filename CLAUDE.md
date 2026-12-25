@@ -67,6 +67,8 @@ Die App hält dann an, verändert aber nichts. `status` und die Verwaltung melde
 
 ## Was der Inhaber in der App selbst einstellt
 
+Die Einstellungen haben fünf Gruppen: Termine und Zeiten, Angebot und Buchung, Dein Auftritt, Nachrichten und Kalender, Kundendaten und Sicherheit.
+
 - **Zeitplanung:** Slotlänge (zum Beispiel 15 oder 60 Minuten), Sicherheit von −50 bis +100 % und wie viele Termine gleichzeitig gehen. Bei 15 Minuten plant +20 % je Termin 18 Minuten ein, −20 % nur 12.
 - **Angebote aus- und einschalten** (im Code `services`, „Leistung“): Schalter neben dem Angebot, auf Wunsch mit einem Tag, ab dem es von selbst wieder buchbar ist. Es zählt der Tag des Termins. Mit einem Zeitraum gibt es das Angebot nur dann, zum Beispiel auf einer Tour, auch Monate voraus buchbar und auf Wunsch mit eigener Adresse. Danach verschwindet es für Kunden. Gebuchte Termine bleiben immer stehen, der Betrieb selbst kann weiter alles eintragen.
 - **Angebote anlegen und ändern:** „Angebot dazu“ führt in sechs Schritten durch, gespeichert wird erst am Ende. Beim Ändern auf den Namen tippen und den passenden Teil aufklappen. Der Zeitraum steht unter „Wann buchbar“.
@@ -92,7 +94,7 @@ Die App hält dann an, verändert aber nichts. `status` und die Verwaltung melde
 - **E-Mail:** braucht ein Resend-Konto und eine eigene, bei Resend bestätigte Domain. Resend zeigt dafür DNS-Einträge an, die **zusätzlich** eingetragen werden. Hat die Domain schon E-Mail, bestehende MX- und SPF-Einträge nicht ersetzen, sondern bei Resend eine Unterdomain wie `mail.beispiel.at` nehmen.
   Mit dem Schalter „E-Mails an Kunden schicken“ lässt sich E-Mail jederzeit abschalten, Schlüssel und Absender bleiben gespeichert.
 - **WhatsApp:** funktioniert sofort. Die App öffnet WhatsApp mit fertigem Text, man tippt dort nur noch auf Senden. Es ist nichts einzurichten.
-- **Unter „Erweitert“, anfangs aus:** Anzahlung über Stripe, automatisches WhatsApp über Meta, Schutz vor Robotern. Stripe und Meta sind vorbereitet, aber noch nie mit echten Konten gelaufen. Erst mit Testschlüsseln ausprobieren.
+- **Anfangs aus:** Anzahlung über Stripe, automatisches WhatsApp über Meta, Schutz vor Robotern. Stripe und Meta sind vorbereitet, aber noch nie mit echten Konten gelaufen. Erst mit Testschlüsseln ausprobieren.
 - **Impressum und Datenschutz** entstehen aus „Dein Betrieb“ und sind Entwürfe. Vor dem Start prüfen lassen. Englische und türkische Texte sollte jemand mit dieser Muttersprache lesen. Arztpraxen: Schon die Art eines Termins kann ein Gesundheitsdatum sein, das vor dem Start klären lassen.
 
 ## Aufbau, falls etwas geändert werden soll

@@ -10,3 +10,12 @@ export const Rueckfrage = ({ titel, text, ja, nein = 'Abbrechen', variant = 'des
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><A.Cancel className={buttonVariants({ variant: 'outline' })}>{nein}</A.Cancel><A.Action className={cn(buttonVariants({ variant }))} data-variant={variant} onClick={onJa}>{ja}</A.Action></div>
     </A.Content></A.Portal></A.Root>
 );
+// Beim Verlassen einer Seite mit ungespeicherten Änderungen
+export const Verlassen = ({ auf, onBleiben, onWeg }) => (
+  <A.Root open={auf} onOpenChange={v => !v && onBleiben()}><A.Portal>
+    <A.Overlay className="fixed inset-0 z-50 bg-black/50" />
+    <A.Content data-slot="alert-dialog-content" className="fixed top-1/2 left-1/2 z-50 grid w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border bg-background p-6 shadow-lg outline-none">
+      <div className="grid gap-2"><A.Title className="font-display text-xl font-bold">Änderungen noch nicht gespeichert</A.Title><A.Description className="text-muted-foreground">Wenn du die Seite jetzt verlässt, gehen sie verloren.</A.Description></div>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><A.Action className={buttonVariants({ variant: 'outline' })} onClick={onWeg}>Verwerfen</A.Action><A.Cancel className={buttonVariants({})}>Weiter bearbeiten</A.Cancel></div>
+    </A.Content></A.Portal></A.Root>
+);

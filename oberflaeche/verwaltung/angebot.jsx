@@ -20,6 +20,7 @@ import { Switch } from '@/components/ui/switch';
 import { Zeitraum } from '@/components/zeitraum';
 import { GRUPPEN, Piktogramm } from '@/components/piktogramm';
 import { bildUrl, oeffneBild, rechneBild } from '@/lib/bild';
+import { useOffen } from '@/lib/offen';
 import { cn, waehrung } from '@/lib/utils';
 import { DAUERN, T, dauer, now, preis, stand, tagKurz, takt, useApp } from './kern.js';
 import { Form, Speichern } from './teile.jsx';
@@ -102,6 +103,7 @@ function Teil({ nr, x, set, foto, setFoto, fehler }) {
 function useEntwurf(s, onOk) {
   const [x, setX] = useState({ ...s, price: text(s.price) }), [foto, setFoto] = useState(null), [fehler, setFehler] = useState(null), [laeuft, setLaeuft] = useState(false);
   useEffect(() => { if (foto) return () => URL.revokeObjectURL(foto.url); }, [foto?.url]);
+  useOffen([x, foto]);
   const pruefe = nr => { const t = TEILE[nr].pruefe?.(x); setFehler(t ? { nr, text: t } : null); return !t; };
   const sichern = async () => {
     if (laeuft) return; setLaeuft(true);
@@ -153,7 +155,8 @@ export function Leistungen() {
 export function Planung({ knopf = 'Speichern', danach }) {
   const { cfg, tu } = useApp(), [slot, setSlot] = useState(cfg.slot), [sicher, setSicher] = useState(cfg.sicher), [plaetze, setPl] = useState(cfg.plaetze), plan = T.planen(slot, sicher), tag = Object.values(cfg.open)[0];
   const passen = n => tag ? plaetze * (tag[2] != null ? Math.floor((tag[2] - tag[0]) / n) + Math.floor((tag[1] - tag[3]) / n) : Math.floor((tag[1] - tag[0]) / n)) : 0, eigene = cfg.services.filter(s => s.dur).length, vz = (sicher > 0 ? '+' : sicher < 0 ? '−' : '') + Math.abs(sicher) + ' %';
-  return <Form onSubmit={async () => { if (await tu('cfg', { set: { slot, sicher, plaetze } }, { ok: 'Gespeichert. Gilt für neue Termine.' })) danach?.(); }}>
+  const gesichert = useOffen([slot, sicher, plaetze], !danach);
+  return <Form onSubmit={async () => { if (await tu('cfg', { set: { slot, sicher, plaetze } }, { ok: 'Gespeichert. Gilt für neue Termine.' })) { gesichert(); danach?.(); } }}>
     <Feld label="Wie lange dauert ein Termin bei dir normalerweise?" liste={[...new Set([...DAUERN, slot])].sort((a, b) => a - b).map(d => [d, dauer(d)])} value={slot} onChange={setSlot} hint={eigene ? `${eigene === 1 ? 'Ein Angebot hat' : `${eigene} Angebote haben`} eine eigene Dauer. Alle anderen richten sich danach.` : 'Einzelne Angebote können eine eigene Dauer haben.'} />
     <div className="grid gap-3"><div className="flex items-end justify-between"><Label>Sicherheit</Label><b className="text-lg tabular-nums">{vz}</b></div>
       <ToggleGroup type="single" className="w-full" value={String(sicher)} onValueChange={v => v && setSicher(+v)} aria-label="Sicherheit schnell wählen">{[[-20, 'Dicht'], [0, 'Genau'], [20, 'Mit Luft']].map(([n, l]) => <ToggleGroupItem key={n} value={String(n)} className="flex-1">{l}</ToggleGroupItem>)}</ToggleGroup>
@@ -166,6 +169,7 @@ export function Planung({ knopf = 'Speichern', danach }) {
 }
 
 const ARTEN = [['text', 'Kurzer Text'], ['lang', 'Langer Text'], ['janein', 'Ankreuzen'], ['auswahl', 'Auswahl']];
+const Frageform = ({ werte, ...p }) => { useOffen(werte); return <Form {...p} />; };
 export function Fragen() {
   const { cfg, tu } = useApp(), l = cfg.felder, [auf, setAuf] = useState(null), [x, setX] = useState(null), set = y => setX(o => ({ ...o, ...y })), oeffne = (i, f) => { setX({ ...f, optionen: f.optionen.join('\n') }); setAuf(i); };
   const sichern = async (felder, ok) => { if (await tu('cfg', { set: { felder } }, { ok })) setAuf(null); };
@@ -173,15 +177,15 @@ export function Fragen() {
     {cfg.branche === 'arzt' && <Alert variant="warnung"><AlertDescription>Frag online nicht nach Beschwerden oder Diagnosen. Gesundheitsdaten sind besonders geschützt.</AlertDescription></Alert>}
     {l.length > 0 && <ItemGroup>{l.map((f, i) => <Item key={f.id} asChild><button type="button" className="hover:bg-accent/60" onClick={() => oeffne(i, f)}><ItemContent><ItemTitle>{f.label}</ItemTitle><ItemDescription>{ARTEN.find(a => a[0] === f.typ)[1]}{f.pflicht ? ', Pflicht' : ', freiwillig'}</ItemDescription></ItemContent><ChevronRight className="size-5 text-muted-foreground" /></button></Item>)}</ItemGroup>}
     <Button variant="outline" className="justify-self-start" disabled={l.length >= 8} onClick={() => oeffne('neu', { id: '', label: '', typ: 'text', pflicht: false, optionen: [] })}><Plus />Frage dazu</Button>
-    <Sheet open={auf != null} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neue Frage' : 'Frage ändern'}>{x && <Form onSubmit={() => { const f = { ...x, optionen: x.optionen.split('\n') }; sichern(auf === 'neu' ? [...l, f] : l.map((y, i) => i === auf ? f : y), 'Gespeichert.'); }}>
+    <Sheet open={auf != null} onOpenChange={v => !v && setAuf(null)}><SheetContent title={auf === 'neu' ? 'Neue Frage' : 'Frage ändern'}>{x && <Frageform werte={x} onSubmit={() => { const f = { ...x, optionen: x.optionen.split('\n') }; sichern(auf === 'neu' ? [...l, f] : l.map((y, i) => i === auf ? f : y), 'Gespeichert.'); }}>
       <Feld label="Frage" value={x.label} maxLength={80} onChange={label => set({ label })} /><Feld label="Art der Antwort" liste={ARTEN} value={x.typ} onChange={typ => set({ typ })} />
       {x.typ === 'auswahl' && <div className="grid gap-1.5"><Label htmlFor="opt">Antworten, eine pro Zeile</Label><Textarea id="opt" value={x.optionen} onChange={e => set({ optionen: e.target.value })} /></div>}
       <Haken checked={x.pflicht} onChange={pflicht => set({ pflicht })}>Muss beantwortet werden</Haken>
-      <div className="flex justify-between gap-2"><Speichern />{auf !== 'neu' && <Button variant="ghost" className="text-destructive" onClick={() => sichern(l.filter((_, i) => i !== auf), 'Gelöscht.')}><Trash2 />Löschen</Button>}</div></Form>}</SheetContent></Sheet></div>;
+      <div className="flex justify-between gap-2"><Speichern />{auf !== 'neu' && <Button variant="ghost" className="text-destructive" onClick={() => sichern(l.filter((_, i) => i !== auf), 'Gelöscht.')}><Trash2 />Löschen</Button>}</div></Frageform>}</SheetContent></Sheet></div>;
 }
 export function Produkte() {
-  const { cfg, tu } = useApp(), [l, set] = useState(cfg.produkte.liste.map(p => ({ ...p, price: text(p.price) }))), an = (i, y) => set(l.map((p, j) => j === i ? { ...p, ...y } : p));
-  const sichern = (an, ok) => tu('cfg', { set: { produkte: { an, liste: l.map(p => ({ ...p, price: zahl(p.price) ?? NaN })) } } }, { ok }).then(r => { if (r) set(o => o); });
+  const { cfg, tu } = useApp(), [l, set] = useState(cfg.produkte.liste.map(p => ({ ...p, price: text(p.price) }))), an = (i, y) => set(l.map((p, j) => j === i ? { ...p, ...y } : p)), gesichert = useOffen(l);
+  const sichern = (an, ok) => tu('cfg', { set: { produkte: { an, liste: l.map(p => ({ ...p, price: zahl(p.price) ?? NaN })) } } }, { ok }).then(r => { if (r) gesichert(); });
   return <div className="grid gap-5"><Schalter hint="Kunden wählen beim Buchen dazu, was bereitliegen soll. Bezahlt wird bei dir." checked={cfg.produkte.an} onCheckedChange={v => sichern(v, v ? 'Artikel sind sichtbar.' : 'Artikel sind ausgeblendet.')}>Artikel zum Mitnehmen anbieten</Schalter>
     <Form onSubmit={() => sichern(cfg.produkte.an, 'Gespeichert.')}>
       {l.map((p, i) => <div key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b pb-3 sm:grid-cols-[auto_1fr_6rem_auto] sm:border-0 sm:pb-0"><Symbolwahl wert={p.icon} onChange={icon => an(i, { icon })} /><Input aria-label="Artikel" placeholder="Artikel" value={p.name} onChange={e => an(i, { name: e.target.value })} /><Input className="max-sm:order-last max-sm:col-start-2" aria-label={`Preis ${p.name}`} placeholder={`Preis in ${waehrung(cfg.land)}`} inputMode="decimal" value={p.price} onChange={e => an(i, { price: e.target.value })} /><Button variant="ghost" size="icon" aria-label={`${p.name} löschen`} onClick={() => set(l.filter((_, j) => j !== i))}><Trash2 /></Button></div>)}
