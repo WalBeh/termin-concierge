@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { Reservieren } from './reservieren.jsx';
 import { K, T, dauer, kurz, now, regel, stand, tagKurz, tagText, takt, useApp, wann } from './kern.js';
 import { Merken } from './merken.jsx';
-import { Wege } from './nachricht.jsx';
+import { Wege, wege } from './nachricht.jsx';
 import { DauerWahl } from './verlaengern.jsx';
 // cust: gewählter Kunde, neu: ausdrücklich niemand aus der Liste, tage und teil: angetippter Wunsch, sicht: passend, frei oder kalender
 const LEER = { text: '', cust: null, neu: false, name: null, svc: null, wieder: null, phone: null, lang: null, dur: null, adr: null, tage: [], teil: null, sicht: null, tag: null, mehr: false, was: false };
@@ -99,7 +99,7 @@ function FuerKunden({ start, onFertig }) {
   const gerade = fertig && rows.find(b => b.id === fertig.id);
   if (gerade?.st === 'ok') return (
     <div className="grid gap-4"><div className="rounded-xl bg-gut-flaeche p-4 text-gut"><b className="font-display text-xl">{gerade.name} steht</b><p>{wann(gerade)}, {gerade.sname}</p></div>
-      {gerade.msg.steht === 'auto' ? <p>Die Bestätigung geht automatisch raus.</p> : gerade.msg.steht === 'offen' && <><b className="font-medium">Bestätigung schreiben per</b><Wege label="Bestätigung schreiben" b={gerade} kind="steht" /><p className="text-sm text-muted-foreground">Du kannst das auch später machen, es steht in deiner Liste.</p></>}
+      {gerade.msg.steht === 'auto' ? <p>Die Bestätigung geht automatisch raus.</p> : gerade.msg.steht === 'offen' && !wege(gerade).length ? <p>Ans Festnetz geht keine Nachricht. Nenn Tag und Uhrzeit am besten gleich noch einmal.</p> : gerade.msg.steht === 'offen' && <><b className="font-medium">Bestätigung schreiben per</b><Wege label="Bestätigung schreiben" b={gerade} kind="steht" /><p className="text-sm text-muted-foreground">Du kannst das auch später machen, es steht in deiner Liste.</p></>}
       <Merken b={gerade} />
       <Button variant="secondary" onClick={() => setFertig(null)}>Noch einen eintragen</Button></div>);
   return (
