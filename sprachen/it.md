@@ -1,0 +1,364 @@
+---
+code: it
+name: Italiano
+flagge: it
+---
+
+## Allgemein
+
+- app.sprache: Scegli la lingua
+- app.thema: Chiaro o scuro
+- app.geraet: Come il dispositivo
+- app.hell: Chiaro
+- app.dunkel: Scuro
+- app.start: Alla pagina iniziale
+- app.schliessen: Chiudi
+- app.zurueck: Indietro
+- app.leeren: Svuota
+- app.nochmal: Riprova
+- app.moment: Un momento …
+- app.impressum: Note legali
+- app.datenschutz: Privacy
+- app.aendern: Modifica
+- app.weiter: Avanti
+- zeit.uhr: ore {zeit}
+- zeit.minuten: {n} min
+- zeit.stunden: {n} h
+- zeit.in.tagen: {n} giorni
+- zeit.in.woche: una settimana
+- zeit.in.wochen: {n} settimane
+- zeit.in.monat: un mese
+- zeit.in.monaten: {n} mesi
+- preis.ab: da {preis}
+- preis.offen: in base al lavoro
+- preis.frei: gratis
+
+## Startseite
+
+- start.titel: Prenota da {betrieb}
+- start.gruss.morgen: Buongiorno!
+- start.gruss.tag: Ciao e benvenuti!
+- start.gruss.abend: Buonasera!
+- start.text: Dicci in breve di cosa hai bisogno. Al resto pensiamo noi.
+- start.aus: Al momento non accettiamo prenotazioni online.
+- start.anrufen: Chiamaci, ti aiutiamo volentieri:
+- start.spaeter: Torna a trovarci presto.
+- start.neu: Qui sta nascendo una pagina per le prenotazioni.
+- start.offline: Al momento la pagina non si carica.
+- mein.titel: Il tuo appuntamento
+- mein.titel.mehr: I tuoi appuntamenti
+- mein.bestaetigt: Confermato
+- mein.angefragt: Richiesto, non ancora confermato
+- mein.offen: Non ancora confermato, tocca qui
+- mein.vorschlag: Proposto un nuovo orario, rispondi per favore
+- mein.gemerkt: Appuntamento salvato
+- mein.statt: Purtroppo il tuo appuntamento non può avere luogo: {alt}.
+- mein.link: Apri il link nel messaggio per vedere se è già confermato. Dopo lo vedrai anche qui.
+- mein.ansehen: Vedi o modifica
+- mein.antworten: Rispondi ora
+- mein.hinweis: Solo questo browser ti mostra i tuoi appuntamenti.
+- wieder.war: Che bello rivederti!
+- wieder.kommt: Vuoi già fissare il prossimo appuntamento?
+- wieder.war.text: Il tuo ultimo appuntamento: {tag}, {leistung}. Ecco gli orari adatti:
+- wieder.kommt.text: Dopo il tuo appuntamento ({tag}) vanno bene questi orari:
+- wieder.hinweis: Lo sa solo questo browser.
+- wieder.vergessen: Dimentica
+- wieder.geloescht: Cancellato. Questo browser non sa più nulla dei tuoi appuntamenti.
+
+## Auswahl
+
+- wahl.leistung: Cosa possiamo fare per te?
+- wahl.wann: Quando ti va bene?
+- wahl.tipp: La nostra proposta per te
+- wahl.tipp.ja: Va bene, lo prendo
+- wahl.tipp.sonst: Oppure scegli con calma:
+- wahl.vorschlaege: Proposte
+- wahl.anderertag: Un altro giorno
+- wahl.kalender: Calendario
+- wahl.wunsch: L’orario che preferisci, con parole tue
+- wahl.beispiel: ad es. venerdì dopo il lavoro
+- wahl.bald: Indifferente, presto
+- wahl.vormittag: Mattina
+- wahl.nachmittag: Pomeriggio
+- wahl.abend: Tardo pomeriggio
+- wahl.woche: Prossima settimana
+- wahl.nichts: Purtroppo nelle prossime otto settimane non c’è nulla di libero. Chiamaci, forse troviamo comunque una soluzione.
+- wahl.nichts.zeitraum: Purtroppo in questo periodo non c’è più nulla di libero. Chiamaci, forse troviamo comunque una soluzione.
+- wahl.zeitraum: Prenotabile solo in questo periodo: {tage}
+- wahl.ab: Di nuovo prenotabile, primo giorno: {tag}
+- wahl.unklar: Non abbiamo capito bene. Prova con “domani dalle 15” o “venerdì mattina”.
+- wahl.nah: Purtroppo proprio a quell’ora non c’è posto. Questi orari sono i più vicini:
+- wahl.vergeben: Per un soffio! Qualcuno è stato più veloce. Questi orari sono i più vicini:
+- wahl.nurvormittag: Al momento online si può prenotare solo di mattina.
+- wahl.nurnachmittag: Al momento online si può prenotare solo di pomeriggio.
+- ort.hier: da noi
+- ort.kunde: Veniamo noi da te
+- ort.online: online
+- ort.spaeter: Vedrai qui l’indirizzo esatto appena l’appuntamento è confermato.
+- grund.frueh: Primo orario libero
+- grund.bald: Libero a breve
+- grund.nah: Il più vicino alla tua richiesta
+- grund.genau: Proprio come volevi
+- grund.rhythmus: Il tuo ritmo abituale
+- grund.luecke: Si inserisce bene nella giornata
+- grund.ruhig: Giornata tranquilla
+- grund.auch: Libero anche questo
+- grund.vier: Esattamente 4 settimane dopo
+- grund.fuenf: Esattamente 5 settimane dopo
+- grund.gutvier: Poco più di 4 settimane dopo
+- grund.wieder: È di nuovo ora di un appuntamento
+- grund.danach: Primo orario libero dopo quella data
+
+## Kalender
+
+- kalender.viel: molto posto
+- kalender.wenig: poco posto
+- kalender.voll: pieno
+- kalender.zu: chiuso
+- kalender.zeiten: orari liberi: {n}
+- kalender.keine: nessun orario libero
+- kalender.vor: Mese precedente
+- kalender.nach: Mese successivo
+- kalender.balken: La barra mostra la giornata dal mattino alla sera. Il colore indica gli orari liberi.
+- kalender.waehlen: Scegli un giorno per vedere gli orari liberi.
+- tageszeit.vormittag: Mattina
+- tageszeit.nachmittag: Pomeriggio
+- tageszeit.abend: Sera
+
+## Kontakt
+
+- kontakt.frage: Niente di adatto?
+- kontakt.text: Scrivici, troviamo una soluzione.
+- kontakt.knopf: Scrivici
+- kontakt.titel: Come possiamo aiutarti?
+- kontakt.hinweis: Si apre WhatsApp o il tuo programma di posta con il testo già pronto. Devi solo toccare Invia.
+- kontakt.anliegen: La tua richiesta
+- kontakt.beispiel: ad es. Potrei solo di sabato. È possibile?
+- kontakt.anrufen: Oppure chiamaci:
+- kontakt.gruss: Ciao {betrieb}, sono {name}.
+- kontakt.leistung: Si tratta di: {leistung}
+- kontakt.betreff: Richiesta di {name}
+
+## Buchung
+
+- buchung.titel: Ottima scelta!
+- buchung.text: Ora ci servono solo alcuni dati.
+- buchung.andere: Altro orario
+- buchung.reserviert: Teniamo libero l’orario per te, ancora
+- buchung.abgelaufen: I 10 minuti sono passati, quindi l’orario è di nuovo libero. Nessun problema, scegli di nuovo.
+- buchung.name: Nome
+- buchung.telefon: Numero di cellulare
+- buchung.telefon.hinweis: Dall’estero con il prefisso del paese, ad esempio {vorwahl}.
+- buchung.email: E-mail
+- buchung.adresse: Indirizzo
+- buchung.adresse.hinweis: È qui che veniamo. Indica via, numero civico e località.
+- buchung.freiwillig: facoltativo
+- buchung.waehlen: Scegli
+- buchung.produkte: Vuoi che ti prepariamo qualcosa?
+- buchung.produkte.hinweis: Si paga solo sul posto.
+- buchung.weniger: Uno in meno
+- buchung.mehr: Uno in più
+- buchung.via: Conferma e promemoria via
+- buchung.whatsapp: {betrieb} può inviarmi conferme, promemoria e modifiche dei miei appuntamenti via WhatsApp o SMS.
+- buchung.frueher: Avvisatemi se si libera qualcosa prima.
+- buchung.merken: Ricorda i miei appuntamenti su questo dispositivo. Così vedi qui in ogni momento se sono confermati e ricevi proposte adatte.
+- buchung.wieder: Ricordatemi una volta via e-mail quando è ora del prossimo appuntamento, tra circa {dauer}. Per questo potete conservare giorno della settimana e ora delle mie ultime visite.
+- buchung.wieder.mail: E-mail per il promemoria
+- buchung.preis: Prezzo
+- buchung.summe: Totale
+- buchung.dauer: Durata
+- buchung.anzahlen: Acconto da pagare ora
+- buchung.angezahlt: Acconto pagato
+- buchung.rest: Resto sul posto
+- buchung.anzahlung: Acconto
+- buchung.karte: Carta
+- buchung.gutschein: Buono
+- buchung.code: Codice del buono
+- buchung.regeln: Puoi disdire gratis fino a {stunden} ore prima e ricevi un buono o il rimborso. Dopo, o se non vieni, l’acconto resta a {betrieb}, salvo che si applichi un diritto di recesso.
+- buchung.ok.regeln: Ho letto e accetto le informazioni sulla disdetta e sul diritto di recesso di 14 giorni.
+- buchung.ok.frist: L’appuntamento deve avere luogo anche se i 14 giorni non sono ancora trascorsi.
+- buchung.anfragen: Richiedi appuntamento
+- buchung.buchen: Prenota appuntamento
+- buchung.zahlen: Prenota con obbligo di pagamento, {preis}
+- buchung.einloesen: Prenota con il buono
+- buchung.daten: Usiamo i tuoi dati solo per questo appuntamento.
+- buchung.daten.wieder: Usiamo i tuoi dati solo per questo appuntamento e, se spunti la casella, per ricordarti il prossimo.
+
+## Mein Termin
+
+- termin.steht: A presto, {name}!
+- termin.steht.text: Tutto fatto, ti aspettiamo.
+- termin.anfrage: Grazie, abbiamo ricevuto la tua richiesta
+- termin.anfrage.text: L’appuntamento è fissato appena {betrieb} lo conferma.
+- termin.anfrage.mehr: Non devi fare altro, ti scriviamo via WhatsApp o SMS.
+- termin.anfrage.bis: Ti teniamo libero l’orario fino a: {bis}. Se entro allora non ricevi notizie, scegli un nuovo orario o chiamaci.
+- termin.offen: Ancora un tocco e l’appuntamento è fissato
+- termin.bestaetigen: Conferma appuntamento
+- termin.fast: Ci siamo quasi!
+- termin.fast.mail: Ora controlla la tua e-mail
+- termin.fast.wa: Ora controlla il tuo WhatsApp
+- termin.fast.text: Lì trovi un link di {betrieb}. Toccalo e l’appuntamento è fissato. L’orario è riservato per te per 30 minuti.
+- termin.spam: Non c’è nulla? Guarda anche nella cartella spam.
+- termin.zahlung: Manca ancora l’acconto
+- termin.zahlen: Vai al pagamento, {preis}
+- termin.vorbei: Grazie della tua visita!
+- termin.abgesagt: Appuntamento disdetto
+- termin.verfallen: Richiesta scaduta
+- termin.verfallen.text: Purtroppo {betrieb} non ha potuto rispondere in tempo alla tua richiesta. L’appuntamento quindi non è fissato e l’orario è di nuovo libero. Scegline uno nuovo o chiamaci.
+- termin.fehlt: Appuntamento non trovato
+- termin.neu: Prenota un nuovo appuntamento
+- termin.frei: Grazie per averci avvisato. L’orario è di nuovo libero e puoi tornare quando vuoi.
+- termin.vonuns: Ci dispiace, {betrieb} ha dovuto annullare. Scegli pure un nuovo orario.
+- termin.gutschein: Il tuo buono da {preis}: {code}. Non scade, vale al posto del prossimo acconto e si può cedere ad altri.
+- termin.zurueck: Riceverai {preis} con lo stesso metodo con cui hai pagato.
+- termin.behalten: L’orario è di nuovo libero. L’acconto resta a {betrieb}, salvo che si applichi un diritto di recesso.
+- termin.kalender: Aggiungi al mio calendario
+- termin.kalender.ein: Aggiungi al calendario {name}
+- termin.kalender.andere: Altro calendario:
+- termin.verschieben: Sposta
+- termin.spaet: Mancano meno di {stunden} ore all’appuntamento. Per spostarlo contatta direttamente {betrieb}.
+- termin.absagen: Disdici
+- termin.absagen.frage: Disdire l’appuntamento?
+- termin.absagen.spaet: Con una disdetta così a ridosso l’acconto resta a {betrieb}, salvo che si applichi un diritto di recesso.
+- termin.absagen.ja: Sì, disdici
+- termin.absagen.nein: Mantieni appuntamento
+- termin.absagen.geld: Rimborso di {preis}
+- termin.absagen.gutschein: Buono da {preis}
+- termin.widerruf: Recedi dal contratto
+- termin.widerruf.text: Recedi dal contratto. L’orario si libera e riavrai il tuo acconto o il tuo buono.
+- termin.widerruf.ja: Conferma recesso
+- termin.wieder: Di nuovo tra 5 settimane?
+- termin.wieder.in: Di nuovo tra {dauer}?
+- termin.erinnern: Ti ricordiamo una volta via e-mail quando è ora del prossimo appuntamento.
+- termin.erinnern.aus: Non ricordarmelo
+- termin.erinnern.weg: Va bene, non te lo ricordiamo.
+- termin.neuezeit: Scegli un nuovo orario
+- termin.bisher: Finora: {wann}
+- termin.verschoben: Nuovo orario: {wann}
+- termin.verschoben.text: Segna il nuovo orario anche nel tuo calendario.
+- termin.name: Appuntamento da {betrieb}
+- termin.vorschlag: Ti va bene questo nuovo orario?
+- termin.vorschlag.text: Ci dispiace, il tuo appuntamento non può avere luogo: {alt}. Al suo posto ti teniamo libero questo orario fino a: {bis}.
+- termin.vorschlag.ja: Sì, va bene
+- termin.vorschlag.andere: Scegli un altro orario
+- termin.vorschlag.nein: Nessun nuovo appuntamento
+- termin.vorschlag.nein.frage: Davvero non vuoi un nuovo appuntamento?
+- termin.vorschlag.alt: Il vecchio appuntamento è ancora nel tuo calendario? Allora cancellalo lì.
+- abmelden.titel: Niente più promemoria?
+- abmelden.text: Non ti manderemo più e-mail quando è ora del prossimo appuntamento. Gli appuntamenti prenotati restano come sono.
+- abmelden.ja: Disattiva
+- abmelden.fertig: Promemoria disattivati
+- abmelden.fertig.text: Abbiamo cancellato il tuo indirizzo e-mail e i tuoi orari abituali. Puoi tornare quando vuoi.
+
+## Hinweise bei Fehlern
+
+- fehler.allgemein: Purtroppo non ha funzionato. Riprova.
+- fehler.netz: Nessuna connessione. Controlla internet e riprova.
+- fehler.name: Inserisci il tuo nome.
+- fehler.anliegen: Scrivi in breve di cosa si tratta.
+- fehler.telefon: Controlla il tuo numero di cellulare.
+- fehler.email: Controlla il tuo indirizzo e-mail.
+- fehler.adresse: Inserisci l’indirizzo dove dobbiamo venire.
+- fehler.feld: Compila questo campo.
+- fehler.whatsapp: Consenti i messaggi, altrimenti non possiamo risponderti.
+- fehler.whatsapp.mail: Consenti i messaggi o scegli l’e-mail.
+- fehler.hinweise: Conferma ancora entrambi i punti.
+- fehler.code: Questo codice non è valido o è già stato usato.
+- fehler.vergeben: Questo orario è appena stato preso.
+- fehler.leistung: Al momento non è prenotabile online. Scegli qualcos’altro.
+- fehler.zuviele: Con questo numero o questa e-mail risultano già appuntamenti aperti: {n}. Per altri chiamaci.
+- fehler.andrang: Al momento molte prenotazioni attendono la conferma. Riprova più tardi o chiamaci.
+- fehler.versuche: Troppi tentativi. Aspetta un’ora.
+- fehler.aus: La prenotazione online al momento è disattivata.
+- fehler.gesperrt: Al momento online non è possibile.
+- fehler.roboter: La protezione dai robot non ha funzionato. Riprova.
+- fehler.weg: Questo appuntamento non esiste più. Forse è scaduto il tempo per confermarlo.
+- fehler.vorbei: Questo appuntamento è già passato.
+- fehler.geaendert: Per questo appuntamento non è più possibile. Ricarica la pagina.
+- fehler.vorschlag: La proposta è appena cambiata. Dai un’altra occhiata.
+- fehler.zahlung: Il pagamento è ancora in corso. Aspetta un momento.
+
+## Nachrichten per E-Mail, WhatsApp und SMS
+
+- nachricht.bestaetigen.betreff: Conferma il tuo appuntamento da {betrieb}
+- nachricht.bestaetigen.text: Ciao {name}, ci siamo quasi! Conferma il tuo appuntamento da {betrieb}: {wann}, {leistung}. L’orario è riservato per te per 30 minuti.
+- nachricht.bestaetigen.knopf: Conferma appuntamento
+- nachricht.kontakt.text: Ciao {name}, qui è {betrieb}. Ti scriviamo per l’appuntamento: {wann}.
+- nachricht.steht.betreff: Il tuo appuntamento da {betrieb} è confermato
+- nachricht.steht.text: Ciao {name}, tutto fatto. Il tuo appuntamento da {betrieb}: {wann}, {leistung}. Ti aspettiamo!
+- nachricht.steht.knopf: Vedi, sposta o disdici
+- nachricht.erinnerung.betreff: Promemoria: il tuo appuntamento da {betrieb}
+- nachricht.erinnerung.text: Ciao {name}, un breve promemoria del tuo appuntamento da {betrieb}: {wann}, {leistung}. A presto!
+- nachricht.erinnerung.knopf: Vedi o disdici
+- nachricht.wieder.betreff: È ora del prossimo appuntamento da {betrieb}?
+- nachricht.wieder.text: Ciao, è stato bello averti da noi! Dopo circa {dauer} è di nuovo il momento. Scegli con calma quello che ti va bene.
+- nachricht.wieder.knopf: Scegli un altro orario
+- nachricht.wieder.zeiten: Questi orari al momento sono liberi:
+- nachricht.wieder.gewohnt: Questi orari al momento sono liberi, anche il tuo abituale:
+- nachricht.wieder.zuletzt: Ultima volta
+- nachricht.wieder.ziel: Di nuovo ora
+- nachricht.wieder.grund: Ricevi questa e-mail una sola volta perché hai spuntato la casella durante la prenotazione.
+- nachricht.wieder.aus: Non ricordarmelo più
+- nachricht.verschoben.betreff: Il tuo appuntamento da {betrieb} è stato spostato
+- nachricht.verschoben.text: Ciao {name}, il tuo appuntamento da {betrieb} è stato spostato. Nuovo orario: {wann}, {leistung}. Segnalo anche nel tuo calendario.
+- nachricht.verschoben.knopf: Vedi, sposta o disdici
+- nachricht.laenger.betreff: Nuova durata del tuo appuntamento da {betrieb}
+- nachricht.laenger.text: Ciao {name}, il tuo appuntamento da {betrieb} ora dura {dauer} invece di {bisher}, fino alle {ende}. L’inizio resta uguale: {wann}, {leistung}. Se per te non va bene, faccelo sapere.
+- nachricht.laenger.knopf: Vedi, sposta o disdici
+- nachricht.vorschlag.betreff: {betrieb} deve spostare il tuo appuntamento
+- nachricht.vorschlag.text: Ciao {name}, ci dispiace: il tuo appuntamento da {betrieb} non può avere luogo ({alt}, {leistung}). Al suo posto ti teniamo libero questo orario: {wann}. Vale fino a: {bis}. Ti va bene? Accetta o scegli un altro orario.
+- nachricht.vorschlag.knopf: Accetta o cambia
+- nachricht.absage.betreff: Il tuo appuntamento da {betrieb} purtroppo è annullato
+- nachricht.absage.text: Ciao {name}, purtroppo dobbiamo annullare il tuo appuntamento da {betrieb}: {wann}, {leistung}. Ci dispiace davvero. Scegli pure subito un nuovo orario, ti aspettiamo!
+- nachricht.absage.knopf: Scegli un nuovo orario
+- nachricht.abgelehnt.betreff: La tua richiesta a {betrieb}
+- nachricht.abgelehnt.text: Ciao {name}, grazie per la tua richiesta a {betrieb}! Purtroppo questo orario non è possibile: {wann}, {leistung}. Scegline pure un altro, ti aspettiamo!
+- nachricht.abgelehnt.knopf: Scegli un altro orario
+- nachricht.abgesagt.betreff: Il tuo appuntamento da {betrieb} è disdetto
+- nachricht.abgesagt.text: Ciao {name}, grazie per averci avvisato. Il tuo appuntamento da {betrieb} è disdetto: {wann}, {leistung}. Puoi tornare quando vuoi!
+- nachricht.abgesagt.knopf: Prenota di nuovo
+- nachricht.frueher.betreff: Prima da {betrieb}?
+- nachricht.frueher.text: Ciao {name}, da {betrieb} si è liberato un orario: {wann}. Vuoi venire prima? Allora sposta il tuo appuntamento direttamente qui.
+- nachricht.frueher.knopf: Sposta appuntamento
+- nachricht.gruss: Cordiali saluti
+- nachricht.gutschein: Il codice del tuo buono: {code} ({preis}). Non scade.
+- nachricht.geld: Il tuo acconto di {preis} ti viene restituito con lo stesso metodo di pagamento.
+
+## Namen aus den Vorlagen
+
+- inhalt.leistung.herren: Taglio uomo
+- inhalt.leistung.bartschnitt: Taglio e barba
+- inhalt.leistung.bart: Barba
+- inhalt.leistung.kinder: Taglio bambino
+- inhalt.leistung.damen: Taglio donna
+- inhalt.leistung.farbe: Colore e taglio
+- inhalt.produkt.shampoo: Shampoo
+- inhalt.produkt.bartoel: Olio da barba
+- inhalt.leistung.erstgespraech: Primo colloquio
+- inhalt.leistung.kontrolle: Controllo
+- inhalt.leistung.befund: Colloquio sui referti
+- inhalt.leistung.impfung: Vaccinazione
+- inhalt.leistung.video: Videoconsulto
+- inhalt.feld.neu: È la prima volta da noi?
+- inhalt.feld.neu.1: Sì
+- inhalt.feld.neu.2: No
+- inhalt.leistung.service: Tagliando
+- inhalt.leistung.reifen: Cambio gomme
+- inhalt.leistung.pickerl: Revisione auto (§57a)
+- inhalt.leistung.bremsen: Controllo freni
+- inhalt.leistung.diagnose: Ricerca guasti
+- inhalt.feld.kennzeichen: Targa
+- inhalt.feld.fahrzeug: Marca e modello
+- inhalt.feld.problem: Cosa c’è da fare?
+- inhalt.produkt.wischer: Tergicristalli
+- inhalt.produkt.frostschutz: Antigelo 5 l
+- inhalt.leistung.stoerung: Riparazione guasto
+- inhalt.leistung.montage: Montaggio
+- inhalt.leistung.pruefung: Controllo impianto
+- inhalt.leistung.angebot: Sopralluogo per preventivo
+- inhalt.feld.anliegen: Di cosa si tratta?
+- inhalt.leistung.kennenlernen: Incontro conoscitivo
+- inhalt.leistung.gespraech: Consulenza
+- inhalt.leistung.workshop: Workshop
+- inhalt.feld.thema: Di cosa si tratta?
+- inhalt.leistung.termin: Appuntamento

@@ -1,0 +1,364 @@
+---
+code: bs
+name: Bosanski / Hrvatski / Srpski
+flagge: ba
+---
+
+## Allgemein
+
+- app.sprache: Odaberite jezik
+- app.thema: Svijetlo ili tamno
+- app.geraet: Kao uređaj
+- app.hell: Svijetlo
+- app.dunkel: Tamno
+- app.start: Na početnu stranicu
+- app.schliessen: Zatvori
+- app.zurueck: Nazad
+- app.leeren: Isprazni
+- app.nochmal: Pokušajte ponovo
+- app.moment: Trenutak …
+- app.impressum: Impresum
+- app.datenschutz: Zaštita podataka
+- app.aendern: Promijeni
+- app.weiter: Dalje
+- zeit.uhr: {zeit} h
+- zeit.minuten: {n} min
+- zeit.stunden: {n} h
+- zeit.in.tagen: {n} dana
+- zeit.in.woche: sedam dana
+- zeit.in.wochen: {n} sedm.
+- zeit.in.monat: mjesec dana
+- zeit.in.monaten: {n} mj.
+- preis.ab: od {preis}
+- preis.offen: prema obimu posla
+- preis.frei: besplatno
+
+## Startseite
+
+- start.titel: Termin kod {betrieb}
+- start.gruss.morgen: Dobro jutro!
+- start.gruss.tag: Dobar dan i dobro došli!
+- start.gruss.abend: Dobro veče!
+- start.text: Recite nam ukratko šta trebate. Za ostalo se brinemo mi.
+- start.aus: Trenutno ne primamo rezervacije online.
+- start.anrufen: Nazovite nas, rado ćemo pomoći:
+- start.spaeter: Navratite uskoro ponovo.
+- start.neu: Ovdje uskoro stiže rezervacija termina.
+- start.offline: Stranica se trenutno ne učitava.
+- mein.titel: Vaš termin
+- mein.titel.mehr: Vaši termini
+- mein.bestaetigt: Potvrđen
+- mein.angefragt: Zatražen, još nije potvrđen
+- mein.offen: Još nije potvrđen, dodirnite ovdje
+- mein.vorschlag: Predloženo novo vrijeme, molimo odgovorite
+- mein.gemerkt: Zapamćen termin
+- mein.statt: Vaš termin se nažalost ne može održati: {alt}.
+- mein.link: Otvorite link iz poruke da vidite je li termin već potvrđen. Nakon toga piše i ovdje.
+- mein.ansehen: Pogledaj ili promijeni
+- mein.antworten: Odgovori sada
+- mein.hinweis: Samo ovaj preglednik vam prikazuje vaše termine.
+- wieder.war: Lijepo je vidjeti vas opet!
+- wieder.kommt: Želite li odmah rezervisati sljedeći termin?
+- wieder.war.text: Vaš posljednji termin: {tag}, {leistung}. Odgovaraju ova vremena:
+- wieder.kommt.text: Nakon vašeg termina ({tag}) dobro odgovaraju ova vremena:
+- wieder.hinweis: To zna samo ovaj preglednik.
+- wieder.vergessen: Zaboravi
+- wieder.geloescht: Izbrisano. Ovaj preglednik više ne zna ništa o vašim terminima.
+
+## Auswahl
+
+- wahl.leistung: Šta možemo učiniti za vas?
+- wahl.wann: Kada vam odgovara?
+- wahl.tipp: Naš prijedlog za vas
+- wahl.tipp.ja: Odgovara mi
+- wahl.tipp.sonst: Ili na miru odaberite sami:
+- wahl.vorschlaege: Prijedlozi
+- wahl.anderertag: Drugi dan
+- wahl.kalender: Kalendar
+- wahl.wunsch: Željeno vrijeme vašim riječima
+- wahl.beispiel: npr. petak poslije posla
+- wahl.bald: Svejedno, uskoro
+- wahl.vormittag: Prijepodne
+- wahl.nachmittag: Poslijepodne
+- wahl.abend: Kasno poslijepodne
+- wahl.woche: Sljedeća sedmica
+- wahl.nichts: U narednih osam sedmica nažalost nema slobodnih termina. Nazovite nas, možda ipak nešto nađemo.
+- wahl.nichts.zeitraum: U ovom periodu nažalost više nema slobodnih termina. Nazovite nas, možda ipak nešto nađemo.
+- wahl.zeitraum: Dostupno samo u ovom periodu: {tage}
+- wahl.ab: Ponovo dostupno, prvi dan: {tag}
+- wahl.unklar: Nismo sasvim razumjeli. Pokušajte npr. „sutra poslije 15 h“ ili „petak ujutro“.
+- wahl.nah: Tačno tada nažalost nema slobodnog mjesta. Ovo je najbliže vašoj želji:
+- wahl.vergeben: Za dlaku! Neko je bio malo brži. Ova vremena su najbliža:
+- wahl.nurvormittag: Online se trenutno može rezervisati samo prijepodne.
+- wahl.nurnachmittag: Online se trenutno može rezervisati samo poslijepodne.
+- ort.hier: kod nas
+- ort.kunde: Dolazimo kod vas
+- ort.online: online
+- ort.spaeter: Tačnu adresu vidite ovdje čim termin bude potvrđen.
+- grund.frueh: Prvi slobodan termin
+- grund.bald: Uskoro slobodno
+- grund.nah: Najbliže vašoj želji
+- grund.genau: Tačno po vašoj želji
+- grund.rhythmus: Vaš uobičajeni ritam
+- grund.luecke: Dobro se uklapa u dan
+- grund.ruhig: Miran dan
+- grund.auch: Također slobodno
+- grund.vier: Tačno 4 sedmice kasnije
+- grund.fuenf: Tačno 5 sedmica kasnije
+- grund.gutvier: Nešto više od 4 sedmice kasnije
+- grund.wieder: Opet je vrijeme za termin
+- grund.danach: Sljedeći slobodan termin nakon toga
+
+## Kalender
+
+- kalender.viel: puno slobodnih
+- kalender.wenig: malo slobodnih
+- kalender.voll: popunjeno
+- kalender.zu: zatvoreno
+- kalender.zeiten: slobodnih termina: {n}
+- kalender.keine: nema slobodnih termina
+- kalender.vor: Prethodni mjesec
+- kalender.nach: Sljedeći mjesec
+- kalender.balken: Traka prikazuje dan od jutra do večeri. Obojeno je slobodno.
+- kalender.waehlen: Odaberite dan da vidite slobodna vremena.
+- tageszeit.vormittag: Prijepodne
+- tageszeit.nachmittag: Poslijepodne
+- tageszeit.abend: Veče
+
+## Kontakt
+
+- kontakt.frage: Ništa vam ne odgovara?
+- kontakt.text: Pišite nam, naći ćemo rješenje.
+- kontakt.knopf: Pišite nam
+- kontakt.titel: Kako vam možemo pomoći?
+- kontakt.hinweis: Otvara se WhatsApp ili vaš program za e-mail s gotovim tekstom. Trebate samo dodirnuti Pošalji.
+- kontakt.anliegen: Vaš upit
+- kontakt.beispiel: npr. Mogu samo u subotu. Da li je to moguće?
+- kontakt.anrufen: Ili nas nazovite:
+- kontakt.gruss: Dobar dan, {betrieb}, ovdje {name}.
+- kontakt.leistung: Radi se o sljedećem: {leistung}
+- kontakt.betreff: Upit, {name}
+
+## Buchung
+
+- buchung.titel: Odličan izbor!
+- buchung.text: Trebamo još samo nekoliko podataka.
+- buchung.andere: Drugo vrijeme
+- buchung.reserviert: Čuvamo vam ovo vrijeme još
+- buchung.abgelaufen: Prošlo je 10 minuta, pa je termin opet slobodan. Nema problema, odaberite ponovo.
+- buchung.name: Ime
+- buchung.telefon: Broj mobitela
+- buchung.telefon.hinweis: Iz inostranstva s pozivnim brojem zemlje, npr. {vorwahl}.
+- buchung.email: E-mail
+- buchung.adresse: Adresa
+- buchung.adresse.hinweis: Tu dolazimo. Molimo navedite ulicu, kućni broj i mjesto.
+- buchung.freiwillig: neobavezno
+- buchung.waehlen: Molimo odaberite
+- buchung.produkte: Da vam nešto pripremimo?
+- buchung.produkte.hinweis: Plaća se tek na licu mjesta.
+- buchung.weniger: Jedan manje
+- buchung.mehr: Jedan više
+- buchung.via: Potvrda i podsjetnik putem
+- buchung.whatsapp: {betrieb} mi smije slati potvrde, podsjetnike i promjene mojih termina putem WhatsAppa ili SMS-a.
+- buchung.frueher: Javite mi ako se nešto ranije oslobodi.
+- buchung.merken: Zapamti moje termine na ovom uređaju. Tako ovdje uvijek vidite jesu li potvrđeni i dobijate odgovarajuće prijedloge.
+- buchung.wieder: Podsjetite me jednom e-mailom kada bude vrijeme za sljedeći termin, otprilike za {dauer}. Za to smijete zapamtiti dan u sedmici i vrijeme mojih posljednjih posjeta.
+- buchung.wieder.mail: E-mail za podsjetnik
+- buchung.preis: Cijena
+- buchung.summe: Ukupno
+- buchung.dauer: Trajanje
+- buchung.anzahlen: Akontacija sada
+- buchung.angezahlt: Akontacija plaćena
+- buchung.rest: Ostatak na licu mjesta
+- buchung.anzahlung: Akontacija
+- buchung.karte: Kartica
+- buchung.gutschein: Bon
+- buchung.code: Kod bona
+- buchung.regeln: Do {stunden} h prije termina možete besplatno otkazati i dobijate bon ili novac nazad. Nakon toga, ili ako ne dođete, akontaciju zadržava {betrieb}, osim ako važi pravo na odustanak.
+- buchung.ok.regeln: Pročitao/la sam i prihvatam informacije o otkazivanju i pravu na odustanak u roku od 14 dana.
+- buchung.ok.frist: Termin treba da se održi i ako 14 dana još nije isteklo.
+- buchung.anfragen: Zatraži termin
+- buchung.buchen: Rezerviši termin
+- buchung.zahlen: Rezervacija uz obavezu plaćanja, {preis}
+- buchung.einloesen: Rezerviši s bonom
+- buchung.daten: Vaše podatke koristimo samo za ovaj termin.
+- buchung.daten.wieder: Vaše podatke koristimo samo za ovaj termin i, ako to označite, za podsjetnik na sljedeći.
+
+## Mein Termin
+
+- termin.steht: Vidimo se uskoro, {name}!
+- termin.steht.text: Sve je riješeno, radujemo se vašem dolasku.
+- termin.anfrage: Hvala, primili smo vaš zahtjev
+- termin.anfrage.text: Termin vrijedi čim ga {betrieb} potvrdi.
+- termin.anfrage.mehr: Ne trebate ništa više uraditi, javljamo se putem WhatsAppa ili SMS-a.
+- termin.anfrage.bis: Čuvamo vam termin do: {bis}. Ako se dotad ne javimo, odaberite novo vrijeme ili nas nazovite.
+- termin.offen: Još jedan dodir i vaš termin je potvrđen
+- termin.bestaetigen: Potvrdi termin
+- termin.fast: Skoro gotovo!
+- termin.fast.mail: Sada pogledajte svoj e-mail
+- termin.fast.wa: Sada pogledajte svoj WhatsApp
+- termin.fast.text: Tamo vas čeka link, šalje ga {betrieb}. Dodirnite ga i termin je potvrđen. Vrijeme je 30 minuta rezervisano za vas.
+- termin.spam: Nema ništa? Pogledajte i u spam.
+- termin.zahlung: Još nedostaje akontacija
+- termin.zahlen: Na plaćanje, {preis}
+- termin.vorbei: Hvala na posjeti!
+- termin.abgesagt: Termin otkazan
+- termin.verfallen: Zahtjev istekao
+- termin.verfallen.text: Na vaš zahtjev nažalost nije na vrijeme stigao odgovor ({betrieb}). Termin dakle nije potvrđen i vrijeme je opet slobodno. Odaberite novo ili nas nazovite.
+- termin.fehlt: Termin nije pronađen
+- termin.neu: Rezerviši novi termin
+- termin.frei: Hvala što ste javili. Vrijeme je opet slobodno, a vi ste uvijek dobro došli.
+- termin.vonuns: Žao nam je, {betrieb} mora otkazati. Slobodno odaberite novo vrijeme.
+- termin.gutschein: Vaš bon u iznosu {preis}: {code}. Ne ističe, vrijedi umjesto sljedeće akontacije i smijete ga pokloniti.
+- termin.zurueck: Dobijate {preis} nazad na isti način na koji ste platili.
+- termin.behalten: Vrijeme je opet slobodno. Akontaciju zadržava {betrieb}, osim ako važi pravo na odustanak.
+- termin.kalender: U moj kalendar
+- termin.kalender.ein: Dodaj u {name} kalendar
+- termin.kalender.andere: Drugi kalendar:
+- termin.verschieben: Pomjeri
+- termin.spaet: Do termina je manje od {stunden} h. Pomjeriti ga sada može samo {betrieb}, javite se direktno.
+- termin.absagen: Otkaži
+- termin.absagen.frage: Otkazati termin?
+- termin.absagen.spaet: Kod ovako kasnog otkazivanja akontaciju zadržava {betrieb}, osim ako važi pravo na odustanak.
+- termin.absagen.ja: Da, otkaži
+- termin.absagen.nein: Zadrži termin
+- termin.absagen.geld: {preis} nazad na račun
+- termin.absagen.gutschein: Bon u iznosu {preis}
+- termin.widerruf: Odustani od ugovora
+- termin.widerruf.text: Odustajete od ugovora. Termin se oslobađa, a vi dobijate nazad akontaciju ili bon.
+- termin.widerruf.ja: Potvrdi odustanak
+- termin.wieder: Opet za 5 sedmica?
+- termin.wieder.in: Opet za {dauer}?
+- termin.erinnern: Podsjetit ćemo vas jednom e-mailom kada bude vrijeme za sljedeći termin.
+- termin.erinnern.aus: Ne podsjećaj me
+- termin.erinnern.weg: U redu, nećemo vas podsjećati.
+- termin.neuezeit: Odaberi novo vrijeme
+- termin.bisher: Dosad: {wann}
+- termin.verschoben: Novo vrijeme: {wann}
+- termin.verschoben.text: Upišite novo vrijeme i u svoj kalendar.
+- termin.name: Termin kod {betrieb}
+- termin.vorschlag: Odgovara li vam ovo novo vrijeme?
+- termin.vorschlag.text: Žao nam je, vaš termin se ne može održati: {alt}. Umjesto toga čuvamo vam ovo vrijeme do: {bis}.
+- termin.vorschlag.ja: Da, odgovara
+- termin.vorschlag.andere: Odaberi drugo vrijeme
+- termin.vorschlag.nein: Bez novog termina
+- termin.vorschlag.nein.frage: Zaista ne želite novi termin?
+- termin.vorschlag.alt: Je li stari termin još u vašem kalendaru? Molimo izbrišite ga tamo.
+- abmelden.titel: Bez daljnjih podsjetnika?
+- abmelden.text: Više vam nećemo slati e-mail kada bude vrijeme za sljedeći termin. Rezervisani termini ostaju kakvi jesu.
+- abmelden.ja: Odjavi me
+- abmelden.fertig: Odjavljeni ste
+- abmelden.fertig.text: Izbrisali smo vašu e-mail adresu i vaša uobičajena vremena. Uvijek ste dobro došli.
+
+## Hinweise bei Fehlern
+
+- fehler.allgemein: Nažalost nije uspjelo. Molimo pokušajte ponovo.
+- fehler.netz: Nema veze. Provjerite internet i pokušajte ponovo.
+- fehler.name: Molimo upišite svoje ime.
+- fehler.anliegen: Molimo napišite ukratko o čemu se radi.
+- fehler.telefon: Molimo provjerite broj mobitela.
+- fehler.email: Molimo provjerite e-mail adresu.
+- fehler.adresse: Molimo upišite adresu na koju trebamo doći.
+- fehler.feld: Molimo popunite ovo polje.
+- fehler.whatsapp: Molimo dozvolite poruke, inače vam ne možemo odgovoriti.
+- fehler.whatsapp.mail: Molimo dozvolite poruke ili odaberite e-mail.
+- fehler.hinweise: Molimo potvrdite još obje napomene.
+- fehler.code: Ovaj kod nije važeći ili je već iskorišten.
+- fehler.vergeben: Ovaj termin je upravo zauzet.
+- fehler.leistung: To se trenutno ne može rezervisati online. Molimo odaberite nešto drugo.
+- fehler.zuviele: S ovim brojem ili e-mailom već postoje otvoreni termini: {n}. Za više nas nazovite.
+- fehler.andrang: Trenutno mnogo rezervacija čeka potvrdu. Pokušajte kasnije ili nas nazovite.
+- fehler.versuche: Previše pokušaja. Molimo sačekajte jedan sat.
+- fehler.aus: Online rezervacija je trenutno isključena.
+- fehler.gesperrt: Online to trenutno nije moguće.
+- fehler.roboter: Zaštita od robota nije uspjela. Molimo pokušajte ponovo.
+- fehler.weg: Ovaj termin više ne postoji. Možda je istekao rok za potvrdu.
+- fehler.vorbei: Ovaj termin je već prošao.
+- fehler.geaendert: To kod ovog termina više nije moguće. Molimo ponovo učitajte stranicu.
+- fehler.vorschlag: Prijedlog se upravo promijenio. Molimo pogledajte još jednom.
+- fehler.zahlung: Vaše plaćanje je još u toku. Molimo sačekajte trenutak.
+
+## Nachrichten per E-Mail, WhatsApp und SMS
+
+- nachricht.bestaetigen.betreff: Molimo potvrdite termin kod {betrieb}
+- nachricht.bestaetigen.text: Dobar dan, {name}, skoro gotovo! Molimo potvrdite svoj termin kod {betrieb}: {wann}, {leistung}. Vrijeme je 30 minuta rezervisano za vas.
+- nachricht.bestaetigen.knopf: Potvrdi termin
+- nachricht.kontakt.text: Dobar dan, {name}, ovdje {betrieb}. Javljamo se zbog termina: {wann}.
+- nachricht.steht.betreff: Vaš termin kod {betrieb} je potvrđen
+- nachricht.steht.text: Dobar dan, {name}, sve je riješeno. Vaš termin kod {betrieb}: {wann}, {leistung}. Radujemo se vašem dolasku!
+- nachricht.steht.knopf: Vidi, pomjeri ili otkaži
+- nachricht.erinnerung.betreff: Podsjetnik: vaš termin kod {betrieb}
+- nachricht.erinnerung.text: Dobar dan, {name}, kratki podsjetnik na vaš termin kod {betrieb}: {wann}, {leistung}. Vidimo se!
+- nachricht.erinnerung.knopf: Vidi ili otkaži
+- nachricht.wieder.betreff: Vrijeme za sljedeći termin kod {betrieb}?
+- nachricht.wieder.text: Dobar dan, bilo nam je drago što ste bili kod nas! Prošlo je otprilike {dauer} i opet je vrijeme. Na miru odaberite šta vam odgovara.
+- nachricht.wieder.knopf: Odaberi drugo vrijeme
+- nachricht.wieder.zeiten: Ova vremena su trenutno slobodna:
+- nachricht.wieder.gewohnt: Ova vremena su trenutno slobodna, i vaše uobičajeno:
+- nachricht.wieder.zuletzt: Prošli put
+- nachricht.wieder.ziel: Opet vrijeme
+- nachricht.wieder.grund: Ovaj e-mail dobijate jednom jer ste to označili pri rezervaciji.
+- nachricht.wieder.aus: Ne podsjećaj me više
+- nachricht.verschoben.betreff: Vaš termin kod {betrieb} je pomjeren
+- nachricht.verschoben.text: Dobar dan, {name}, vaš termin kod {betrieb} je pomjeren. Novo vrijeme: {wann}, {leistung}. Molimo upišite ga i u svoj kalendar.
+- nachricht.verschoben.knopf: Vidi, pomjeri ili otkaži
+- nachricht.laenger.betreff: Novo trajanje vašeg termina kod {betrieb}
+- nachricht.laenger.text: Dobar dan, {name}, vaš termin kod {betrieb} sada traje {dauer} umjesto {bisher}, dakle do {ende}. Početak ostaje isti: {wann}, {leistung}. Ako vam to ne odgovara, molimo javite nam.
+- nachricht.laenger.knopf: Vidi, pomjeri ili otkaži
+- nachricht.vorschlag.betreff: {betrieb} mora pomjeriti vaš termin
+- nachricht.vorschlag.text: Dobar dan, {name}, žao nam je: vaš termin kod {betrieb} se ne može održati ({alt}, {leistung}). Umjesto toga čuvamo vam ovo vrijeme: {wann}. Vrijedi do: {bis}. Odgovara li vam? Prihvatite ili odaberite drugo vrijeme.
+- nachricht.vorschlag.knopf: Prihvati ili promijeni
+- nachricht.absage.betreff: Vaš termin kod {betrieb} je nažalost otkazan
+- nachricht.absage.text: Dobar dan, {name}, nažalost moramo otkazati vaš termin kod {betrieb}: {wann}, {leistung}. Zaista nam je žao. Slobodno odmah odaberite novo vrijeme, radujemo se vašem dolasku!
+- nachricht.absage.knopf: Odaberi novo vrijeme
+- nachricht.abgelehnt.betreff: Vaš zahtjev, {betrieb}
+- nachricht.abgelehnt.text: Dobar dan, {name}, hvala na zahtjevu! Javlja se {betrieb}. Nažalost ovo vrijeme ipak nije moguće: {wann}, {leistung}. Slobodno odaberite drugo, radujemo se vašem dolasku!
+- nachricht.abgelehnt.knopf: Odaberi drugo vrijeme
+- nachricht.abgesagt.betreff: Vaš termin kod {betrieb} je otkazan
+- nachricht.abgesagt.text: Dobar dan, {name}, hvala što ste javili. Vaš termin kod {betrieb} je otkazan: {wann}, {leistung}. Uvijek ste dobro došli!
+- nachricht.abgesagt.knopf: Rezerviši novi termin
+- nachricht.frueher.betreff: Ranije kod {betrieb}?
+- nachricht.frueher.text: Dobar dan, {name}, kod {betrieb} se oslobodio termin: {wann}. Želite li doći ranije? Pomjerite svoj termin odmah ovdje.
+- nachricht.frueher.knopf: Pomjeri termin
+- nachricht.gruss: Srdačan pozdrav
+- nachricht.gutschein: Kod vašeg bona: {code} ({preis}). Ne ističe.
+- nachricht.geld: Vaša akontacija od {preis} vraća se na isti način na koji ste platili.
+
+## Namen aus den Vorlagen
+
+- inhalt.leistung.herren: Muško šišanje
+- inhalt.leistung.bartschnitt: Šišanje i brada
+- inhalt.leistung.bart: Brada
+- inhalt.leistung.kinder: Dječje šišanje
+- inhalt.leistung.damen: Žensko šišanje
+- inhalt.leistung.farbe: Farbanje i šišanje
+- inhalt.produkt.shampoo: Šampon
+- inhalt.produkt.bartoel: Ulje za bradu
+- inhalt.leistung.erstgespraech: Prvi razgovor
+- inhalt.leistung.kontrolle: Kontrola
+- inhalt.leistung.befund: Razgovor o nalazima
+- inhalt.leistung.impfung: Vakcinacija
+- inhalt.leistung.video: Video konsultacija
+- inhalt.feld.neu: Jeste li prvi put kod nas?
+- inhalt.feld.neu.1: Da
+- inhalt.feld.neu.2: Ne
+- inhalt.leistung.service: Servis
+- inhalt.leistung.reifen: Zamjena guma
+- inhalt.leistung.pickerl: Tehnički pregled (§57a)
+- inhalt.leistung.bremsen: Provjera kočnica
+- inhalt.leistung.diagnose: Traženje kvara
+- inhalt.feld.kennzeichen: Registarska oznaka
+- inhalt.feld.fahrzeug: Marka i model
+- inhalt.feld.problem: Šta treba uraditi?
+- inhalt.produkt.wischer: Brisači
+- inhalt.produkt.frostschutz: Antifriz 5 l
+- inhalt.leistung.stoerung: Otklanjanje kvara
+- inhalt.leistung.montage: Montaža
+- inhalt.leistung.pruefung: Provjera instalacije
+- inhalt.leistung.angebot: Pregled za ponudu
+- inhalt.feld.anliegen: O čemu se radi?
+- inhalt.leistung.kennenlernen: Upoznavanje
+- inhalt.leistung.gespraech: Savjetovanje
+- inhalt.leistung.workshop: Radionica
+- inhalt.feld.thema: O čemu se radi?
+- inhalt.leistung.termin: Termin

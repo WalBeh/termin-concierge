@@ -1,13 +1,13 @@
-import { ArrowLeft, ConciergeBell, Languages, Phone } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ConciergeBell, Phone } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Toaster, toast } from '@/components/ui/sonner';
-import { Flagge, Marke } from '@/components/piktogramm';
+import { Marke } from '@/components/piktogramm';
 import { ThemaKnopf } from '@/components/thema';
 import { api, jetzt, uhr, useLaden, useLeitung, useTakt } from '@/lib/server';
 import { zeigeLook } from '@/lib/look';
@@ -139,11 +139,14 @@ function Fokus({ stufe }) {
   return null;
 }
 function Weg({ onWeg }) { useEffect(onWeg, []); return null; }
-// Sprachen nur als Flaggen. Der Name steht für Vorleseprogramme dabei. Bei mehr als dreien klappt eine Auswahl auf.
+// Oben nur das Kürzel, in der Liste jede Sprache mit ihrem eigenen Namen. Flaggen stehen für Länder, nicht für Sprachen.
+const KUERZEL = { bs: 'BKS' }, kuerzel = code => KUERZEL[code] || code.split('-')[0].toUpperCase();
 function Sprachen({ liste, lang, setze, t }) {
   if (liste.length < 2) return null;
-  const Knopf = ({ s, ...p }) => <Button variant="ghost" size="icon" lang={s.code} aria-label={s.name} title={s.name} aria-pressed={s.code === lang} {...p}><Flagge code={s.flagge} className={cn('ring-offset-2 ring-offset-background', s.code === lang ? 'ring-2 ring-current' : 'opacity-75')} /></Button>;
-  if (liste.length <= 3) return <div role="group" aria-label={t('app.sprache')} className="flex">{liste.map(s => <Knopf key={s.code} s={s} onClick={() => setze(s.code)} />)}</div>;
-  return <Popover><PopoverTrigger asChild><Button variant="ghost" className="gap-1.5 px-2" aria-label={t('app.sprache')}><Languages /><Flagge code={liste.find(s => s.code === lang)?.flagge || 'un'} /></Button></PopoverTrigger><PopoverContent className="grid grid-cols-4 gap-1.5">{liste.map(s => <PopoverClose key={s.code} asChild><Knopf s={s} onClick={() => setze(s.code)} /></PopoverClose>)}</PopoverContent></Popover>;
+  const name = s => s.name.replace(/ \(Sie\)$/, ''), jetzt = liste.find(s => s.code === lang) || liste[0];
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild><Button variant="ghost" className="min-w-11 gap-1 px-2.5 text-sm" aria-label={`${t('app.sprache')}: ${name(jetzt)}`}>{kuerzel(jetzt.code)}<ChevronDown className="size-3.5 opacity-60" /></Button></DropdownMenuTrigger>
+    <DropdownMenuContent collisionPadding={12} className="max-h-(--radix-dropdown-menu-content-available-height) min-w-52 overflow-y-auto"><DropdownMenuRadioGroup value={lang} onValueChange={setze}>{liste.map(s => <DropdownMenuRadioItem key={s.code} value={s.code} lang={s.code}>{name(s)}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuContent>
+  </DropdownMenu>;
 }
 createRoot(document.getElementById('app')).render(<App />);

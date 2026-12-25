@@ -116,6 +116,7 @@ async function fuellen(z, g) {
   await op('secret', { name: 'resend', value: 're_vorschau_lokal' }); await op('cfg', { set: { mail: { from: 'termine@vorschau.test' } } }); await op('mailTest');
   // Was ein älterer Stand noch nicht kann, fehlt dort einfach
   const versuch = async f => { try { await f(); } catch (e) { sag('  Ein Teil der Testdaten fehlt: ' + e.message); } };
+  await versuch(() => op('cfg', { set: { sprachen: { std: 'de', an: ['de', 'en', 'tr', 'it', 'es', 'fr', 'bs', 'ro', 'hu'] } } })); // ab 2.27 alle dabei
   const tage = []; for (let d = T.add(T.wien(Date.now()).d, 1); tage.length < 4; d = T.add(d, 1)) if (T.hours(d)) tage.push(d);
   const wer = (n, name) => ({ name, phone: '+49 171 39200' + String(n).padStart(2, '0') }), buche = (n, name, d, s, svc, x = {}) => ruf('/api/book', { ...wer(n, name), d, s, svc, via: 'wa', lang: 'de', ...x });
   // ohne: Die Bestätigung gilt als erledigt, damit „Zu erledigen“ übersichtlich bleibt

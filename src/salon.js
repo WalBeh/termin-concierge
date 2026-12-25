@@ -17,7 +17,7 @@ import { kennung } from './kennung.js';
 import { VERSION } from './version.js';
 import { FORMAT, KENNZEICHEN } from './sicherung.js';
 import { brief, strecke, terminBox, zeitenBox } from './post.js';
-import { PAKETE, DE, vorlage, plan } from './pakete.js';
+import { PAKETE, DE, vorlage, plan, verwandt, fremd } from './pakete.js';
 
 const T = globalThis.Termin, N = globalThis.Nachricht, S = globalThis.Sprache, B = globalThis.Branchen, F = globalThis.Farbe;
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
@@ -299,7 +299,7 @@ export class Salon extends DurableObject {
   }
   waehle(wunsch, req, c) { // Wunsch des Kunden, sonst Sprache des Browsers, sonst Standard
     const an = c.sprachen.an, kurz = x => x.split('-')[0]; if (an.includes(wunsch)) return wunsch;
-    if (wunsch === 'auto') for (const x of (req.headers.get('Accept-Language') || '').toLowerCase().split(',').map(x => x.split(';')[0].trim())) { if (x && kurz(x) === kurz(c.sprachen.std)) return c.sprachen.std; const hit = an.find(a => a === x) || an.find(a => kurz(a) === kurz(x)); if (x && hit) return hit; }
+    if (wunsch === 'auto') for (const x of (req.headers.get('Accept-Language') || '').toLowerCase().split(',').map(x => x.split(';')[0].trim())) { if (x && [kurz(x), verwandt(kurz(x))].includes(kurz(c.sprachen.std)) && !an.includes(kurz(x))) return c.sprachen.std; const hit = an.find(a => a === x) || an.find(a => kurz(a) === kurz(x)) || an.find(a => a === verwandt(kurz(x))); if (x && hit) return hit; }
     return c.sprachen.std;
   }
   paket(code, c = this.cfg()) {
@@ -488,7 +488,7 @@ export class Salon extends DurableObject {
       try {
         const tx = this.texte(lang, c), back = `${c.base || new URL(req.url).origin}/#t=${b.token}`;
         const s = await D.stripe(this.env, await this.secret('stripe'), 'POST', '/checkout/sessions', {
-          mode: 'payment', success_url: back, cancel_url: back, locale: ['de', 'tr', 'en', 'it', 'fr', 'es', 'nl', 'pl', 'hu', 'hr', 'ro', 'cs', 'sk', 'sl', 'pt'].includes(lang.split('-')[0]) ? lang.split('-')[0] : 'auto', expires_at: Math.floor(Date.now() / 1000) + 31 * 60, client_reference_id: b.id, metadata: { termin: b.id }, ...(email ? { customer_email: email } : {}),
+          mode: 'payment', success_url: back, cancel_url: back, locale: ['de', 'tr', 'en', 'it', 'fr', 'es', 'nl', 'pl', 'hu', 'hr', 'ro', 'cs', 'sk', 'sl', 'pt'].includes(fremd(lang)) ? fremd(lang) : 'auto', expires_at: Math.floor(Date.now() / 1000) + 31 * 60, client_reference_id: b.id, metadata: { termin: b.id }, ...(email ? { customer_email: email } : {}),
           line_items: [{ quantity: 1, price_data: { currency: c.land === 'CH' ? 'chf' : 'eur', unit_amount: c.dep.amount * 100, product_data: { name: `${tx['buchung.anzahlung']}: ${tx['inhalt.leistung.' + svc.id]}, ${N.when(b, tx)}` } } }],
         }, 'co-' + b.id);
         this.save({ ...b, sid: s.id, url: s.url }); url = s.url;
@@ -1250,7 +1250,7 @@ export class Salon extends DurableObject {
     const l = c.sprachen.an.flatMap(code => { const t = this.texte(code, c); return WA_KINDS.map(kind => {
       const body = S.fuelle(t[`nachricht.${kind}.text`], { betrieb: c.salon.name }), button = S.fuelle(t[`nachricht.${kind}.knopf`], { betrieb: c.salon.name }).slice(0, 25), felder = [...new Set((body.match(FELDER) || []).map(x => x.slice(1, -1)))];
       const bsp = { ...N.laenge({ s: 900, dur: 60, bisher: 30 }, t, code), name: 'Mehmet', wann: N.when({ d: '2027-01-14', s: 900 }, t, code), alt: N.when({ d: '2027-01-12', s: 900 }, t, code), bis: N.when({ d: '2027-01-13', s: 1020 }, t, code), leistung: t['inhalt.leistung.' + c.services[0].id] || c.services[0].name }, own = N.eigen(kind); let h = 5381; for (const x of body + button + c.base + (kind === 'absage' ? '#t' : '')) h = (h * 33 ^ x.charCodeAt(0)) >>> 0;
-      return { kind, code, felder, language: code.split('-')[0], name: `termin_${kind}_${code.replace(/-/g, '_')}_${h.toString(36)}`, components: [
+      return { kind, code, felder, language: fremd(code), name: `termin_${kind}_${code.replace(/-/g, '_')}_${h.toString(36)}`, components: [
         { type: 'BODY', text: body.replace(FELDER, (_, k) => `{{${felder.indexOf(k) + 1}}}`), example: { body_text: [felder.map(k => bsp[k])] } },
         { type: 'BUTTONS', buttons: [{ type: 'URL', text: button, url: own ? c.base + '/#t={{1}}' : c.base + '/', ...(own ? { example: [c.base + '/#t=beispiel'] } : {}) }] }] };
     }); });
