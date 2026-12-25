@@ -19,6 +19,16 @@ npm run doku    # baut docs-site/ nach public/docs/
 npm test        # Zeitlogik, Dokumentation und Server, mit nachgestellten Diensten
 ```
 
+### Vorschau auf dem eigenen Rechner
+
+```
+npm run vorschau -- 13          # Pull Request 13, sonst Name eines Branches oder main
+npm run vorschau -- 13 --neu    # dasselbe mit frischen Testdaten
+npm run vorschau -- stopp
+```
+
+Danach http://localhost:8751 öffnen. Dort stehen die Links zu Kundenseite und Verwaltung, das Passwort und ein Postfach mit allen E-Mails der App. Gezeigt wird immer der auf GitHub hochgeladene Stand. Es läuft nur auf diesem Rechner, mit erfundenen Daten: Zu Cloudflare geht nichts, E-Mails und Zahlungen gehen nicht hinaus. WhatsApp und SMS öffnen sich wie in der echten App, die Nummern der Testkunden gehören niemandem. Alles liegt unter `.vorschau/`, je Stand getrennt.
+
 `public/` ist mit eingecheckt, damit die App ohne Bauen installiert werden kann. Nach Änderungen an `oberflaeche/` oder `gemeinsam/` neu bauen und mit einchecken, nach Änderungen an `docs-site/` ebenso mit `npm run doku`.
 
 | Ordner | Inhalt |

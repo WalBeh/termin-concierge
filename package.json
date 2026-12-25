@@ -7,6 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "vorschau": "node vorschau.mjs",
     "bauen": "vite build --config oberflaeche/vite.config.js",
     "doku": "npm --prefix docs-site ci --no-audit --no-fund && npm --prefix docs-site run build && node docs-site/uebernehmen.mjs",
     "test": "node test/logic.test.js && node test/doku.test.mjs && node test/einrichten.test.mjs && node test/schluessel.test.mjs && node test/server.test.mjs",
