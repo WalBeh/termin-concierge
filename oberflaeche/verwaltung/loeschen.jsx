@@ -1,9 +1,10 @@
 // Ein Kunde möchte, dass seine Daten gelöscht werden: erst zeigen, was da ist, dann endgültig löschen.
-import { Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Rueckfrage } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Feld, Haken } from '@/components/feld';
 import { T, useApp, wann } from './kern.js';
@@ -12,7 +13,7 @@ import { Form, Speichern } from './teile.jsx';
 const STAND = { req: 'Anfrage', verify: 'noch nicht bestätigt', pay: 'zahlt gerade', vor: 'Vorschlag offen', done: 'erledigt', no: 'nicht gekommen', off: 'abgesagt' };
 const termine = n => n === 1 ? '1 Termin' : `${n} Termine`;
 
-// b: der Termin, aus dem heraus gelöscht wird. wer: Nummer oder E-Mail aus den Einstellungen.
+// b: der Termin, aus dem heraus gelöscht wird. wer: der in den Einstellungen gewählte Kunde.
 export function KundeLoeschen({ b, wer = { id: b.id }, onZu, onZurueck }) {
   const { tu } = useApp(), [da, setDa] = useState(null), [aus, setAus] = useState([]), [entsperren, setEnt] = useState(false);
   const suche = async () => { const r = await tu('kundeSuche', wer, { leise: true, ohne: true }); if (r) { setDa(r); setAus([]); } else onZurueck(); };
@@ -32,13 +33,20 @@ export function KundeLoeschen({ b, wer = { id: b.id }, onZu, onZurueck }) {
     {codes.length > 0 && <Alert><AlertDescription>Noch nicht eingelöst: {codes.map(t => t.code).join(', ')}. Der Gutschein gilt weiter. Schick dem Kunden den Code, bevor du löschst.</AlertDescription></Alert>}
     {beleg && <Alert><AlertDescription>Ein Termin mit Anzahlung wurde nicht wahrgenommen. Nach dem Löschen siehst du bei Rückfragen zur Zahlung nicht mehr, zu wem sie gehört.</AlertDescription></Alert>}
     <p className="text-sm text-muted-foreground">Zahlungsbelege ohne Namen bleiben. Chats, Anrufe und Kontakte auf deinem Handy löschst du selbst.</p>
-    <div className="flex flex-wrap gap-2"><Rueckfrage titel="Endgültig löschen?" text={`${[weg.length && `${termine(weg.length)} mit allen Angaben`, mails.length && (mails.length === 1 ? 'eine vorgemerkte Erinnerung' : `${mails.length} vorgemerkte Erinnerungen`)].filter(Boolean).join(' und ') || 'Name und Grund der Sperre'}. Das lässt sich nicht rückgängig machen.`} ja="Endgültig löschen" onJa={loeschen}><Button variant="destructive" disabled={!!geld || (!weg.length && !mails.length && !da.sperren.length)}><Trash2 />Daten löschen</Button></Rueckfrage>{zurueck}</div>
+    <div className="flex flex-wrap gap-2"><Rueckfrage titel="Endgültig löschen?" text={`${[weg.length && `${termine(weg.length)} von ${[...new Set(weg.map(t => t.name))].join(', ')} mit allen Angaben`, mails.length && (mails.length === 1 ? 'eine vorgemerkte Erinnerung' : `${mails.length} vorgemerkte Erinnerungen`)].filter(Boolean).join(' und ') || 'Name und Grund der Sperre'}. Das lässt sich nicht rückgängig machen.`} ja="Endgültig löschen" onJa={loeschen}><Button variant="destructive" disabled={!!geld || (!weg.length && !mails.length && !da.sperren.length)}><Trash2 />Daten löschen</Button></Rueckfrage>{zurueck}</div>
   </div>;
 }
+// Ein Vorschlag aus der Suche, mit allem, woran man die richtige Person erkennt
+function Treffer({ t, onWahl }) {
+  const text = [t.name && t.phone, t.name && t.email, t.namen.length > 0 && `auch als ${t.namen.join(', ')}`].filter(Boolean).join(', '), stand = [t.anzahl > 0 && `${termine(t.anzahl)}, ${t.anzahl > 1 ? 'letzter ' : ''}am ${T.dateText(t.letzter)}`, t.erinnerung && 'Erinnerung vorgemerkt', t.gesperrt && 'gesperrt'].filter(Boolean).join(', ');
+  return <Item asChild><button type="button" className="w-full text-left" onClick={onWahl}><ItemContent><ItemTitle className="break-words">{t.name || t.email || t.phone}</ItemTitle><ItemDescription className="line-clamp-none break-words">{text}{text && stand && <br />}{stand}</ItemDescription></ItemContent><ItemActions><ChevronRight className="size-5 text-muted-foreground" /></ItemActions></button></Item>;
+}
+// Suchen, die richtige Person antippen, erst dann kommt die Seite zum Löschen. Nur ein einziger genauer Treffer öffnet sich gleich.
 export function KundeLoeschenSeite() {
-  const [x, set] = useState({ phone: '', email: '' }), [wer, setWer] = useState(null);
-  if (wer) return <KundeLoeschen wer={wer} onZu={() => { set({ phone: '', email: '' }); setWer(null); }} onZurueck={() => setWer(null)} />;
+  const { tu } = useApp(), [q, setQ] = useState(''), [l, setL] = useState(null), [wahl, setWahl] = useState(null);
+  const suche = async gleich => { const r = await tu('kundeFinden', { q }, { leise: true, ohne: true }); if (!r) return; setL(r); const [t] = r.treffer; if (gleich && r.treffer.length === 1 && t.genau) setWahl({ ...t, allein: true }); };
+  if (wahl) return <KundeLoeschen wer={wahl.wer} onZu={() => { setWahl(null); suche(); }} onZurueck={() => { setWahl(null); if (wahl.allein) setL(null); }} />;
   return <div className="grid gap-5"><p>Möchte ein Kunde, dass du seine Daten löschst, such ihn hier. Du siehst zuerst, was gespeichert ist. Ohne Wunsch musst du nichts tun: 30 Tage nach dem Termin löscht die App von selbst.</p>
-    <Form onSubmit={() => setWer(x)}><Feld label="Handynummer" type="tel" autoComplete="off" value={x.phone} onChange={phone => set({ ...x, phone })} /><Feld label="E-Mail" type="email" zusatz="wenn bekannt" autoComplete="off" value={x.email} onChange={email => set({ ...x, email })} /><Speichern text={<><Search />Suchen</>} disabled={!x.phone.trim() && !x.email.trim()} /></Form>
-    <p className="text-sm text-muted-foreground">Hast du jemanden ohne Nummer eingetragen, öffne den Termin im Kalender und tipp dort unten auf „Kundendaten löschen“.</p></div>;
+    <Form onSubmit={() => suche(true)}><Feld label="Name, Handynummer oder E-Mail" hint="Ein Teil genügt, kleine Tippfehler machen nichts." autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={120} value={q} onChange={v => { setQ(v); setL(null); }} /><Speichern text={<><Search />Suchen</>} disabled={q.trim().length < 2} /></Form>
+    {l && <div className="grid gap-3" aria-live="polite">{l.treffer.length ? <><p className="font-medium">{l.treffer.length === 1 ? 'Ist es dieser Kunde?' : 'Welcher Kunde ist es?'}</p><ItemGroup>{l.treffer.map(t => <Treffer key={JSON.stringify(t.wer)} t={t} onWahl={() => setWahl(t)} />)}</ItemGroup>{l.mehr && <p className="text-sm text-muted-foreground">Es gibt noch mehr Treffer. Tipp etwas mehr ein, zum Beispiel den ganzen Namen.</p>}</> : <p>Dazu ist nichts gespeichert. Versuch es auch mit der Nummer oder der E-Mail.</p>}</div>}</div>;
 }

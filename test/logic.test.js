@@ -1,4 +1,4 @@
-require('../gemeinsam/logic.js');require('../gemeinsam/branchen.js');const T=globalThis.Termin,a=require('assert');
+require('../gemeinsam/logic.js');require('../gemeinsam/branchen.js');require('../gemeinsam/suche.js');const T=globalThis.Termin,a=require('assert');
 T.configure({...T.DEFAULTS,services:globalThis.Branchen.BRANCHEN[0].services});
 const now={d:'2027-01-12',m:620},C=[{name:'Mehmet Yıldız',svc:'bartschnitt'},{name:'Elif Kaya'},{name:'Martina Fink'}];
 const p=s=>T.parse(s,now,C),q=s=>T.parse(T.fromTurkish(s),now);
@@ -98,3 +98,9 @@ a.equal(T.zeitraum('2027-08-02','2027-08-08',now,'de'),'2.–8. August');a.match
 {T.configure(T.DEFAULTS);const w=(d,n,e)=>T.wiederAm(d,{n,e});a.deepEqual([w('2027-01-12',10,'t'),w('2027-01-12',5,'w'),w('2027-08-31',6,'m'),w('2027-08-31',18,'m'),w('2027-11-30',3,'m'),w('2027-12-15',1,'m'),w('2027-01-31',12,'m')],['2027-01-22','2027-02-16','2028-02-29','2029-02-28','2028-02-29','2028-01-15','2028-01-31']);
 a.deepEqual([[7,'t'],[10,'t'],[5,'w'],[6,'m']].map(([n,e])=>T.vorlauf('2027-01-12',{n,e})),[3,3,7,14]);a(!T.rhythmusOk(null)&&!T.rhythmusOk({n:5,e:'constructor'})&&!T.rhythmusOk({n:6,e:'t'})&&T.rhythmusOk({n:24,e:'m'}));
 const r=T.rhythm([],{d:'2027-01-11',s:840},60,now,undefined,{n:10,e:'t'});a.equal(r.length,3);a(r.every(x=>x.d>='2027-01-18'&&x.d<='2027-01-21'&&x.why==='rhythmus'),JSON.stringify(r));a(T.rhythm([],{d:'2026-11-02',s:840},60,now,undefined,{n:10,e:'t'}).every(x=>x.why==='wieder'));console.log('Rhythmus ok');}
+
+// Unscharfe Kundensuche: 0 genau, 1 Teil davon, 2 ähnlich, 9 passt nicht
+{T.configure(T.DEFAULTS);const w=(q,x)=>globalThis.Suche.treffer(q,x),n=(q,name)=>w(q,{name}),t=q=>w(q,{phone:'0676 5550101'}),m=q=>w(q,{email:'mia.muster@gmail.com'});
+a.deepEqual([n('mia muster','Mia Muster'),n('must','Mia Muster'),n('Muster Mia','Mia Muster')],[0,1,1]);for(const [q,x] of [['Mueller','Anna Müller'],['Maier','Eva Meyer'],['Schmitt','Jan Schmidt'],['Sofie','Sophie Huber'],['Mutser','Mia Muster'],['Hubr','Sophie Huber'],['Yildiz','Ayşe Yıldız']])a(n(q,x)<9,q+' findet '+x);
+for(const [q,x] of [['Huber','Anna Gruber'],['Mia Huber','Mia Muster'],['Tom','Tim Berger'],['An','Jan Schmidt'],['Xaver','Mia Muster'],['m','Mia Muster'],['--','Mia Muster']])a.equal(n(q,x),9,q+' findet nicht '+x);
+a.deepEqual(['+43 676 5550101','0676 555','0101','0676 5550110','0676 5559999','01'].map(t),[0,1,1,2,9,9]);a.deepEqual(['MIA.muster@gmail.com','mia.mu','mia.muster@gmial.com','gmail','tom@gmail.com'].map(m),[0,1,2,9,9]);a.equal(w('mia',{name:'',phone:'',email:[undefined,'']}),9);console.log('Kundensuche ok');}
