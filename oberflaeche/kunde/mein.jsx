@@ -35,8 +35,8 @@ export function MeineTermine({ c, meine, onVergessen }) {
 }
 
 function Karte({ b, c }) {
-  const { t } = c, betrieb = c.st.salon.name, [I, status, ton] = ART[b.st], [rand, flaeche] = FARBE[ton], s = T.svc(b.svc), aus = b.st === 'off';
-  const text = { req: t('termin.anfrage.text', { betrieb }), off: t('termin.vonuns', { betrieb }), vor: b.alt && t('mein.statt', { alt: fest(b.alt, c) }), link: t('mein.link') }[b.st];
+  const { t } = c, betrieb = c.st.salon.name, [I, status, ton] = b.frist ? [Hourglass, 'termin.verfallen', 'warnung'] : ART[b.st], [rand, flaeche] = FARBE[ton], s = T.svc(b.svc), aus = b.st === 'off';
+  const text = { req: t('termin.anfrage.text', { betrieb }), off: t(b.frist ? 'termin.verfallen.text' : 'termin.vonuns', { betrieb }), vor: b.alt && t('mein.statt', { alt: fest(b.alt, c) }), link: t('mein.link') }[b.st];
   return (
     <div data-slot="mein-termin" data-st={b.st} className={cn('overflow-hidden rounded-xl border-2 bg-card shadow-xs', rand)}>
       <p className={cn('flex items-center gap-2.5 px-4 py-2.5 text-lg font-bold sm:px-5', flaeche)}><I className="size-5.5 shrink-0" strokeWidth={2.5} />{t(status)}</p>

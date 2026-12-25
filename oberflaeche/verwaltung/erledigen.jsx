@@ -1,5 +1,5 @@
 // Zu erledigen: immer nur eine Sache im Blick. Erst entscheiden und schreiben, dann „Nächster“ oder „Überspringen“.
-import { ArrowRight, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, MapPin, Package, Phone, TriangleAlert, X } from 'lucide-react';
+import { ArrowRight, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Hourglass, MapPin, Package, Phone, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Empty } from '@/components/ui/empty';
 import { Progress } from '@/components/ui/progress';
 import { cn, geld, vorname } from '@/lib/utils';
 import { ConciergeKnopf } from './concierge.jsx';
-import { KIND, T, aufgaben, dauer, kurz, nichtDa, preis, tagText, umfeld, useApp, vonSelbst, wann } from './kern.js';
+import { KIND, T, antwortBis, aufgaben, dauer, eilt, kurz, nichtDa, preis, tagText, umfeld, useApp, vonSelbst, wann } from './kern.js';
 import { Fehlt, Frueher, GEKLAERT, Geklaert, WEG, Wege, wege } from './nachricht.jsx';
 
 const schluessel = a => [a.b.id, a.kind || a.was || a.art].join();
@@ -24,6 +24,8 @@ function Angaben({ a: { b, art, kind } }) {
     <div>{b.alt && <p className="text-muted-foreground line-through">{wann(b.alt)}</p>}<p className="text-lg">{tagText(b.d)}</p><p className="font-display text-3xl leading-tight font-bold tabular-nums">{T.hm(b.s)}<span className="font-sans text-lg font-normal text-muted-foreground"> bis {T.hm((b.s + b.dur) % 1440)} Uhr</span></p>
       <p>{[b.sname, dauer(b.dur), preis(b, cfg.land)].filter(Boolean).join(', ')}</p></div>
     {anfrage && <ul className="grid gap-0.5 text-muted-foreground">{umfeld(rows, b).map(t => <li key={t}>{t}</li>)}</ul>}
+    {anfrage && b.until && <p data-slot="frist" className={cn('flex gap-2', eilt(b) ? 'font-medium text-warnung' : 'text-muted-foreground')}><Hourglass className="mt-0.5 size-5 shrink-0" />Antworte bis {antwortBis(b)}. Sonst wird die Zeit wieder frei.</p>}
+    {kind === 'abgelehnt' && b.end?.by === 'frist' && <p data-slot="frist" className="flex gap-2 text-warnung"><Hourglass className="mt-0.5 size-5 shrink-0" />Die Anfrage ist abgelaufen, die Zeit ist wieder frei. Sag kurz Bescheid oder trag eine neue Zeit ein.</p>}
     {anfrage && weg && <p className="flex gap-2 text-warnung"><TriangleAlert className="mt-0.5 size-5 shrink-0" />Ist schon einmal nicht gekommen.</p>}
     {anfrage && (b.adr || b.felder || b.prod) && <dl className="grid gap-2 rounded-lg bg-muted px-4 py-3">
       {b.adr && <div className="flex gap-2"><dt><MapPin className="mt-0.5 size-5 text-muted-foreground" /><span className="sr-only">Adresse</span></dt><dd className="min-w-0 break-words">{b.adr}</dd></div>}
@@ -71,9 +73,10 @@ function Neuigkeiten({ list }) {
   const alle = async () => { setLaeuft(true); for (const [i, a] of list.entries()) if (!await tu('seen', { id: a.b.id }, { ohne: i < list.length - 1 })) break; setLaeuft(false); };
   return <section className="grid gap-3" aria-labelledby="h-neu"><div className="flex items-center justify-between gap-3"><h2 id="h-neu" className="text-xl font-bold">Neuigkeiten</h2>{list.length > 1 && <Button variant="outline" size="sm" className="rounded-full" disabled={laeuft} onClick={alle}><CheckCheck />Alle gesehen</Button>}</div>
     <ul className="divide-y rounded-xl border bg-card">{list.map(a => <li key={a.b.id} className="grid gap-2 px-4 py-3">
-      <div className="flex items-start justify-between gap-3"><button type="button" className="grid min-w-0 justify-items-start gap-1 text-left outline-none focus-visible:underline" onClick={() => oeffne(a.b.id)}><b className="max-w-full font-semibold break-words">{a.b.name}</b><Badge variant={['abgesagt', 'ohne', 'still'].includes(a.b.news) || a.b.err ? 'warnung' : 'gut'}>{a.text}</Badge><span className="text-muted-foreground">{wann(a.b)}, {a.b.sname}</span></button><Button variant="outline" size="sm" className="rounded-full" aria-label={`${a.b.name}: gesehen`} disabled={laeuft} onClick={() => tu('seen', { id: a.b.id })}><Check />Gesehen</Button></div>
+      <div className="flex items-start justify-between gap-3"><button type="button" className="grid min-w-0 justify-items-start gap-1 text-left outline-none focus-visible:underline" onClick={() => oeffne(a.b.id)}><b className="max-w-full font-semibold break-words">{a.b.name}</b><Badge variant={['abgesagt', 'ohne', 'still', 'verfallen'].includes(a.b.news) || a.b.err ? 'warnung' : 'gut'}>{a.text}</Badge><span className="text-muted-foreground">{wann(a.b)}, {a.b.sname}</span></button><Button variant="outline" size="sm" className="rounded-full" aria-label={`${a.b.name}: gesehen`} disabled={laeuft} onClick={() => tu('seen', { id: a.b.id })}><Check />Gesehen</Button></div>
       {a.b.err && <p className="text-warnung">{a.b.err}</p>}
       {a.b.news === 'still' && <><p>Die Frist ist vorbei, die vorgeschlagene Zeit ist wieder frei. Über den Link kann der Kunde noch selbst eine Zeit wählen.</p><div><Anruf b={a.b} size="sm" /></div></>}
+      {a.b.news === 'verfallen' && <p>Niemand hat rechtzeitig geantwortet, die Zeit ist wieder frei.{a.b.msg?.abgelehnt === 'auto' ? ' Der Kunde hat eine E-Mail oder WhatsApp bekommen.' : ''}</p>}
       {a.b.news === 'abgesagt' && <Frueher d={a.b.d} s={a.b.s} />}</li>)}</ul></section>;
 }
 export function Erledigen() {

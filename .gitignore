@@ -9,3 +9,5 @@ docs-site/dist/
 docs-site/.astro/
 # Sicherung des Schlüssels für Kundendaten, falls sie jemand hierher legt
 termin-schluessel-*
+# Heruntergeladene Sicherung mit Kundendaten
+termin-sicherung-*

@@ -190,7 +190,8 @@ flagge: tr
 - termin.steht.text: Her şey tamam, seni bekliyoruz.
 - termin.anfrage: Teşekkürler, isteğin bize ulaştı
 - termin.anfrage.text: {betrieb} onayladığında randevun kesinleşir.
-- termin.anfrage.mehr: Başka bir şey yapmana gerek yok, sana WhatsApp veya SMS ile yazarız. O zamana kadar saati senin için tutuyoruz.
+- termin.anfrage.mehr: Başka bir şey yapmana gerek yok, sana WhatsApp veya SMS ile yazarız.
+- termin.anfrage.bis: Saati senin için tutuyoruz. Son yanıt zamanı: {bis}. O zamana kadar haber gelmezse lütfen yeni bir saat seç veya kısaca ara.
 - termin.offen: Bir dokunuş daha, randevun hazır
 - termin.bestaetigen: Randevuyu onayla
 - termin.fast: Neredeyse tamam!
@@ -202,6 +203,8 @@ flagge: tr
 - termin.zahlen: Ödemeye git, {preis}
 - termin.vorbei: Geldiğin için teşekkürler!
 - termin.abgesagt: Randevu iptal edildi
+- termin.verfallen: İsteğin süresi doldu
+- termin.verfallen.text: {betrieb} isteğine maalesef zamanında yanıt veremedi. Randevun kesinleşmedi ve saat yeniden boş. Lütfen yeni bir saat seç veya kısaca ara.
 - termin.fehlt: Randevu bulunamadı
 - termin.neu: Yeni randevu al
 - termin.frei: Haber verdiğin için teşekkürler. Saat yeniden boş, her zaman bekleriz.

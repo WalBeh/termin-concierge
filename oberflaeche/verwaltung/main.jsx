@@ -62,7 +62,7 @@ function App() {
   const nachricht = (kind, b, extra) => N.message(kind, b, { tx: texte[b.lang] || texte[s.cfg.sprachen.std], betrieb: s.cfg.salon.name, base: s.cfg.base, extra: extra ?? b.extra });
   if (!texte[s.cfg.sprachen.std]) return <main className="mx-auto grid max-w-3xl gap-4 p-4"><Skeleton className="h-12" /><Skeleton className="h-96" /></main>;
   const kontakt = b => N.kontakt(b, { tx: texte[b.lang] || texte[s.cfg.sprachen.std], betrieb: s.cfg.salon.name });
-  const c = { ...s, tu, nachricht, kontakt, oeffne: setOffen, zuSeite: k => geheTab('set', k) }, d = tag || now().d;
+  const c = { ...s, tu, laden, nachricht, kontakt, oeffne: setOffen, zuSeite: k => geheTab('set', k) }, d = tag || now().d;
   const fehlt = s.cfg.setup < 9 ? [] : fehlend(s), geheTab = (k, z = null) => { const h = WEG[k] + (z ? '/' + z : ''), los = () => { location.hash = h; }; if (h === location.hash) scrollTo(0, 0); else if (offen.ja) setFrage(() => los); else los(); }, setTab = k => geheTab(k);
   // Eine angetippte Lücke übernimmt das Formular daneben, ohne den gewählten Kunden zu vergessen. Alles andere fängt neu an.
   const daneben = sehrBreit && tab === 'tag', eintragen = x => { if (daneben) setSeite(o => ({ k: o.k + !x?.fix, start: x })); else setEintrag(x || {}); };

@@ -38,6 +38,8 @@ Der Schlüssel steht einmal in einer Datei in deinem Benutzerordner, `termin-sch
 
 Danach zeigt ihn niemand mehr an, auch Cloudflare und die Verwaltung nicht.
 
+Der Schlüssel öffnet die Daten, er ersetzt sie nicht. Lade deshalb auch regelmäßig eine [Sicherung](/docs/betrieb/wiederherstellen/) herunter. In ihr steckt verschlüsselt auch das alte `APP_SECRET`, damit übliche Zeiten und Abmeldelinks nach dem Einspielen weiter passen.
+
 :::danger
 Ohne Schlüssel sind die Kundendaten verloren. Niemand kann sie wiederherstellen.
 :::

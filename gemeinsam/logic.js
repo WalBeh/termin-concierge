@@ -362,6 +362,11 @@
 
   // Absage mit Folgetermin: Bis wann ein Vorschlag gilt, 48 Stunden, höchstens bis 3 Stunden davor. null = zu knapp, das geht nur am Telefon.
   function frist(ms, d, s) { let e = Math.min(ms + 48 * 36e5, toMs(d, s) - 3 * 36e5); e -= e % 9e5; return e > ms + 9e5 ? e : null; }
+  // Bis wann eine Anfrage beantwortet sein muss: std Stunden, aber nie an einem geschlossenen Tag und höchstens bis eine halbe Stunde vor dem Termin
+  function anfrageBis(ms, std, d, s) {
+    let { d: t, m } = wien(ms + std * 36e5); for (let i = 0; i < 60 && t < d && !hours(t); i++) t = add(t, 1);
+    return Math.max(ms, Math.min(toMs(t, Math.ceil(m / 15) * 15), toMs(d, s) - 18e5));
+  }
   // Bis zu n Folgetermine an verschiedenen Tagen nach dem alten Termin, bald und möglichst zur selben Uhrzeit
   function folge(bs, alt, dur, ms, skip, n = 3, ok = () => true, s) {
     const now = wien(ms), r = [], [von, bis] = spanne(s, now), ab = add(alt.d < now.d ? now.d : alt.d, 1); let tage = 0;
@@ -407,5 +412,5 @@
   const mobil = p => { const k = phoneKey(p || ''); return phoneOk(p || '') && (!/^\+(43|49|41)/.test(k) || /^\+(436|491[567]|417[4-9])/.test(k)); };
 
   configure(DEFAULTS);
-  root.Termin = { RHYTHMUS, rhythmusOk, wiederAm, vorlauf, gewohnheit, gewohnt, passt, spanne, buchbar, angeboten, zeitraum, frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
+  root.Termin = { RHYTHMUS, rhythmusOk, wiederAm, vorlauf, gewohnheit, gewohnt, passt, spanne, buchbar, angeboten, zeitraum, frist, anfrageBis, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
 })(globalThis);

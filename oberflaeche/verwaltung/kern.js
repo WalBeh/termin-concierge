@@ -15,7 +15,10 @@ export const wann = b => `${tagText(b.d)}, ${T.hm(b.s)} Uhr`;
 export const kurz = b => `${T.diff(now().d, b.d) < 2 && b.d >= now().d ? T.dayName(b.d, now()) : T.dayShort(b.d) + ', ' + T.dateText(b.d)}, ${T.hm(b.s)}`;
 export const kommt = b => { const n = now(); return b.d > n.d || (b.d === n.d && b.s > n.m); };
 export const KIND = { steht: 'Bestätigung', erinnerung: 'Erinnerung', verschoben: 'Neue Zeit mitteilen', laenger: 'Neue Dauer mitteilen', vorschlag: 'Vorschlag mitteilen', absage: 'Absage mitteilen', abgelehnt: 'Absage der Anfrage' };
-const NEWS = { neu: 'Neu online gebucht', abgesagt: 'Hat abgesagt', verschoben: 'Hat verschoben', zugesagt: 'Hat zugesagt', gewaehlt: 'Hat eine andere Zeit gewählt', ohne: 'Möchte keinen neuen Termin', still: 'Keine Antwort' };
+const NEWS = { neu: 'Neu online gebucht', abgesagt: 'Hat abgesagt', verschoben: 'Hat verschoben', zugesagt: 'Hat zugesagt', gewaehlt: 'Hat eine andere Zeit gewählt', ohne: 'Möchte keinen neuen Termin', still: 'Keine Antwort', verfallen: 'Anfrage abgelaufen' };
+// Bis wann eine Anfrage beantwortet sein muss, danach ist die Zeit wieder frei
+export const antwortBis = b => { const w = T.wien(b.until); return `${w.d === now().d ? 'heute' : tagText(w.d)}, ${T.hm(w.m)} Uhr`; };
+export const eilt = b => b.until - jetzt() < 6 * 36e5;
 // Beginn melden: ab 15 Minuten vorher bis zum Ende. Ende melden: sobald der Beginn gemeldet ist, der Termin aber vorbei, fertig oder vermerkt ist.
 export function conciergeFaellig(b) {
   if (b.src === 'priv' || !['ok', 'done', 'no'].includes(b.st)) return null;
@@ -32,9 +35,11 @@ export function aufgaben(rows, cfg) {
     const melden = cfg?.concierge.an && conciergeFaellig(b); if (melden) r.push({ art: 'concierge', was: melden, b, p: -2 });
     if (b.st === 'req' && kommt(b)) r.push({ art: 'anfrage', b, p: 0 });
     for (const k in KIND) if (b.msg?.[k] === 'offen' && (EILIG.includes(k) || kommt(b))) r.push({ art: EILIG.includes(k) ? 'eilig' : 'nachricht', kind: k, b, p: EILIG.includes(k) ? -1 : 1 });
+    // Steht die Absage einer abgelaufenen Anfrage schon in der Liste oder ist sie geschrieben, braucht es dazu keine Neuigkeit
+    if (b.news === 'verfallen' && !b.err && b.phone && b.msg?.abgelehnt !== 'auto' && (b.msg?.abgelehnt !== 'offen' || kommt(b))) continue;
     if (NEWS[b.news] || b.err) r.push({ art: 'news', b, text: NEWS[b.news] || 'Hinweis', p: 2 });
   }
-  return r.sort((x, y) => x.p - y.p || (x.b.d + x.b.s.toString().padStart(4, '0')).localeCompare(y.b.d + y.b.s.toString().padStart(4, '0')));
+  return r.sort((x, y) => x.p - y.p || (x.art === 'anfrage' ? x.b.until - y.b.until : 0) || (x.b.d + x.b.s.toString().padStart(4, '0')).localeCompare(y.b.d + y.b.s.toString().padStart(4, '0')));
 }
 // Was Resend zu einer E-Mail gemeldet hat. „Zugestellt“ verspricht nur, was sicher ist: Der Mailserver des Kunden hat sie angenommen.
 export const POST = { raus: 'E-Mail verschickt', da: 'E-Mail zugestellt', spaeter: 'E-Mail verzögert', nicht: 'E-Mail kam nicht an' };
