@@ -51,4 +51,8 @@ Danach http://localhost:8751 öffnen. Dort stehen die Links zu Kundenseite und V
 | `webseite/` | Öffentliche Produktseite |
 | `test/` | Tests |
 
+## Lizenz
+
+[MIT](LICENSE). Du darfst die App frei nutzen, ändern und weitergeben. Für mitgelieferte Schriften, Flaggen und Pakete gelten deren eigene Lizenzen, siehe [LIZENZEN-DRITTER.md](LIZENZEN-DRITTER.md).
+
 Schlüssel, Passwörter und die Angaben zur Installation (`.installation.json`) gehören nicht ins Repo.

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Impressum | Termin-Concierge</title>
+<meta name="description" content="Impressum der Website von Termin-Concierge.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg">
+<style>
+@font-face{font-family:Figtree;src:url(schrift/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1117);--ink:light-dark(#14161d,#f1f3f9);--leise:light-dark(#555b6b,#adb4c6);--blau:light-dark(#2546c7,#2341b4);--link:light-dark(#2546c7,#a3b4ff);--feld:light-dark(#e9edff,#1a2142);--linie:light-dark(#d5daea,#30364a);--gelb:#ffd45c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(44px,6vw,84px) max(5vw,18px)}
+.band>*{max-width:1160px;margin-inline:auto}
+h1,h2{line-height:1.08;letter-spacing:-.02em;font-weight:800;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.2vw,52px)}h2{font-size:clamp(28px,3.6vw,38px);margin-bottom:28px}
+h3{font-size:20px;line-height:1.25;margin:0 0 6px}p{margin:0;max-width:64ch}
+img{display:block;max-width:100%;height:auto}a{color:var(--link);text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--gelb);outline-offset:3px;border-radius:6px}
+.blau{background:var(--blau);color:#fff}.blau a{color:#fff}
+header.band{padding-top:20px;padding-bottom:0;overflow:hidden}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;margin-bottom:clamp(32px,5vw,64px)!important}
+nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}
+nav .marke{margin-right:auto;font-weight:800;font-size:19px;gap:10px}nav img{width:30px;border-radius:8px;outline:1.5px solid #fff8}
+footer{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--leise)}
+</style>
+</head>
+<body>
+<header class="band blau" style="padding-bottom:36px"><nav style="margin-bottom:28px!important"><a class="marke" href="./"><img src="icon.svg" alt="" width="30" height="30">Termin-Concierge</a></nav><h1>Impressum</h1></header>
+<main class="band">
+<h3>Medieninhaber und für den Inhalt verantwortlich</h3>
+<p>Walter Behmann<br>Dornbirn, Österreich<br>E-Mail: <a href="mailto:concierge.wrist278@passmail.net">concierge.wrist278@passmail.net</a></p>
+<h3 style="margin-top:28px">Worum es hier geht</h3>
+<p>Diese Seite stellt die kostenlose Open-Source-App Termin-Concierge vor und enthält ihre Dokumentation. Wer die App in seinem Betrieb einsetzt, ist für seine eigene Seite selbst verantwortlich und braucht dort ein eigenes Impressum.</p>
+</main>
+</body>
+</html>

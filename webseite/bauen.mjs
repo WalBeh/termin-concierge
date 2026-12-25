@@ -9,8 +9,9 @@ const WURZEL = fileURLToPath(new URL('..', import.meta.url)), ZIEL = join(WURZEL
 rmSync(ZIEL, { recursive: true, force: true }); mkdirSync(ZIEL);
 const r = spawnSync('npm', ['--prefix', 'docs-site', 'run', 'build', '--', '--outDir', join(ZIEL, 'docs')], { cwd: WURZEL, stdio: 'inherit', env: { ...process.env, SEITE_URL: SEITE.href } });
 if (r.status !== 0) process.exit(1);
-for (const f of ['index.html', 'bilder']) cpSync(join(WURZEL, 'webseite', f), join(ZIEL, f), { recursive: true });
+for (const f of ['index.html', 'impressum.html', 'bilder']) cpSync(join(WURZEL, 'webseite', f), join(ZIEL, f), { recursive: true });
 cpSync(join(WURZEL, 'public/icon.svg'), join(ZIEL, 'icon.svg'));
+cpSync(join(WURZEL, 'public/fonts/OFL.txt'), join(ZIEL, 'schrift/OFL.txt'));
 cpSync(join(WURZEL, 'public/fonts/figtree-latin-wght-normal.woff2'), join(ZIEL, 'schrift/figtree.woff2'));
 
 const seiten = readdirSync(ZIEL, { recursive: true }).filter(f => f.endsWith('.html')), adresse = f => new URL(relative(ZIEL, join(ZIEL, f)).replaceAll('\\', '/').replace(/index\.html$/, ''), SEITE).href;
@@ -19,6 +20,7 @@ for (const f of seiten) {
   // Die Texte verlinken wie in der App auf /docs/…. Verwaltung, Impressum und Datenschutz gehören zur App des Betriebs, hier führen sie zur Produktseite.
   t = t.replace(/href="\/(?!\/)([^"]*)"/g, (alles, pfad) => BASIS !== '/' && ('/' + pfad).startsWith(BASIS) ? alles : `href="${BASIS}${/^docs(\/|$)/.test(pfad) ? pfad : ''}"`);
   if (f.endsWith('404.html')) t = t.replace(/<link rel="canonical"[^>]*>/, ''); // die Fehlerseite hat keine eigene Adresse
+  if (f === 'impressum.html') t = t.replace('</title>', `</title>\n<link rel="canonical" href="${adresse(f)}">`);
   if (f === 'index.html') t = t.replace('</title>', `</title>\n<link rel="canonical" href="${SEITE.href}">\n<meta property="og:url" content="${SEITE.href}">\n<meta property="og:image" content="${SEITE.href}bilder/verwaltung-kalender.webp">`);
   writeFileSync(join(ZIEL, f), t);
 }
