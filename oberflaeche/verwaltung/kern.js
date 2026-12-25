@@ -36,8 +36,17 @@ export function aufgaben(rows, cfg) {
   }
   return r.sort((x, y) => x.p - y.p || (x.b.d + x.b.s.toString().padStart(4, '0')).localeCompare(y.b.d + y.b.s.toString().padStart(4, '0')));
 }
+// Was Resend zu einer E-Mail gemeldet hat. „Zugestellt“ verspricht nur, was sicher ist: Der Mailserver des Kunden hat sie angenommen.
+export const POST = { raus: 'E-Mail verschickt', da: 'E-Mail zugestellt', spaeter: 'E-Mail verzögert', nicht: 'E-Mail kam nicht an' };
+const GRUND = { adresse: 'Die Adresse gibt es nicht, oder sie nimmt nichts an.', sperre: 'Resend schickt an diese Adresse nichts mehr, meist weil dort schon einmal eine E-Mail zurückkam.', voll: 'Das Postfach war nicht erreichbar, vielleicht ist es voll.', limit: 'Bei Resend ist die Höchstzahl an E-Mails erreicht.', versand: 'Resend konnte sie nicht verschicken. Prüf dort dein Konto und deine Domain.' };
+export const grund = p => GRUND[p?.grund] || '';
+// Warum der Betrieb selbst schreiben oder anrufen muss, sonst nichts. kind: die Nachricht, bei einer Anfrage die mit dem Bestätigungslink
+export function nichtDa(b, kind = 'bestaetigen') {
+  const p = b.post?.[kind]; if (p?.st === 'nicht') return `Die E-Mail an ${b.email} kam nicht an. ${grund(p)}${kind === 'bestaetigen' ? ' Damit fehlte der Link zum Bestätigen, deshalb ist die Buchung jetzt eine Anfrage.' : ''}`;
+  return b.mailTot ? `An ${b.email} kommt keine E-Mail an.` : '';
+}
 // Geht diese Nachricht automatisch raus? Dann muss der Betrieb nichts schreiben.
-export const vonSelbst = (on, b, kind) => b.email && on.mail ? 'E-Mail' : b.via === 'wa' && b.phone && on.waFrei?.includes(kind) ? 'WhatsApp' : null;
+export const vonSelbst = (on, b, kind) => b.email && !b.mailTot && on.mail ? 'E-Mail' : b.via === 'wa' && b.phone && on.waFrei?.includes(kind) ? 'WhatsApp' : null;
 // Was am selben Tag davor und danach steht, damit man beim Bestätigen nicht erst im Kalender nachsehen muss
 export function umfeld(rows, b) {
   const l = rows.filter(x => x.d === b.d && x.id !== b.id && T.active(x)).sort((x, y) => x.s - y.s), wer = x => x.src === 'priv' ? x.name || 'eigene Zeit' : x.name;

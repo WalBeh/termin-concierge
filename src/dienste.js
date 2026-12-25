@@ -1,8 +1,8 @@
 // Fremde Dienste: Resend (E-Mail), WhatsApp über Meta, Stripe (Anzahlung), Turnstile (Bot-Schutz).
 // Jede Funktion wirft bei einem Fehler, der Aufrufer entscheidet über Wiederholung.
-import { b64, hmac, same } from './krypto.js';
+import { b64, hmac, hmac64, same } from './krypto.js';
 
-export class DienstFehler extends Error { constructor(text, status) { super(text); this.status = status; } }
+export class DienstFehler extends Error { constructor(text, status, code) { super(text); this.status = status; this.code = code; } }
 // Nur in der lokalen Testumgebung lassen sich die Adressen umbiegen, damit Tests nie echte Dienste erreichen
 const host = (env, key, url) => (env.LOKAL === '1' && env.TEST_DIENSTE ? `${env.TEST_DIENSTE}/${key}` : url);
 
@@ -10,7 +10,7 @@ async function call(url, init, wer) {
   let r;
   try { r = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) }); } catch { throw new DienstFehler(`${wer} ist gerade nicht erreichbar.`, 0); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new DienstFehler(`${wer}: ${String(j.message || j.error?.message || 'Fehler ' + r.status).slice(0, 200)}`, r.status);
+  if (!r.ok) throw new DienstFehler(`${wer}: ${String(j.message || j.error?.message || 'Fehler ' + r.status).slice(0, 200)}`, r.status, j.name);
   return j;
 }
 
@@ -19,6 +19,37 @@ export const mail = (env, key, { from, to, replyTo, subject, html, text, ics, he
   body: JSON.stringify({ from, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}),
     ...(ics ? { attachments: [{ filename: 'termin.ics', content: b64(new TextEncoder().encode(ics)), content_type: 'text/calendar; charset=utf-8; method=PUBLISH' }] } : {}) }),
 }, 'Resend');
+
+/* ---------- Zustellung: Resend meldet, was aus einer E-Mail geworden ist ---------- */
+// Nur diese Meldungen. Ob jemand die E-Mail öffnet oder auf einen Link tippt, will die App nicht wissen.
+export const MELDUNGEN = ['email.delivered', 'email.delivery_delayed', 'email.bounced', 'email.failed', 'email.suppressed'];
+const resend = (env, key, method, path, data) => call(host(env, 'resend', 'https://api.resend.com') + path, { method, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: data && JSON.stringify(data) }, 'Resend');
+const webhook = async (env, key, url) => { const l = (await resend(env, key, 'GET', '/webhooks')).data || []; return { l, da: l.find(x => x.endpoint === url) }; };
+// Trägt die App bei Resend ein und gibt den Schlüssel für die Signatur zurück. Steht sie dort schon, wird nur dieser Eintrag benutzt, andere bleiben unberührt.
+export async function meldenAn(env, key, url) {
+  const { l, da } = await webhook(env, key, url);
+  if (da) { await resend(env, key, 'PATCH', '/webhooks/' + da.id, { events: MELDUNGEN, status: 'enabled' }); return (await resend(env, key, 'GET', '/webhooks/' + da.id)).signing_secret; }
+  try { return (await resend(env, key, 'POST', '/webhooks', { endpoint: url, events: MELDUNGEN })).signing_secret; } catch (e) { if (l.length && e.status >= 400 && e.status < 500) e.voll = true; throw e; } // im kostenlosen Tarif geht nur ein Eintrag
+}
+export async function meldenAus(env, key, url) { const { da } = await webhook(env, key, url); if (da) await resend(env, key, 'DELETE', '/webhooks/' + da.id); }
+// Prüft, dass die Meldung wirklich von Resend kommt und nicht älter als fünf Minuten ist. Jeder neue Versuch von Resend ist neu unterschrieben.
+export async function resendEvent(secret, head, body, now = Date.now()) {
+  const id = head.get('svix-id'), t = head.get('svix-timestamp'), sigs = (head.get('svix-signature') || '').split(' ').filter(x => x.startsWith('v1,')).slice(0, 5);
+  if (!id || !/^\d+$/.test(t || '') || Math.abs(now / 1000 - t) > 300) return null;
+  const want = 'v1,' + await hmac64(secret.replace(/^whsec_/, ''), `${id}.${t}.${body}`);
+  for (const s of sigs) if (await same(s, want)) try { return JSON.parse(body); } catch { return null; }
+  return null;
+}
+// Was die Meldung für den Betrieb heißt. st: da (vom Mailserver des Kunden angenommen), spaeter (Resend versucht es weiter) oder nicht. tot: An diese Adresse braucht es keinen weiteren Versuch.
+// Der Wortlaut der Fehlermeldung wird nicht übernommen, darin kann die Adresse stehen.
+export function zustellung({ type, data = {} }) {
+  if (type === 'email.delivered') return { st: 'da' };
+  if (type === 'email.delivery_delayed') return { st: 'spaeter' };
+  if (type === 'email.suppressed' || (type === 'email.bounced' && data.bounce?.subType === 'Suppressed')) return { st: 'nicht', grund: 'sperre', tot: true };
+  if (type === 'email.bounced') return data.bounce?.type === 'Transient' ? { st: 'nicht', grund: 'voll' } : { st: 'nicht', grund: 'adresse', tot: (data.bounce?.type || 'Permanent') === 'Permanent' };
+  if (type === 'email.failed') return { st: 'nicht', grund: /quota/i.test(data.failed?.reason) ? 'limit' : 'versand' };
+  return null;
+}
 
 const graph = env => host(env, 'graph', 'https://graph.facebook.com/v23.0');
 const gHead = key => ({ Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' });

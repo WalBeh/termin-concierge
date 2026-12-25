@@ -9,7 +9,7 @@ import { Empty } from '@/components/ui/empty';
 import { Progress } from '@/components/ui/progress';
 import { cn, geld, vorname } from '@/lib/utils';
 import { ConciergeKnopf } from './concierge.jsx';
-import { KIND, T, aufgaben, dauer, kurz, preis, tagText, umfeld, useApp, vonSelbst, wann } from './kern.js';
+import { KIND, T, aufgaben, dauer, kurz, nichtDa, preis, tagText, umfeld, useApp, vonSelbst, wann } from './kern.js';
 import { Fehlt, Frueher, GEKLAERT, Geklaert, WEG, Wege, wege } from './nachricht.jsx';
 
 const schluessel = a => [a.b.id, a.kind || a.was || a.art].join();
@@ -17,7 +17,7 @@ const TITEL = { concierge: a => a.was === 'ende' ? 'Ende melden' : 'Beginn melde
 const Anruf = ({ b, children = 'Anrufen', ...p }) => b.phone ? <Button variant="outline" className="rounded-full" asChild {...p}><a href={'tel:' + b.phone.replace(/\s/g, '')}><Phone />{children}</a></Button> : null;
 
 // Alles, was man für die Entscheidung wissen muss
-function Angaben({ a: { b, art } }) {
+function Angaben({ a: { b, art, kind } }) {
   const { rows, cfg, oeffne } = useApp(), anfrage = art === 'anfrage', weg = b.phone && rows.some(x => x.st === 'no' && x.id !== b.id && x.phone && T.phoneKey(x.phone) === T.phoneKey(b.phone));
   return <div className="grid gap-3">
     <div className="flex items-start justify-between gap-3"><h2 tabIndex={-1} data-slot="wer" className="min-w-0 text-3xl leading-tight font-bold break-words outline-none">{b.name}</h2><Button variant="link" className="shrink-0 px-0" onClick={() => oeffne(b.id)}>Details</Button></div>
@@ -31,6 +31,7 @@ function Angaben({ a: { b, art } }) {
       {b.prod && <div className="flex gap-2"><dt><Package className="mt-0.5 size-5 text-muted-foreground" /><span className="sr-only">Artikel zum Mitnehmen</span></dt><dd>{b.prod.map(p => `${p.n} × ${p.name} (${geld(p.n * p.price, cfg.land)})`).join(', ')}</dd></div>}</dl>}
     {b.notiz && <p className="rounded-lg bg-muted px-4 py-3"><span className="block text-sm text-muted-foreground">Deine Notiz</span>{b.notiz}</p>}
     {b.err && <p className="text-warnung">Automatisch hat es nicht geklappt: {b.err}</p>}
+    {!b.err && ['anfrage', 'eilig', 'nachricht'].includes(art) && nichtDa(b, kind) && <p data-slot="nicht-da" className="break-words text-warnung">{nichtDa(b, kind)}</p>}
   </div>;
 }
 // Was zu tun ist. Oben der Hauptweg, darunter, was seltener gebraucht wird.

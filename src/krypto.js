@@ -12,6 +12,11 @@ export async function hmac(key, text) {
   const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', k, enc.encode(text)));
 }
+// Wie hmac, aber mit einem Schlüssel aus Bytes und Base64 als Ergebnis (Signaturen von Resend)
+export async function hmac64(key, text) {
+  const k = await crypto.subtle.importKey('raw', unb64(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64(await crypto.subtle.sign('HMAC', k, enc.encode(text)));
+}
 // Vergleicht über Hashes, damit weder Inhalt noch Länge an der Antwortzeit ablesbar sind
 export const same = async (a, b) => {
   const [x, y] = await Promise.all([sha('v' + a), sha('v' + b)]);

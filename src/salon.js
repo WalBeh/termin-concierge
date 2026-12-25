@@ -36,7 +36,8 @@ const ausV1 = ({ dur = 60, ...c }) => ({
   salon: { name: 'Friseur', taetigkeit: B.BRANCHEN[0].taetigkeit, kammer: B.BRANCHEN[0].kammer, ...c.salon }, wa: { ...c.wa, on: false }, // die Vorlagen heißen jetzt anders
   services: (c.services?.length ? c.services : B.BRANCHEN[0].services).map(s => ({ puf: 0, ab: false, ort: 'hier', info: '', icon: ICONS[s.id] || 'scissors', ...s, dur: null })),
 });
-const SECRETS = ['resend', 'stripe', 'stripeHook', 'wa', 'bot'];
+const SECRETS = ['resend', 'stripe', 'stripeHook', 'wa', 'bot', 'resendHook'];
+const HOOK = /^whsec_[A-Za-z0-9+/]{16,}=*$/; // Schlüssel, mit dem Resend seine Meldungen unterschreibt
 const MEINE = 5; // so viele kommende Termine merkt sich ein Browser
 const CFG_ZU = ['sperrliste', 'concierge']; // Einstellungen, die verschlüsselt gespeichert werden
 const LESBAR = ['pay', 'dur', 'plan']; // was von einem Termin neben Tag, Uhrzeit, Stand und Frist lesbar gespeichert wird
@@ -84,6 +85,7 @@ export class Salon extends DurableObject {
       CREATE TABLE IF NOT EXISTS stamm (id TEXT PRIMARY KEY, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS beiseite (satz TEXT NOT NULL, art TEXT NOT NULL, id TEXT NOT NULL, d TEXT NOT NULL, st TEXT NOT NULL, pay TEXT, data TEXT NOT NULL, PRIMARY KEY (satz, art, id));`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.laeufe = new Set(); // E-Mails, die gerade an Resend gehen
     this.halt = this.aufschliessen();
   }
 
@@ -272,6 +274,7 @@ export class Salon extends DurableObject {
       const url = new URL(req.url), p = url.pathname, post = req.method === 'POST';
       if (p === '/api/schluessel') return json({ kundendaten: this.halt || 'ok' }); // fragt nur src/worker.js für /api/version
       if (p === '/api/stripe' && post && !this.halt) return await this.stripeHook(req);
+      if (p === '/api/resend' && post && !this.halt) return await this.resendHook(req);
       if (p.startsWith('/kalender/') && !this.halt) return await this.abo(p);
       // Abmelden geht auch direkt aus dem Mailprogramm (List-Unsubscribe), deshalb ohne Prüfung der Herkunft. Der Schlüssel im Link reicht.
       const ab = p.match(/^\/api\/aus\/([0-9a-f]{32})$/);
@@ -331,7 +334,7 @@ export class Salon extends DurableObject {
       away: c.away.filter(a => a.to >= now.d).map(({ from, to }) => ({ from, to })), // ohne Notiz
       services: T.SERVICES.filter(s => T.angeboten(s, now)).map(({ words, ...s }) => { if (c.adrSpaet && s.ort === 'hier') delete s.wo; return s; }), adrSpaet: c.adrSpaet, concierge: c.concierge.an && c.concierge.adr, felder: c.felder, produkte: c.produkte.an ? c.produkte.liste : [], look: c.look, busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
       sprachen: this.sprachen(c).filter(x => c.sprachen.an.includes(x.code)).map(({ code, name, flagge }) => ({ code, name, flagge })), sprache: c.sprachen.std, sv: this.get('sv', 0), dep: this.depOn(c) ? c.dep.amount : 0,
-      mail: this.mailOn(c), wa: this.waOn(c), bot: this.has('bot') ? c.bot.site : '', salon: { ...c.salon, ...(c.adrSpaet ? { street: '', owner: '' } : {}) },
+      mail: this.mailOn(c), melden: this.mailOn(c) && this.has('resendHook'), wa: this.waOn(c), bot: this.has('bot') ? c.bot.site : '', salon: { ...c.salon, ...(c.adrSpaet ? { street: '', owner: '' } : {}) },
     };
   }
   // Zeigt der Betrieb seine Adresse erst, wenn der Termin steht, fehlt sie bis dahin überall: Seite, Kalenderdatei und E-Mail. Danach steht sie am Termin.
@@ -342,6 +345,8 @@ export class Salon extends DurableObject {
   }
   gesperrt(phone, c) { return !!phone && c.sperrliste.some(x => x.phone === T.phoneKey(phone)); }
   // aus: vom Betrieb abgeschaltet, Schlüssel und Absender bleiben gespeichert
+  // Kann dieser Kunde gerade automatisch E-Mail bekommen? mailTot: Resend hat gemeldet, dass an der Adresse nichts ankommt.
+  mailAn(b, c) { return !!(b.email && !b.mailTot && this.mailOn(c)); }
   mailOn(c) { return !!(c.mail.ok && !c.mail.aus && this.has('resend')); }
   // Nur an, solange Meta genau die heutigen Texte freigegeben hat
   waOn(c) { if (!c.wa.on || !this.has('wa')) return false; const ok = this.get('waOk', []); return Array.isArray(ok) && this.vorlagen(c).every(v => WA_EXTRA.includes(v.kind) || ok.includes(v.name)); }
@@ -488,7 +493,7 @@ export class Salon extends DurableObject {
   late(b, c) { return b.st !== 'vor' && !b.kulant && T.toMs(b.d, b.s) - Date.now() < c.cancel * HOUR; }
   view(b, c) {
     const { von, bis, pause } = this.regel(b);
-    return { wieder: !!b.wieder || this.vorgemerkt().some(w => w.termin === b.id), regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: this.sicht(b, c).b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: !!b.email && this.mailOn(c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
+    return { wieder: !!b.wieder || this.vorgemerkt().some(w => w.termin === b.id), regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: this.sicht(b, c).b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: this.mailAn(b, c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
       halb: T.haelften(c, this.active(), b.d, b.id), until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
   }
   async mine(token, what, x, post) {
@@ -578,12 +583,12 @@ export class Salon extends DurableObject {
     const how = this.kanal(b, kind);
     if (how) this.queue(how, b.id, { kind, extra, ...(kind === 'laenger' ? { dur: b.dur } : {}) });
     else if (nurAuto || !b.phone || kind === 'bestaetigen') return;
-    b.msg = { ...b.msg, [kind]: how ? 'auto' : 'offen' }; if (extra) b.extra = extra;
+    b.msg = { ...b.msg, [kind]: how ? 'auto' : 'offen' }; if (b.post) { b.post = { ...b.post }; delete b.post[kind]; } if (extra) b.extra = extra;
     this.save(b);
   }
   // Womit diese Nachricht automatisch rausgeht: wa, mail oder null
   kanal(b, kind, c = this.cfg()) {
-    const mail = b.email && this.mailOn(c);
+    const mail = this.mailAn(b, c);
     const wa = b.via === 'wa' && b.phone && !(mail && kind === 'bestaetigen') && this.waFrei(c).includes(kind);
     return wa ? 'wa' : mail ? 'mail' : null;
   }
@@ -618,6 +623,48 @@ export class Salon extends DurableObject {
     if (kind && kind !== 'bestaetigen' && kind !== 'abgesagt' && b.phone) b.msg = { ...b.msg, [kind]: 'offen' };
     this.save({ ...b, err: str(text, 240) }); this.push();
   }
+  /* ---------- Zustellung der E-Mails ---------- */
+  // Verschickt eine E-Mail und merkt sich mit merke(id) die Nummer, unter der Resend später meldet, was daraus wurde. Ohne eingerichtete Meldungen wird nichts gemerkt.
+  sende(key, mail, id, merke) {
+    const lauf = D.mail(this.env, key, mail, id).then(r => { if (r.id && this.has('resendHook')) merke(String(r.id)); }), still = lauf.catch(() => {}).finally(() => this.laeufe.delete(still));
+    this.laeufe.add(still); return lauf;
+  }
+  // Der Kunde rechnet inzwischen mit etwas anderem, oder die Nachricht hat sich erledigt
+  ueberholt(b, { kind, dur = b.dur }) { return (kind === 'bestaetigen' && b.st !== 'verify') || (['steht', 'erinnerung', 'verschoben', 'laenger'].includes(kind) && b.st !== 'ok') || (kind === 'laenger' && dur !== b.dur) || (kind === 'vorschlag' && b.st !== 'vor') || (kind === 'absage' && b.st !== 'off'); }
+  async resendHook(req) {
+    const secret = await this.secret('resendHook'), raw = await req.text(), ev = secret && raw.length < 200000 && await D.resendEvent(secret, req.headers, raw);
+    if (!ev) return json({ error: 'Ungültige Signatur.' }, 400);
+    this.begin(); const z = D.zustellung(ev), id = z && String(ev.data?.email_id || ''), t = Date.parse(ev.created_at) || Date.now();
+    // Resend meldet alle E-Mails des Kontos, auch die anderer Programme. Unbekanntes wird bestätigt und vergessen, sonst schaltet Resend den Eintrag ab.
+    // Die Meldung kann schneller sein als die Antwort auf das Verschicken, dann kurz auf die warten.
+    if (id && !this.gemeldet(id, z, t) && this.laeufe.size) { await Promise.all([...this.laeufe]); this.gemeldet(id, z, t); }
+    await this.wake(); return json({ ok: true });
+  }
+  // Meldungen kommen doppelt oder in falscher Reihenfolge. Ein Endstand schlägt „verzögert“, von zwei Endständen gilt der jüngere.
+  gemeldet(id, { st, grund, tot }, t) {
+    const fest = p => ['da', 'nicht'].includes(p.st), neu = p => fest(p) ? fest({ st }) && t > p.t : fest({ st }) || p.st !== st, stand = { id, st, t, ...(grund ? { grund } : {}) };
+    const probe = this.get('mailProbe'); if (probe?.id === id) { if (neu(probe)) { this.set('mailProbe', stand); this.push(); } return true; }
+    let b = this.rows().find(b => b.post && Object.values(b.post).some(p => p.id === id)); if (!b) return false;
+    const kind = Object.keys(b.post).find(k => b.post[k].id === id); if (!neu(b.post[kind])) return true;
+    const { mailTot, ...r } = b; b = { ...r, post: { ...b.post, [kind]: stand }, ...(tot || (mailTot && st !== 'da') ? { mailTot: true } : {}) };
+    if (st === 'nicht' && !this.ueberholt(b, { kind })) {
+      const k = Object.keys(b.msg || {}), spaeter = k.slice(k.indexOf(kind) + 1).some(x => GEKLAERT.includes(x)); // eine jüngere Nachricht nennt schon alles
+      // Ohne den Link kann der Kunde nicht bestätigen. Statt nach 30 Minuten zu verfallen, wird die Buchung eine Anfrage, und der Betrieb meldet sich.
+      if (kind === 'bestaetigen') { if (this.rows("st = 'req'").length < MAX_REQ) b = { ...b, st: 'req', until: null, news: '' }; }
+      else if (kind !== 'abgesagt' && b.msg?.[kind] === 'auto' && !spaeter) b = { ...b, ...(b.phone ? { msg: { ...b.msg, [kind]: 'offen' } } : { err: 'Die E-Mail kam nicht an.' }), ...(kind === 'vorschlag' ? { until: T.toMs(b.d, b.s) - 3 * HOUR } : {}) };
+    }
+    this.save(b); this.vergiss(b.id); this.push(); return true; // „Rückgängig“ würde den Stand sonst wieder überschreiben
+  }
+  // Bei Resend eintragen. Geht das nicht, erfährt der Betrieb, woran es liegt: recht (der Schlüssel darf nur senden), voll (kein weiterer Eintrag möglich) oder sonst
+  async meldenAn(key, c) {
+    try {
+      const s = await D.meldenAn(this.env, key, c.base + '/api/resend'); if (!HOOK.test(s || '')) return { grund: 'sonst', text: 'Resend hat keinen Schlüssel für die Meldungen geschickt.' };
+      this.set('geheim:resendHook', await K.seal(this.env.APP_SECRET, s)); return { grund: '' };
+    } catch (e) { if (!(e instanceof D.DienstFehler)) throw e; return { grund: e.code === 'restricted_api_key' ? 'recht' : e.voll ? 'voll' : 'sonst', text: e.message }; }
+  }
+  // Nur der eigene Eintrag verschwindet. Darf der Schlüssel das nicht, löscht ihn der Betrieb bei Resend.
+  async meldenAus(c) { const key = await this.secret('resend'), weg = !!key && await D.meldenAus(this.env, key, c.base + '/api/resend').then(() => true, () => false); this.del('geheim:resendHook'); this.del('mailProbe'); return weg; }
+
   brief(c, x, b, tx, aus) { return brief({ ...x, gruss: tx['nachricht.gruss'], box: terminBox(b, { tx, salon: c.salon, farbe: F.toene(c.look.farbe).hell.farbe, aus }), salon: c.salon, look: c.look, base: c.base }); }
   /* ---------- Erinnerung an den nächsten Termin ---------- */
   // Bietet der Betrieb für diese Leistung eine Erinnerung an, und kann sie gerade rausgehen?
@@ -725,19 +772,20 @@ export class Salon extends DurableObject {
       this.sql.exec('INSERT OR IGNORE INTO zahlungen (sid, zeit, betrag, art, termin) VALUES (?, ?, ?, ?, ?)', s.id, Date.now(), -x.amount, 'zurück', r.termin);
       b = this.byId(r.termin); if (b?.err) { this.save({ ...b, err: '' }); this.push(); } return; // neu lesen, der Termin kann inzwischen gelöscht sein
     }
-    if (!b || (x.kind === 'bestaetigen' && b.st !== 'verify') || (['steht', 'erinnerung', 'verschoben', 'laenger'].includes(x.kind) && b.st !== 'ok') || (x.kind === 'laenger' && x.dur !== b.dur) || (x.kind === 'vorschlag' && b.st !== 'vor') || (x.kind === 'absage' && b.st !== 'off')) return; // inzwischen überholt
+    if (!b || this.ueberholt(b, x)) return;
     { const x = this.sicht(b, c); b = x.b; c = { ...c, salon: x.salon }; } // ab hier wird nichts mehr gespeichert
     const tx = this.texte(b.lang, c), m = N.message(x.kind, b, { tx, betrieb: c.salon.name, base: c.base, extra: x.extra });
     if (r.art === 'mail') {
       if (c.mail.aus) throw new D.DienstFehler('E-Mail ist ausgeschaltet.', 400); // stand noch im Ausgang, landet in der Liste zum Selberschicken
+      if (b.mailTot) throw new D.DienstFehler('An diese E-Mail-Adresse kommt nichts an.', 400); // kam heraus, während die Nachricht noch wartete
       const cal = ['steht', 'verschoben', 'laenger'].includes(x.kind), key = await this.secret('resend');
       if (!key) throw new D.DienstFehler('Der Resend-Schlüssel fehlt.', 400);
       const links = cal ? T.calendarLinks(b, this.titel(b, c), m.url) : null, s = c.salon, sig = [s.name, s.street, s.city, s.phone].filter(Boolean), kal = n => S.fuelle(tx['termin.kalender.ein'], { name: n });
-      await D.mail(this.env, key, {
+      await this.sende(key, {
         from: c.mail.from, to: b.email, replyTo: s.email || undefined, subject: m.subject, text: `${m.text}\n\n${m.button}:\n${m.url}\n\n${sig.join('\n')}`,
         ics: cal ? terminDatei(kennung(this.env), b, s, m.url, this.titel(b, c)) : null,
         html: this.brief(c, { lang: b.lang, titel: m.subject, text: m.kern, extra: x.extra, knopf: m.button, url: m.url, links: links ? [[kal('Google'), links.google], [kal('Outlook'), links.outlook]] : [] }, b, tx, ['absage', 'abgelehnt', 'abgesagt'].includes(x.kind)),
-      }, r.id);
+      }, r.id, id => { const n = this.byId(r.termin); if (n) this.save({ ...n, post: { ...n.post, [x.kind]: { id, st: 'raus', t: 0 } } }); });
     } else {
       const lang = c.sprachen.an.includes(b.lang) ? b.lang : c.sprachen.std, v = this.vorlagen(c).find(v => v.kind === x.kind && v.code === lang), t = this.texte(lang, c);
       const werte = { name: b.name.split(' ')[0], wann: N.when(b, t, lang), leistung: t['inhalt.leistung.' + b.svc] || b.sname, ...(x.kind === 'laenger' ? N.laenge(b, t, lang) : {}), ...(x.kind === 'vorschlag' ? { alt: N.when(b.alt, t, lang), bis: N.bis(b.until, t, lang) } : {}) };
@@ -765,7 +813,7 @@ export class Salon extends DurableObject {
     const next = this.naechster(n), morgen = T.add(n.d, 1), c = this.cfg();
     for (const b of this.rows("st = 'ok' AND d > ? AND d <= ?", n.d, next)) {
       if (b.src === 'priv' || b.msg?.erinnerung) continue;
-      const auto = (b.email && this.mailOn(c)) || (b.via === 'wa' && this.waOn(c));
+      const auto = this.mailAn(b, c) || (b.via === 'wa' && this.waOn(c));
       if (auto && b.d !== morgen) continue;
       if (b.msg?.steht === 'offen') continue; // die Bestätigung steht noch in der Liste, das reicht
       this.notify(b, 'erinnerung');
@@ -906,7 +954,7 @@ export class Salon extends DurableObject {
     if (c.base !== origin && (!c.base || !origin.endsWith('.workers.dev'))) { c = { ...c, base: origin }; this.setCfg(c); }
     if (!this.get('abo')) this.setAbo(K.random(24));
     const { mail, wa, bot, ...rest } = c;
-    return { ts: Date.now(), version: VERSION, cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.length])), sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, abo: `${c.base}/kalender/${this.aboSchluessel()}.ics`,
+    return { ts: Date.now(), version: VERSION, cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.length])), sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, probe: this.get('mailProbe')?.st && { st: this.get('mailProbe').st, grund: this.get('mailProbe').grund }, abo: `${c.base}/kalender/${this.aboSchluessel()}.ics`,
       rows: this.rows('d >= ?', T.add(n.d, -KEEP_DAYS)).map(({ consent, ip, sid, pi, url, ...b }) => b), offen: this.sql.exec("SELECT COUNT(*) n FROM ausgang WHERE art = 'refund'").one().n,
       stamm: this.stammleute(), beiseite: this.get('beiseite', []).map(({ satz, am, termine }) => ({ satz, am, termine, bis: am + BEISEITE_TAGE * DAY })) };
   }
@@ -1007,7 +1055,7 @@ export class Salon extends DurableObject {
       case 'seen': need(); this.save({ ...b, news: '', err: '' }); break;
       case 'lang': need(); must(c.sprachen.an.includes(x.lang), 'Diese Sprache ist nicht aktiv.'); this.save({ ...b, lang: x.lang }); break;
       // Adresse nachtragen, zum Beispiel am Telefon erfragt. Ab dann gehen Nachrichten per E-Mail raus, wenn das eingerichtet ist.
-      case 'email': { need('req', 'ok', 'vor'); must(b.src !== 'priv', 'Das ist deine eigene Zeit.'); const email = str(x.email, 120).toLowerCase(); must(isMail(email), 'Bitte prüf die E-Mail-Adresse.'); undo = this.snap(b); this.save({ ...b, email }); break; }
+      case 'email': { need('req', 'ok', 'vor'); must(b.src !== 'priv', 'Das ist deine eigene Zeit.'); const email = str(x.email, 120).toLowerCase(); must(isMail(email), 'Bitte prüf die E-Mail-Adresse.'); undo = this.snap(b); const { mailTot, ...r } = b; this.save({ ...r, email }); break; }
       case 'notiz': need(); this.save({ ...b, notiz: str(x.notiz, 300) }); break;
       // Der Kunde hat zugestimmt, dass seine Zeiten länger bekannt bleiben, oder er möchte es nicht mehr
       case 'merken': {
@@ -1086,12 +1134,14 @@ export class Salon extends DurableObject {
         this.del('sprache:' + x.code); this.set('sv', this.get('sv', 0) + 1); break;
       }
       case 'secret': {
-        must(['resend', 'stripe', 'wa', 'bot'].includes(x.name), 'Unbekannter Schlüssel.');
+        must(['resend', 'stripe', 'wa', 'bot', 'resendHook'].includes(x.name), 'Unbekannter Schlüssel.');
         const v = str(x.value, 600), next = { ...c };
         if (x.name === 'resend') next.mail = { ...c.mail, ok: false }; if (x.name === 'wa') next.wa = { ...c.wa, on: false };
+        if (!v && ['resend', 'resendHook'].includes(x.name) && this.has('resendHook')) { out.weg = await this.meldenAus(c); if (x.name === 'resendHook') break; }
         if (!v) { this.del('geheim:' + x.name); if (x.name === 'stripe') { this.del('geheim:stripeHook'); next.dep = { ...c.dep, on: false }; } this.setCfg(next); break; }
         must(!/\s/.test(v) && v.length >= 10, 'Das sieht nicht wie ein vollständiger Schlüssel aus.');
         if (x.name === 'resend') must(v.startsWith('re_'), 'Ein Resend-Schlüssel beginnt mit re_.');
+        if (x.name === 'resendHook') must(HOOK.test(v), 'Dieser Schlüssel beginnt mit whsec_. Du findest ihn bei Resend unter „Webhooks“.');
         if (x.name === 'stripe') {
           must(/^(sk|rk)_(test|live)_/.test(v), 'Ein geheimer Stripe-Schlüssel beginnt mit sk_ oder rk_.');
           must(!this.sql.exec("SELECT 1 FROM termine WHERE st = 'pay' LIMIT 1").toArray().length, 'Gerade bezahlt jemand. Bitte versuch es in ein paar Minuten noch einmal.', 409);
@@ -1103,9 +1153,11 @@ export class Salon extends DurableObject {
       case 'mailTest': {
         const key = await this.secret('resend'); must(key, 'Trag zuerst den Resend-Schlüssel ein.'); must(c.mail.from, 'Trag zuerst den Absender ein.'); must(isMail(c.salon.email), 'Trag zuerst bei „Dein Betrieb“ deine eigene E-Mail-Adresse ein.');
         const titel = 'Testmail aus deiner Termin-App', text = `Wenn du das liest, funktionieren die E-Mails von ${c.salon.name} an deine Kunden. So sehen sie aus, der Termin unten ist nur ein Beispiel.`; must(this.limit('mailtest', 10, HOUR), 'Zu viele Testmails. Bitte warte eine Stunde.', 429);
-        await D.mail(this.env, key, { from: c.mail.from, to: c.salon.email, subject: titel, text, html: this.brief(c, { lang: 'de', titel, text, knopf: 'Zur Kundenseite', url: c.base + '/' }, { d: T.add(this.now().d, 1), s: 600, lang: 'de', ...this.dienst(c.services[0]) }, this.texte('de', c)) });
+        const { grund } = await this.meldenAn(key, c); out.melden = !grund || this.has('resendHook'); this.del('mailProbe'); // vor dem Verschicken, damit auch die Testmail gemeldet wird
+        await this.sende(key, { from: c.mail.from, to: c.salon.email, subject: titel, text, html: this.brief(c, { lang: 'de', titel, text, knopf: 'Zur Kundenseite', url: c.base + '/' }, { d: T.add(this.now().d, 1), s: 600, lang: 'de', ...this.dienst(c.services[0]) }, this.texte('de', c)) }, undefined, id => this.set('mailProbe', { id, st: 'raus', t: 0 }));
         const eigene = !/@resend\.dev>?$/i.test(c.mail.from); const n = this.cfg(); this.setCfg({ ...n, mail: { ...n.mail, ok: eigene } }); out.eigene = eigene; break;
       }
+      case 'mailMelden': { const key = await this.secret('resend'); must(key, 'Trag zuerst den Resend-Schlüssel ein.'); must(this.limit('melden', 20, HOUR), 'Zu viele Versuche. Bitte warte eine Stunde.', 429); out.melden = await this.meldenAn(key, c); break; }
       case 'waTemplates': case 'waCheck': {
         const key = await this.secret('wa'); must(key && c.wa.phoneId && c.wa.wabaId, 'Trag zuerst alle drei Angaben von Meta ein.');
         const have = new Map((await D.waStatus(this.env, key, c.wa.wabaId)).data?.map(t => [t.name + ' ' + t.language, t.status]) || []); const l = this.vorlagen(c), frei = [];
