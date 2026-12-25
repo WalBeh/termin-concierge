@@ -163,7 +163,7 @@ export class Salon extends DurableObject {
       for (const b of neu) this.save(b);
       for (const [, r] of teile('wieder')) this.merke(this.wiederZeile(r, alt));
       for (const [, r] of teile('gewohnt')) { const g = this.gewohntZeile(r, alt), da = this.gewohntVon(g.wer, g.svc); this.legeGewohnt(da ? { ...da, bis: da.bis > g.bis ? da.bis : g.bis, zeiten: [...da.zeiten, ...g.zeiten] } : g); }
-      for (const [, r] of teile('stamm')) { const k = this.stammZeile(r, alt), da = this.stammVon(k); this.legeStamm(da ? { ...da, war: da.war || k.war, zeiten: [...da.zeiten, ...k.zeiten] } : k); }
+      for (const [, r] of teile('stamm')) { const k = this.stammZeile(r, alt), da = this.stammVon(k); this.legeStamm(da ? { ...da, war: da.war || k.war, zeiten: [...da.zeiten, ...k.zeiten.map(z => da.v === 2 ? z : z.slice(0, 2))], ...(da.v === 2 ? { je: { ...k.je, ...da.je } } : {}) } : k); }
       for (const [, v] of teile('kennung')) this.set('kennung', this.tresor.zu('kennung', alt.auf('kennung', v)));
       this.fristen = false; const c = this.cfg(), cfg = Object.fromEntries(teile('cfg').map(([k, v]) => [k, alt.auf('cfg:' + k, v)])), da = new Set(c.sperrliste.map(x => x.phone));
       this.setCfg({ ...c, sperrliste: [...c.sperrliste, ...(cfg.sperrliste || []).filter(x => !da.has(x.phone))], concierge: cfg.concierge && !c.concierge.phone ? cfg.concierge : c.concierge });
@@ -740,17 +740,18 @@ export class Salon extends DurableObject {
   ungewohnt(id) { this.sql.exec('DELETE FROM gewohnt WHERE id = ?', id); }
   /* ---------- Zeiten merken, nur mit Ja des Kunden ---------- */
   // Name, Nummer, Sprache, letzter Besuch und Wochentag mit Uhrzeit der letzten fünf Besuche. Alles verschlüsselt, seit ist der Tag der Zustimmung.
+  // Mit v 2 dazu je Angebot: letzter Besuch und der vereinbarte Rhythmus (je). Wer vorher zugestimmt hat, bekommt das erst nach einem neuen Ja.
   stammleute() { return this.sql.exec('SELECT * FROM stamm').toArray().map(r => this.stammZeile(r)); }
   stammZeile(r, t = this.tresor) { return { ...t.auf('stamm:' + r.id, JSON.parse(r.data)), id: r.id }; }
   legeStamm({ id, ...data }) { this.sql.exec('INSERT INTO stamm (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data', id, JSON.stringify(this.tresor.zu('stamm:' + id, { ...data, zeiten: data.zeiten.slice(0, 5) }))); }
   // Dieselbe Nummer und genau derselbe Name. In einer Familie mit einer Nummer gilt die Zustimmung nur für die Person, die sie gegeben hat, ein Teil des Namens reicht nicht.
   stammVon(b, l = this.stammleute()) { return globalThis.Kunden.stammVon(b, l); }
-  // Täglich vor dem Löschen: Aus Terminen, die gleich verschwinden, bleibt bei diesen Kunden die Zeit. Zwölf Monate nach dem letzten Besuch ist alles weg.
+  // Täglich vor dem Löschen: Aus Terminen, die gleich verschwinden, bleibt bei diesen Kunden die Zeit. Die Fristen stehen in behalten() in gemeinsam/kunden.js.
   stammPflegen(n) {
     if (!this.stammleute().length) return; const alle = this.rows("st <> 'hold'").filter(b => b.src !== 'priv'), ab = T.add(n.d, -KEEP_DAYS);
-    for (const b of alle) if (b.d < ab && ['ok', 'done'].includes(b.st)) { const k = this.stammVon(b); if (k) this.legeStamm({ ...k, lang: b.lang, war: { d: b.d, s: b.s, svc: b.svc, sname: b.sname }, zeiten: [[T.wd(b.d), b.s], ...k.zeiten] }); }
-    const l = this.stammleute(), da = new Set(alle.filter(b => b.d >= ab).map(b => this.stammVon(b, l)?.id));
-    for (const k of l) if (!da.has(k.id) && !(k.war && n.d <= T.wiederAm(k.war.d, { n: 12, e: 'm' }))) this.stammWeg(k.id);
+    for (const b of alle) if (b.d < ab && ['ok', 'done'].includes(b.st)) { const k = this.stammVon(b); if (k) this.legeStamm(globalThis.Kunden.dazu(k, b)); }
+    const l = this.stammleute(), hat = new Map(l.map(k => [k.id, []])); for (const b of alle) if (b.d >= ab) hat.get(this.stammVon(b, l)?.id)?.push(b);
+    for (const k of l) { const neu = globalThis.Kunden.behalten(k, hat.get(k.id), n, svc => T.svc(svc)?.rhythmus); if (!neu) this.stammWeg(k.id); else if (JSON.stringify(neu) !== JSON.stringify(k)) this.legeStamm(neu); }
   }
   stammWeg(id) { this.sql.exec('DELETE FROM stamm WHERE id = ?', id); }
   // Abmelden gilt für die Adresse, also für alle Angebote. Ob es sie gab, erfährt niemand.
@@ -920,7 +921,7 @@ export class Salon extends DurableObject {
   geldOffen(b) { return b.st === 'pay' ? 'zahlt' : b.pay && ['ok', 'vor'].includes(b.st) && T.toMs(b.d, b.s) > Date.now() ? 'anzahlung' : undefined; }
   spurenZeigen(x, c, kennungen) {
     const { tel, termine, erinnerungen } = this.spuren(x, kennungen), offen = code => code && this.sql.exec('SELECT 1 FROM gutscheine WHERE code = ? AND benutzt IS NULL', code).toArray().length ? code : undefined;
-    return { termine: termine.map(b => ({ id: b.id, d: b.d, s: b.s, st: b.st, name: b.name, phone: b.phone, email: b.email, sname: b.sname, kommt: T.active(b) && T.toMs(b.d, b.s) > Date.now(), bezahlt: !!b.pay, geld: this.geldOffen(b), code: offen(b.end?.code || b.gut?.code) })), erinnerungen: erinnerungen.map(w => ({ id: w.id, termin: w.termin, email: w.email, d: w.stamm ? w.war?.d : w.d, ...(w.stamm ? { stamm: true, name: w.name } : {}), zeiten: w.zeiten && T.gewohnheit(w.zeiten).map(g => [g.wd, g.s]), sname: T.svc(w.svc)?.name || '' })), sperren: c.sperrliste.filter(s => tel.has(s.phone)) };
+    return { termine: termine.map(b => ({ id: b.id, d: b.d, s: b.s, st: b.st, name: b.name, phone: b.phone, email: b.email, sname: b.sname, kommt: T.active(b) && T.toMs(b.d, b.s) > Date.now(), bezahlt: !!b.pay, geld: this.geldOffen(b), code: offen(b.end?.code || b.gut?.code) })), erinnerungen: erinnerungen.map(w => ({ id: w.id, termin: w.termin, email: w.email, d: w.stamm ? w.war?.d : w.d, ...(w.stamm ? { stamm: true, name: w.name, je: Object.entries(w.je || {}).map(([svc, x]) => ({ sname: T.svc(svc)?.name || svc, d: x.d, takt: x.takt })) } : {}), zeiten: w.zeiten && T.gewohnheit(w.zeiten).map(g => [g.wd, g.s]), sname: T.svc(w.svc)?.name || '' })), sperren: c.sperrliste.filter(s => tel.has(s.phone)) };
   }
   // ids: was weg soll, gesehen: was die Vorschau gezeigt hat. Kam inzwischen etwas dazu, wird nichts gelöscht.
   // Zahlungsbelege und offene Rückzahlungen bleiben, darin stehen keine Namen. Neue Tabellen mit Kundendaten gehören auch hierher und in die Vorschau.
@@ -1020,6 +1021,7 @@ export class Salon extends DurableObject {
   async op(x, session) {
     const c = this.cfg(), now = this.now(), rows = this.active(now), id = x.id && String(x.id); let b = id ? this.byId(id) : null, undo = null, out = {};
     const need = (...st) => must(b && (!st.length || st.includes(b.st)), 'Diesen Termin gibt es so nicht mehr. Die Ansicht ist jetzt wieder aktuell.', 409);
+    const gemerkt = () => { const k = this.stammleute().find(k => k.id === x.stamm); must(k, 'Diese Zeiten sind nicht mehr gemerkt.', 409); return k; };
     const free = (d, s, dur, skip, rs = rows) => { must(isDay(d) && isMin(s, 1), 'Diese Zeit gibt es nicht.'); must(T.isFree(rs, d, s, dur, now, 0, skip), 'Diese Zeit ist inzwischen belegt.', 409); };
     const auto = (b, kind) => this.kanal(b, kind, c) || b.pay === 'card';
     // Absagen: alte Zeit sperren oder eine frühere Sperre an die neue Zeit anpassen. Gibt zurück, was Rückgängig dafür braucht.
@@ -1110,7 +1112,14 @@ export class Salon extends DurableObject {
       // Der Kunde hat zugestimmt, dass seine Zeiten länger bekannt bleiben, oder er möchte es nicht mehr
       case 'merken': {
         need(); must(b.src !== 'priv', 'Das ist deine eigene Zeit.'); must(b.phone && T.phoneOk(b.phone) && b.name && b.name !== 'Telefonkunde', 'Dafür braucht es Name und Handynummer.');
-        if (!this.stammVon(b)) this.legeStamm({ id: 'k' + K.random(9), name: b.name, phone: b.phone, lang: b.lang, seit: now.d, war: null, zeiten: [] }); break;
+        if (!this.stammVon(b)) this.legeStamm({ id: 'k' + K.random(9), name: b.name, phone: b.phone, lang: b.lang, seit: now.d, v: 2, war: null, zeiten: [], je: {} }); break;
+      }
+      // Neues Ja eines Kunden, der noch nach der alten Regel zugestimmt hat
+      case 'merkenNeu': { const k = gemerkt(); if (k.v !== 2) this.legeStamm({ ...k, v: 2, seit: now.d, je: k.war ? { [k.war.svc]: { d: k.war.d, s: k.war.s } } : {} }); break; }
+      // Vereinbarter Rhythmus für ein Angebot. Ohne takt gilt wieder der des Angebots.
+      case 'stammTakt': {
+        const k = gemerkt(); must(k.v === 2, 'Dafür braucht es ein neues Ja des Kunden.'); must(T.svc(x.svc), 'Dieses Angebot gibt es nicht.'); must(!x.takt || T.rhythmusOk(x.takt), 'Bitte prüf den Rhythmus.');
+        const { takt, ...rest } = k.je?.[x.svc] || {}, je = { ...k.je, [x.svc]: x.takt ? { ...rest, takt: { n: x.takt.n, e: x.takt.e } } : rest }; if (!Object.keys(je[x.svc]).length) delete je[x.svc]; this.legeStamm({ ...k, je }); break;
       }
       case 'merkenWeg': this.stammWeg(str(x.stamm, 40)); break;
       // Beginn oder Ende an den Concierge gemeldet. Die App öffnet WhatsApp oder SMS nur, gesendet wird dort von Hand.

@@ -76,6 +76,8 @@ export const regel = b => { const s = T.svc(b.svc || b.id) || b; return T.angebo
 // Rhythmus einer Leistung, ohne eigenen gelten fünf Wochen. In Worten passend nach „in“: 10 Tagen, einem Monat
 export const rhythmus = svc => T.svc(svc)?.rhythmus || { n: 5, e: 'w' };
 export const takt = ({ n, e }) => n === 1 ? { w: 'einer Woche', m: 'einem Monat' }[e] : `${n} ${{ t: 'Tagen', w: 'Wochen', m: 'Monaten' }[e]}`;
+// Dasselbe nach „kommt“: alle 5 Wochen, jeden Monat
+export const alleN = ({ n, e }) => n === 1 ? { t: 'jeden Tag', w: 'jede Woche', m: 'jeden Monat' }[e] : `alle ${n} ${{ t: 'Tage', w: 'Wochen', m: 'Monate' }[e]}`;
 export const tagKurz = d => T.zeitraum(d, d, now());
 // Stand einer Leistung in Worten. aus: Kunden können sie heute nicht buchen, weil sie abgeschaltet ist.
 export function stand(s) {

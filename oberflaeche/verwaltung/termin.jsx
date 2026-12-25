@@ -9,7 +9,7 @@ import { Flagge } from '@/components/piktogramm';
 import { geld } from '@/lib/utils';
 import { Absagen } from './absagen.jsx';
 import { ConciergeTermin } from './concierge.jsx';
-import { KIND, N, POST, T, antwortBis, dauer, nichtDa, now, preis, regel, rhythmus, takt, useApp, vonSelbst, wann } from './kern.js';
+import { K, KIND, N, POST, T, antwortBis, dauer, nichtDa, now, preis, regel, rhythmus, takt, useApp, vonSelbst, wann } from './kern.js';
 import { Fehlt, Frueher, GEKLAERT, KontaktAufnehmen, Mitteilen, Wege, wege } from './nachricht.jsx';
 import { Merken } from './merken.jsx';
 import { Reservieren } from './reservieren.jsx';
@@ -20,8 +20,9 @@ const STAND = { offen: 'noch offen', auf: 'WhatsApp oder SMS geöffnet', auto: '
 // Bei E-Mails steht hier, was Resend gemeldet hat, solange nicht von Hand geschrieben wurde
 const standText = (b, k, v) => { const p = b.post?.[k]; return p && v === 'auto' ? POST[p.st] : p?.st === 'nicht' && v === 'offen' ? `${POST.nicht}, noch offen` : STAND[v]; };
 export function TerminBlatt({ id, onZu, onWieder, setTag }) {
-  const { rows, tu, cfg, on, sprachen } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [verschoben, setVerschoben] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [weg, setWeg] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
+  const { rows, tu, cfg, on, sprachen, stamm } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [verschoben, setVerschoben] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [weg, setWeg] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
   if (!b) return null;
+  const wieder = K.stammVon(b, stamm)?.je?.[b.svc]?.takt || rhythmus(b.svc); // der vereinbarte Rhythmus geht vor
   const zu = () => { onZu(); setNeu(false); setText(''); }, laeuft = useRef(false), auf = useRef(Date.now()), priv = b.src === 'priv', begonnen = b.d < n.d || (b.d === n.d && b.s <= n.m);
   // Nur wenn es geklappt hat, geht das Blatt zu und es geht weiter. Sonst steht der Fehler da und man kann es noch einmal versuchen. Ein zweiter Tipp zählt nicht,
   // auch nicht der eines Doppeltipps im Kalender, der gleich nach dem Öffnen auf einen Knopf hier fällt.
@@ -60,7 +61,7 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
             {b.st === 'vor' && <><p className="rounded-lg bg-warnung-flaeche px-4 py-3 text-warnung"><b>{b.msg?.vorschlag === 'offen' ? 'Der Kunde weiß noch nichts.' : 'Wartet auf Antwort.'}</b> Der Termin am {wann(b.alt)} ist abgesagt, diese Zeit ist als Ersatz vorgeschlagen und reserviert{b.msg?.vorschlag === 'offen' ? '.' : ` bis ${N.bis(b.until, { 'zeit.uhr': '{zeit} Uhr' }, 'de')}.`}</p>
               <div className="grid gap-2"><Button variant="outline" onClick={() => mach('move', { d: b.d, s: b.s, tel: true }, { ok: `${b.name} kommt ${wann(b)}.` })}><Check />Am Telefon zugesagt</Button><Button variant="outline" onClick={() => setAb(true)}><CalendarClock />Vorschlag ändern oder absagen</Button></div></>}
             <ConciergeTermin b={b} />
-            {b.st === 'ok' && <div className="grid gap-2">{b.d >= n.d && <Button variant="outline" className={begonnen ? 'order-last' : ''} onClick={() => setLang(true)}><ClockPlus />Verlängern</Button>}{begonnen ? <><Button onClick={() => mach('done', {}, { ok: 'Erledigt.' })}><Check />Fertig</Button><Button variant="outline" onClick={async () => { if (await mach('done', {}, { leise: true })) onWieder(b); }}><RotateCcw />Fertig, wieder in {takt(rhythmus(b.svc))}</Button><Button variant="outline" onClick={() => mach('noshow', {}, { ok: 'Vermerkt. Die restliche Zeit ist wieder frei.' })}><UserX />Nicht gekommen</Button></>
+            {b.st === 'ok' && <div className="grid gap-2">{b.d >= n.d && <Button variant="outline" className={begonnen ? 'order-last' : ''} onClick={() => setLang(true)}><ClockPlus />Verlängern</Button>}{begonnen ? <><Button onClick={() => mach('done', {}, { ok: 'Erledigt.' })}><Check />Fertig</Button><Button variant="outline" onClick={async () => { if (await mach('done', {}, { leise: true })) onWieder(b, wieder); }}><RotateCcw />Fertig, wieder in {takt(wieder)}</Button><Button variant="outline" onClick={() => mach('noshow', {}, { ok: 'Vermerkt. Die restliche Zeit ist wieder frei.' })}><UserX />Nicht gekommen</Button></>
               : <><Button variant="outline" onClick={() => setNeu(true)}><CalendarClock />Verschieben</Button><Button variant="outline" onClick={() => setAb(true)}><XCircle />Absagen</Button></>}</div>}
             {!priv && <div className="grid gap-1.5"><Textarea className="min-h-16" aria-label="Eigene Notiz" placeholder="Eigene Notiz, die nur du siehst" maxLength={300} value={notiz} onChange={e => setNotiz(e.target.value)} />{notiz !== (b.notiz || '') && <Button variant="secondary" size="sm" className="justify-self-start" onClick={() => tu('notiz', { id: b.id, notiz }, { ok: 'Notiz gespeichert.' })}>Notiz speichern</Button>}</div>}
             {b.phone && b.st !== 'off' && cfg.sprachen.an.length > 1 && <div className="flex items-center justify-between gap-3"><span id="spr">Nachrichten auf</span><ToggleGroup type="single" aria-labelledby="spr" value={b.lang} onValueChange={v => v && tu('lang', { id: b.id, lang: v }, { leise: true })}>{sprachen.filter(s => cfg.sprachen.an.includes(s.code)).map(s => <ToggleGroupItem key={s.code} value={s.code} aria-label={s.name} title={s.name}><Flagge code={s.flagge} className="size-6" /></ToggleGroupItem>)}</ToggleGroup></div>}

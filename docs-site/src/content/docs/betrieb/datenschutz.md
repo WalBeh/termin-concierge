@@ -13,7 +13,7 @@ Für passende Vorschläge merkt sie sich mit demselben Häkchen auch die üblich
 
 Rufen Kunden an, zeigt dir [„Termin eintragen“](/docs/verwaltung/eintragen/#für-kunden) den letzten Besuch und die üblichen Zeiten. Das rechnet die App aus Terminen aus, die noch gespeichert sind, also höchstens 30 Tage zurück.
 
-Länger geht es nur mit Zustimmung des Kunden, über das Häkchen [Zeiten merken](/docs/verwaltung/eintragen/#zeiten-merken). Dann bleiben Name, Handynummer, Sprache, letzter Besuch mit Angebot, Wochentag und Uhrzeit der letzten fünf Besuche und der Tag der Zustimmung.
+Länger geht es nur mit Zustimmung des Kunden, über das Häkchen [Zeiten merken](/docs/verwaltung/eintragen/#zeiten-merken). Dann bleiben Name, Handynummer, Sprache, letzter Besuch je Angebot, der vereinbarte Rhythmus, Wochentag und Uhrzeit der letzten fünf Besuche und der Tag der Zustimmung.
 
 Ist die [Zustellung](/docs/verbindungen/email/#kam-die-e-mail-an) eingerichtet, steht am Termin auch, was aus jeder E-Mail wurde: die Nummer der E-Mail bei Resend, der Stand mit Zeit und bei einem Fehler ein kurzer Grund. Das ist verschlüsselt und verschwindet mit dem Termin.
 
@@ -27,7 +27,7 @@ Ist die [Zustellung](/docs/verbindungen/email/#kam-die-e-mail-an) eingerichtet, 
 | Zahlungsbelege ohne Namen | nach etwa acht Jahren |
 | Erinnerung an den nächsten Termin | nach dem Versand oder der Abmeldung, spätestens zwei Wochen nach dem passenden Tag |
 | übliche Zeiten | bei der Abmeldung, sonst wenn der Kunde nicht mehr bucht: so lange nach dem passenden Tag wie der Rhythmus, mindestens 30 und höchstens 180 Tage |
-| Zeiten merken | sofort beim Widerruf, sonst zwölf Monate nach dem letzten Besuch |
+| Zeiten merken | sofort beim Widerruf, sonst zwölf Monate nach dem letzten Besuch, bei langem Rhythmus drei Monate nach dem passenden Tag, höchstens 27 Monate |
 | Anfrage ohne Antwort | die Zeit wird nach der [Frist](/docs/buchen/bestaetigung/#frist) frei, gelöscht wird wie bei Terminen |
 | heruntergeladene [Sicherung](/docs/betrieb/wiederherstellen/) | liegt bei dir, die löschst du selbst |
 | gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |

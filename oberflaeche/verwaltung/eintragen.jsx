@@ -11,12 +11,12 @@ import { Flagge, Piktogramm } from '@/components/piktogramm';
 import { jetzt } from '@/lib/server';
 import { cn } from '@/lib/utils';
 import { Reservieren } from './reservieren.jsx';
-import { K, T, dauer, kurz, now, regel, stand, tagKurz, tagText, takt, useApp, wann } from './kern.js';
-import { Merken } from './merken.jsx';
+import { K, T, alleN, dauer, kurz, now, regel, stand, tagKurz, tagText, takt, useApp, wann } from './kern.js';
+import { Merken, Rhythmus } from './merken.jsx';
 import { Mitteilen, wege } from './nachricht.jsx';
 import { DauerWahl } from './verlaengern.jsx';
-// cust: gewählter Kunde, neu: ausdrücklich niemand aus der Liste, tage und teil: angetippter Wunsch, sicht: passend, frei oder kalender
-const LEER = { text: '', cust: null, neu: false, name: null, svc: null, wieder: null, phone: null, lang: null, dur: null, adr: null, tage: [], teil: null, sicht: null, tag: null, mehr: false, was: false };
+// kasse: gerade abgeschlossener Termin, von dem aus gerechnet wird. cust: gewählter Kunde, neu: ausdrücklich niemand aus der Liste, tage und teil: angetippter Wunsch, sicht: passend, frei oder kalender
+const LEER = { text: '', cust: null, neu: false, name: null, svc: null, wieder: null, kasse: null, phone: null, lang: null, dur: null, adr: null, tage: [], teil: null, sicht: null, tag: null, mehr: false, was: false };
 export const Chip = ({ an, className, ...p }) => <Button size="sm" variant={an ? 'default' : 'outline'} aria-pressed={!!an} className={className} {...p} />;
 const Reihe = ({ className, ...p }) => <div role="group" className={cn('flex flex-wrap gap-2', className)} {...p} />;
 
@@ -36,12 +36,15 @@ function Treffer({ k, onWahl }) {
   return <Item asChild><button type="button" onClick={onWahl}><ItemContent><ItemTitle className="break-words">{heisst(k)}</ItemTitle>{text && <ItemDescription className="break-words">{text}</ItemDescription>}</ItemContent><ItemActions><ChevronRight className="size-5 text-muted-foreground" /></ItemActions></button></Item>;
 }
 // Was man am Telefon über den Kunden wissen möchte. Ältere Termine sind gelöscht, das steht dann ehrlich da.
-function Karte({ k, muster, onWeg }) {
+function Karte({ k, svc, faellig, muster, onWeg }) {
+  const oft = K.abstand(k, svc, now()), folgt = k.termine.some(b => b.svc === svc && T.active(b) && !K.besucht(b, now()));
   const { oeffne, tu } = useApp(), art = { req: 'Hat schon angefragt', vor: 'Vorschlag ist noch offen' }[k.kommt?.st] || 'Hat schon einen Termin';
   return <section aria-label="Kunde" data-slot="kunde" className="grid gap-2 rounded-xl border bg-card px-4 py-3">
     <div className="flex items-start justify-between gap-2"><div className="grid min-w-0"><b className="font-display text-lg leading-tight break-words">{heisst(k)}</b>{k.name && k.phone && <span className="text-muted-foreground tabular-nums">{k.phone}</span>}</div><Button variant="ghost" size="sm" className="-mt-1.5 -mr-2" aria-label="Jemand anderer" onClick={onWeg}>Wechseln</Button></div>
-    <p>{k.vage && k.war ? 'Nur ein Vorname, ohne Nummer. Das können mehrere sein, deshalb schlägt die App keine Zeiten vor.' : k.war ? <>Zuletzt da: <b className="font-medium">{T.DAYS[T.wd(k.war.d)]}, {T.dateText(k.war.d)}, {T.hm(k.war.s)} Uhr</b>, {k.war.sname}</> : 'In den letzten 30 Tagen nicht da. Ältere Besuche merkt sich die App nur mit Zustimmung.'}{muster.length > 0 && <><br />Kommt meist: <b className="font-medium">{muster.join(', ')}</b></>}</p>
+    <p>{k.vage && k.war ? 'Nur ein Vorname, ohne Nummer. Das können mehrere sein, deshalb schlägt die App keine Zeiten vor.' : k.war ? <>Zuletzt da: <b className="font-medium">{T.DAYS[T.wd(k.war.d)]}, {T.dateText(k.war.d)}, {T.hm(k.war.s)} Uhr</b>, {k.war.sname || T.svc(k.war.svc)?.name}</> : 'In den letzten 30 Tagen nicht da. Ältere Besuche merkt sich die App nur mit Zustimmung.'}{muster.length > 0 && <><br />Kommt meist: <b className="font-medium">{muster.join(', ')}</b></>}{oft && <><br />Kam zuletzt etwa {alleN(oft)}.</>}
+      {faellig && !folgt && <><br />{faellig.vorbei ? 'Fällig seit' : 'Wieder fällig um den'} <b className="font-medium">{T.dateText(faellig.am)}</b>, {alleN(faellig.takt)}, {faellig.eigen ? 'so vereinbart' : 'wie beim Angebot üblich'}</>}</p>
     {k.stamm && <p className="text-sm text-muted-foreground">Zeiten gemerkt, zugestimmt am {tagKurz(k.stamm.seit)}. <Button variant="link" className="text-sm" onClick={() => tu('merkenWeg', { stamm: k.stamm.id }, { ok: 'Die gemerkten Zeiten sind gelöscht.' })}>Nicht mehr merken</Button></p>}
+    {k.stamm && <Rhythmus key={k.stamm.id + svc} k={k.stamm} svc={svc} />}
     {k.notiz && <p className="text-sm break-words text-muted-foreground">Notiz: {k.notiz}</p>}
     {k.kommt && <div className="flex items-center justify-between gap-2 rounded-lg bg-warnung-flaeche px-3 py-2 text-warnung"><span><b className="font-semibold">{art}:</b> {kurz(k.kommt)}</span><Button variant="outline" size="sm" className="text-foreground" aria-label="Termin ansehen oder ändern" onClick={() => oeffne(k.kommt.id)}>Ändern</Button></div>}
     {(k.gefehlt > 0 || k.gesperrt) && <p className="text-warnung">{[k.gefehlt > 0 && `${k.gefehlt === 1 ? 'Einmal' : `${k.gefehlt}-mal`} nicht gekommen.`, k.gesperrt && `Online gesperrt${k.gesperrt.grund ? `: ${k.gesperrt.grund}` : ''}. Du selbst kannst eintragen.`].filter(Boolean).join(' ')}</p>}
@@ -72,23 +75,23 @@ function FuerKunden({ start, onFertig }) {
   const da = T.SERVICES.filter(s => !stand(s).vorbei), liste = da.length ? da : T.SERVICES, svc = [q.svc, p.svc, c?.svc].find(x => liste.some(s => s.id === x)) || (liste.find(s => T.spanne(s, n)[0] === n.d) || liste[0]).id, lang = q.lang || (cfg.sprachen.an.includes(c?.lang) ? c.lang : cfg.sprachen.std);
   const leistung = T.svc(svc), adr = q.adr ?? (c?.adr || ''), dur = q.dur ? T.planen(q.dur) + (leistung.puf || 0) : leistung.plan, s = regel(leistung);
   const klar = !q.was && (p.svc || c?.svc) === svc; // schon bekannt: Dann stehen die Zeiten gleich darunter statt der ganzen Auswahl
-  const eigener = leistung.rhythmus, takte = [4, 5, 6].map(w => ({ n: w, e: 'w' })); if (eigener && !takte.some(w => takt(w) === takt(eigener))) takte.unshift(eigener);
-  // Wann? Gesagt oder angetippt geht vor. Sonst zählt, wann der Kunde sonst kommt.
-  const zeiten = c ? K.zeiten(c, n) : [], muster = K.muster(zeiten), getipptWunsch = q.tage.length > 0 || !!q.teil, gewuenscht = p.hasTime || getipptWunsch;
-  const faellig = eigener && !c?.vage && c?.war?.svc === svc ? T.wiederAm(c.war.d, eigener) : n.d, ziel = q.wieder ? T.wiederAm(n.d, q.wieder) : faellig > n.d ? faellig : n.d, spaeter = ziel > n.d;
-  const sicht = q.sicht || (fix || gewuenscht || q.wieder || zeiten.length ? 'passend' : 'frei');
+  const eigener = K.rhythmus(c, leistung)?.takt, takte = [4, 5, 6].map(w => ({ n: w, e: 'w' })); if (eigener && !takte.some(w => takt(w) === takt(eigener))) takte.unshift(eigener);
+  // Wann? Gesagt oder angetippt geht vor, „In 5 Wochen“ zählt ab heute. Sonst zählen Rhythmus und übliche Zeiten, gerechnet ab dem letzten Besuch.
+  const zeiten = c ? K.zeiten(c, n, svc) : [], muster = K.muster(zeiten), getipptWunsch = q.tage.length > 0 || !!q.teil, gewuenscht = p.hasTime || getipptWunsch;
+  const faellig = K.faellig(c, leistung, n), kasse = q.kasse?.svc === svc ? q.kasse : null, dran = kasse ? T.wiederAm(kasse.d, kasse.takt) : faellig?.am, ziel = q.wieder ? T.wiederAm(n.d, q.wieder) : dran > n.d ? dran : n.d, spaeter = ziel > n.d;
+  const sicht = q.sicht || (fix || gewuenscht || q.wieder || kasse || zeiten.length ? 'passend' : 'frei');
   let r = [], at = null, hit = false, info;
   const rund = () => { const mo = T.weekOf(ziel); return T.quick(rows, dur, n, { days: [ziel, ...[0, 1, 2, 3, 4, 5].map(i => T.add(mo, i)).filter(d => d !== ziel)] }, 6, null, s).list; };
   if (sicht === 'frei') { r = K.naechste(rows, dur, n, s, q.mehr ? 18 : 6); info = 'Die nächsten freien Zeiten:'; }
   else if (sicht === 'passend') {
     if (fix) { hit = T.isFree(rows, fix.d, fix.s, dur, n); const m = T.quick(rows, dur, n, { days: [fix.d], at: fix.s }).list; r = hit ? [fix, ...m.filter(x => x.s !== fix.s || x.d !== fix.d)].slice(0, 6) : m; at = fix.s; }
-    else if (gewuenscht) { const x = T.quick(rows, dur, n, { ...(p.hasTime ? p : {}), ...(getipptWunsch ? { at: null, ...K.wunsch(q.tage, q.teil, q.tage.length || q.wieder ? q.wieder ? T.weekOf(ziel) < n.d ? n.d : T.weekOf(ziel) : n.d : null) } : {}) }, 6, null, s); r = x.list; hit = x.hit; at = getipptWunsch ? null : p.at; info = at == null && x.exact === false ? 'Da ist nichts frei. Am nächsten dran:' : 'Das passt zum Wunsch:'; }
+    else if (gewuenscht) { const x = T.quick(rows, dur, n, { ...(p.hasTime ? p : {}), ...(getipptWunsch ? { at: null, ...K.wunsch(q.tage, q.teil, q.tage.length || spaeter ? spaeter ? T.weekOf(ziel) < n.d ? n.d : T.weekOf(ziel) : n.d : null) } : {}) }, 6, null, s); r = x.list; hit = x.hit; at = getipptWunsch ? null : p.at; info = at == null && x.exact === false ? 'Da ist nichts frei. Am nächsten dran:' : 'Das passt zum Wunsch:'; }
     else if (zeiten.length) { r = K.passend(rows, leistung, dur, zeiten, ziel, jetzt(), s); if (!r.length) r = rund(); info = `${muster.length ? 'Passt zu den üblichen Zeiten' : 'Ähnlich wie beim letzten Mal'}${spaeter ? `, rund um den ${T.dateText(ziel)}` : ''}:`; }
-    else if (q.wieder) { r = rund(); info = `Rund um den ${T.dateText(ziel)}:`; }
+    else if (q.wieder || kasse) { r = rund(); info = `Rund um den ${T.dateText(ziel)}:`; }
     else info = c ? 'Übliche Zeiten sind nicht bekannt. Frag, wann es am besten passt:' : 'Frag, wann es am besten passt:';
   }
   if (hit) info = `${T.hm(at)} Uhr ist frei. Zeit antippen, fertig.`; else if (at != null) info = `${T.hm(at)} Uhr geht nicht. Am nächsten dran:`;
-  const leer = !r.length && (sicht === 'frei' || (sicht === 'passend' && (fix || gewuenscht || q.wieder || zeiten.length)));
+  const leer = !r.length && (sicht === 'frei' || (sicht === 'passend' && (fix || gewuenscht || q.wieder || kasse || zeiten.length)));
 
   async function nimm(x) {
     if (laeuft.current || unklar || zuFrueh()) return; laeuft.current = true; // ein zweiter Tipp darf nicht doppelt eintragen
@@ -106,10 +109,10 @@ function FuerKunden({ start, onFertig }) {
       <Button variant="secondary" onClick={() => setFertig(null)}>Noch einen eintragen</Button></div>);
   return (
     <div className="grid gap-4">
-      <div className="grid gap-1.5"><div className="relative"><Input className="pr-11" autoComplete="off" autoCapitalize="words" enterKeyHint="done" aria-label="Name oder Nummer, auch mit Angebot und Zeit" placeholder="Name oder Nummer" value={q.text} onChange={e => { const text = e.target.value; set({ text, cust: null, neu: false, name: null, phone: null, svc: null, sicht: null }); if (!K.istNummer(text) && T.parse(text, n).hasTime) setFix(null); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (hit && r[0] && !unklar && !leute.length && !e.repeat) nimm(r[0]); else e.target.blur(); } }} />
-        {(q.text || q.cust || q.neu || q.svc || q.wieder || gewuenscht || fix) && <Button variant="ghost" size="icon" className="absolute top-0.5 right-0.5" aria-label="Leeren" onClick={leeren}><X /></Button>}</div>
+      <div className="grid gap-1.5"><div className="relative"><Input className="pr-11" autoComplete="off" autoCapitalize="words" enterKeyHint="done" aria-label="Name oder Nummer, auch mit Angebot und Zeit" placeholder="Name oder Nummer" value={q.text} onChange={e => { const text = e.target.value; set({ text, kasse: null, cust: null, neu: false, name: null, phone: null, svc: null, sicht: null }); if (!K.istNummer(text) && T.parse(text, n).hasTime) setFix(null); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (hit && r[0] && !unklar && !leute.length && !e.repeat) nimm(r[0]); else e.target.blur(); } }} />
+        {(q.text || q.cust || q.neu || q.svc || q.wieder || kasse || gewuenscht || fix) && <Button variant="ghost" size="icon" className="absolute top-0.5 right-0.5" aria-label="Leeren" onClick={leeren}><X /></Button>}</div>
         {!getippt && !c && <p className="text-sm text-muted-foreground">Ein paar Buchstaben oder die letzten Ziffern genügen. Es geht auch ein ganzer Satz, zum Beispiel: Anna morgen halb vier.</p>}</div>
-      {c && <Karte k={c} muster={muster} onWeg={() => { if (!zuFrueh()) waehle({ cust: null, neu: true, svc: null, sicht: null, name: q.cust && !q.text ? '' : null }); }} />}
+      {c && <Karte k={c} svc={svc} faellig={faellig} muster={muster} onWeg={() => { if (!zuFrueh()) waehle({ cust: null, kasse: null, neu: true, svc: null, sicht: null, name: q.cust && !q.text ? '' : null }); }} />}
       {leute.length > 0 && <div className="grid gap-2" aria-live="polite"><p className="font-medium">{unklar ? 'Wer ist es?' : 'Ist es jemand davon?'}</p><ItemGroup>{leute.map(k => <Treffer key={k.id} k={k} onWahl={() => waehle({ cust: k.id, phone: null })} />)}
         <Item asChild><button type="button" onClick={() => waehle({ neu: true, ...(istNr && !T.phoneOk(nr) ? { phone: '' } : {}) })}><ItemContent><ItemTitle className="flex items-center gap-2"><UserRoundPlus className="size-4.5" />Jemand anderer</ItemTitle></ItemContent></button></Item></ItemGroup>{f.treffer.length > 5 && <p className="text-sm text-muted-foreground">Es gibt noch mehr. Tipp etwas mehr ein.</p>}</div>}
       {!unklar && ((!c && getippt) || (c && (!c.phone || !c.name))) && <div className="grid gap-2">{!c && !(istNr && q.phone == null && !T.phoneOk(nr)) && <p className="text-sm text-muted-foreground">Nicht gespeichert, wird neu eingetragen. Name oder Nummer reicht, beides ist freiwillig.</p>}
@@ -130,7 +133,7 @@ function FuerKunden({ start, onFertig }) {
             {sicht === 'passend' && <div className="grid gap-2 border-t pt-3">{r.length > 0 && <span className="text-sm text-muted-foreground">Lieber anders?</span>}
               <Reihe aria-label="Wochentag">{[1, 2, 3, 4, 5, 6, 0].filter(w => T.OPEN[w]).map(w => { const an = q.tage.includes(w); return <Chip key={w} an={an} className="min-w-11 px-2.5" aria-label={T.DAYS[w]} onClick={() => wuensche({ tage: an ? q.tage.filter(x => x !== w) : [...q.tage, w] })}>{T.DAYS[w].slice(0, 2)}</Chip>; })}</Reihe>
               <Reihe className="gap-1.5" aria-label="Tageszeit">{K.TEILE.map(([k, l]) => <Chip key={k} className="px-2" an={q.teil === k} onClick={() => wuensche({ teil: q.teil === k ? null : k })}>{l}</Chip>)}</Reihe>
-              <Reihe className="gap-1.5" aria-label="Wieder in">{takte.map(w => { const an = q.wieder && takt(q.wieder) === takt(w); return <Chip key={takt(w)} className="px-2" an={an} onClick={() => wuensche({ wieder: an ? null : w })}>In {takt(w)}</Chip>; })}</Reihe></div>}
+              <Reihe className="gap-1.5" aria-label="Wieder in">{takte.map(w => { const jetzt = q.wieder || kasse?.takt, an = !!jetzt && takt(jetzt) === takt(w); return <Chip key={takt(w)} className="px-2" an={an} onClick={() => wuensche({ wieder: an ? null : w, kasse: null })}>In {takt(w)}</Chip>; })}</Reihe></div>}
           </>}
         </TabsContent></Tabs>}
     </div>
