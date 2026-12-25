@@ -11,7 +11,7 @@ import { Feld, Haken } from '@/components/feld';
 import { ThemaKnopf } from '@/components/thema';
 import { api } from '@/lib/server';
 import { T, useApp, wann } from './kern.js';
-import { Form, Link, Speichern } from './teile.jsx';
+import { Form, Hilfe, Link, Speichern } from './teile.jsx';
 
 // Entsteht nur hier im Browser und geht nicht an den Server
 const erzeuge = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
@@ -46,11 +46,13 @@ export function Angehalten({ d, laden }) {
     <div className="flex items-center justify-between"><b className="text-lg">Terminverwaltung</b><ThemaKnopf /></div>
     <Card className="grid gap-5"><div role="alert" className="grid gap-3"><CardTitle className="flex items-start gap-2 text-2xl"><CircleAlert className="mt-1 size-6 shrink-0 text-destructive" />{d.text}</CardTitle>
       <p><b className="font-semibold">Es ist nichts verloren und nichts verändert.</b> Die App hält an, damit das so bleibt. Solange kann niemand online buchen, und es geht keine Nachricht raus.</p></div>
+      {d.grund === 'neu' ? <Hilfe zu="betrieb/sicherheit#schlüssel-sichern">Wozu der Schlüssel da ist und wie du ihn sicherst</Hilfe> : <Hilfe zu="betrieb/sicherheit#schlüssel-fehlt-oder-passt-nicht">Was hier passiert und was du tun kannst</Hilfe>}
       {alt && <><p>Nimm den Schlüssel aus deinem Passwortmanager oder von deiner zweiten Kopie:</p><Eintragen worker={d.worker} /></>}
       {d.grund === 'neu' && <><p>Mit dem Schlüssel werden die Daten deiner Kunden verschlüsselt. Leg ihn einmal an und bewahr ihn gut auf.</p><NeuerSchluessel worker={d.worker} /></>}
       {d.grund === 'umstellung' && <p>Bitte Claude Code im Ordner der App um Hilfe. Lösch bis dahin nichts.</p>}
       <Button size="lg" onClick={laden}>Noch einmal prüfen</Button></Card>
     {alt && <Card data-slot="gefahr" className="grid gap-5 border-destructive"><CardTitle className="flex items-center gap-2 text-xl text-destructive"><TriangleAlert className="size-5 shrink-0" />Danger Zone</CardTitle>
+      <Hilfe zu="betrieb/sicherheit#danger-zone-schlüssel-verloren">Was bleibt, was weg ist und was zurückkommen kann</Hilfe>
       {!verloren ? <><p>Nur wenn du den Schlüssel wirklich nicht mehr findest: Ohne ihn kann niemand die bisherigen Kundendaten lesen. Du kannst aber mit einem neuen Schlüssel weiterarbeiten.</p><Button variant="outline" className="justify-self-start text-destructive" onClick={() => setV(true)}>Der Schlüssel ist verloren</Button></>
         : d.grund === 'falsch' ? <><p>Bei Cloudflare liegt ein Schlüssel, der nicht zu den alten Daten passt. Hast du ihn neu angelegt und gesichert, geht es hier weiter. Wenn nicht, erzeuge zuerst einen neuen.</p><Weiter laden={laden} /><details className="grid gap-3"><summary className="cursor-pointer font-medium">Ich habe noch keinen neuen Schlüssel</summary><div className="pt-3"><NeuerSchluessel worker={d.worker} /></div></details></>
           : <><p>Erzeuge zuerst einen neuen Schlüssel. Danach wählst du hier, was mit den alten Daten passieren soll.</p><NeuerSchluessel worker={d.worker} /></>}</Card>}
@@ -63,6 +65,7 @@ export function AlteDaten() {
   if (!beiseite.length) return ergebnis || <p>Es liegen keine alten Daten mehr beiseite.</p>;
   return <div className="grid gap-5">{ergebnis}
     <p>Diese Daten sind mit einem früheren Schlüssel verschlüsselt. Hast du ihn wiedergefunden, trag ihn hier ein. Die App holt die Daten zurück und verschlüsselt sie mit dem heutigen Schlüssel.</p>
+    <Hilfe zu="betrieb/sicherheit#alte-daten-zurückholen">Was beim Zurückholen passiert</Hilfe>
     <Form onSubmit={async () => { const x = await tu('alteDaten', { schluessel: k }, { leise: true }); if (x) { setR(x); set(''); } }}><Feld label="Alter Schlüssel" type="password" autoComplete="off" value={k} onChange={set} /><Speichern text="Daten zurückholen" disabled={!k} /></Form>
     <div className="grid gap-4 border-t pt-5"><p className="text-sm text-muted-foreground">Die Suche unter „Kundendaten löschen“ findet hier nichts, weil niemand die Daten lesen kann. Verlangt ein Kunde die Löschung, lösch den ganzen Bestand.</p>
       <Feld label="Zum Löschen LÖSCHEN eintippen" autoComplete="off" autoCapitalize="characters" value={wort} onChange={setW} />
