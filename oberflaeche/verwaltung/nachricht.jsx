@@ -1,6 +1,9 @@
 // Öffnet WhatsApp oder SMS mit fertigem Text in der Sprache des Kunden. Senden tippt der Betrieb dort selbst.
-import { Mail, MessageCircle, MessageSquareText, Phone, PhoneCall } from 'lucide-react';
+import { Mail, MessageCircle, MessageSquareText, Phone, PhoneCall, Plus, X } from 'lucide-react';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
 import { jetzt } from '@/lib/server';
@@ -39,6 +42,14 @@ export function Wege({ label, klein, ...p }) {
   const da = wege(p.b), haupt = p.b.via === 'mail' && da.includes('mail') ? 'mail' : da[0], viele = da.length > 2, l = viele ? [haupt, ...da.filter(w => w !== haupt)] : da; if (!l.length) return null;
   return <div role="group" aria-label={label} className={klein ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'}>{l.map((w, i) => <Pille key={w} weg={w} klein={klein} ruhig={viele && w !== haupt} {...p} className={klein ? '' : cn('sm:min-w-36', l.length % 2 && !i && 'max-sm:col-span-2')} />)}</div>;
 }
+// Kleiner gelber Hinweis, warum WhatsApp und SMS fehlen. Mit nachtragen lässt sich die E-Mail-Adresse gleich ergänzen, wenn die App E-Mails verschickt.
+export function Fehlt({ b, nachtragen }) {
+  const { tu, on } = useApp(), [auf, setAuf] = useState(false), [email, setEmail] = useState(''); if (T.mobil(b.phone)) return null;
+  const sichern = async e => { e.preventDefault(); if (await tu('email', { id: b.id, email: email.trim() }, { ok: 'E-Mail-Adresse gespeichert.' })) setAuf(false); };
+  return <div className="grid gap-2" data-slot="fehlt-weg"><div className="flex flex-wrap items-center gap-2"><Badge variant="warnung"><X aria-hidden="true" />Keine Handynummer</Badge>{!b.email && <Badge variant="warnung"><X aria-hidden="true" />Keine E-Mail</Badge>}
+    {nachtragen && on.mail && !b.email && !auf && <Button variant="link" size="sm" className="h-10 px-1" onClick={() => setAuf(true)}><Plus />E-Mail eintragen</Button>}</div>
+    {auf && !b.email && <form className="flex gap-2" onSubmit={sichern}><Input autoFocus type="email" required autoComplete="off" className="min-w-0" aria-label={`E-Mail-Adresse von ${b.name}`} placeholder="name@beispiel.at" value={email} onChange={e => setEmail(e.target.value)} /><Button type="submit" variant="secondary">Speichern</Button></form>}</div>;
+}
 // Diese Nachrichten erübrigen sich, wenn der Kunde es schon am Telefon gehört hat
 export const GEKLAERT = ['steht', 'verschoben', 'laenger'];
 export function Geklaert({ b, kind, onFertig, ...p }) {
@@ -48,7 +59,7 @@ export function Geklaert({ b, kind, onFertig, ...p }) {
 // Nach dem Eintragen oder Ändern: schreiben oder es war schon am Telefon klar, beides ist gleich gut
 export function Mitteilen({ b, kind, titel, onFertig }) {
   const da = wege(b).length > 0;
-  return <div className="grid gap-2"><b className="font-medium">{titel}</b>{!da && <p>An diese Nummer geht keine Nachricht.</p>}<Geklaert b={b} kind={kind} onFertig={onFertig} />{da && <><span className="text-muted-foreground">Oder schreiben per</span><Wege label={titel} b={b} kind={kind} /></>}</div>;
+  return <div className="grid gap-2"><b className="font-medium">{titel}</b><Fehlt b={b} /><Geklaert b={b} kind={kind} onFertig={onFertig} />{da && <><span className="text-muted-foreground">Oder schreiben per</span><Wege label={titel} b={b} kind={kind} /></>}</div>;
 }
 // Selbst ein Gespräch anfangen. Es wird nichts vermerkt, und der Stand des Termins ändert sich nicht. Ans Festnetz geht nur ein Anruf.
 export function KontaktAufnehmen({ b }) {

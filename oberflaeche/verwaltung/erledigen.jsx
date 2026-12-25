@@ -10,7 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn, geld, vorname } from '@/lib/utils';
 import { ConciergeKnopf } from './concierge.jsx';
 import { KIND, T, aufgaben, dauer, kurz, preis, tagText, umfeld, useApp, vonSelbst, wann } from './kern.js';
-import { Frueher, GEKLAERT, Geklaert, WEG, Wege, wege } from './nachricht.jsx';
+import { Fehlt, Frueher, GEKLAERT, Geklaert, WEG, Wege, wege } from './nachricht.jsx';
 
 const schluessel = a => [a.b.id, a.kind || a.was || a.art].join();
 const TITEL = { concierge: a => a.was === 'ende' ? 'Ende melden' : 'Beginn melden', anfrage: () => 'Anfrage', eilig: a => KIND[a.kind], nachricht: a => KIND[a.kind] };
@@ -41,13 +41,15 @@ function Tun({ a, start }) {
   if (art === 'anfrage') {
     const auto = vonSelbst(on, b, 'steht'), stumm = (p, text) => <Button {...p} onClick={() => tu('confirm', { id: b.id, ohne: true }, { ok: `${b.name} ist bestätigt.` })}><Check />{text}</Button>;
     return <>
+      <Fehlt b={b} nachtragen />
       {auto ? <div className="grid gap-2"><Button size="lg" className="rounded-full" onClick={() => tu('confirm', { id: b.id }, { ok: `${b.name} ist bestätigt.` })}><Check />Bestätigen</Button><p className="text-sm text-muted-foreground">{vorname(b.name)} bekommt die Bestätigung von selbst per {auto}.</p></div>
         : da ? <div className="grid gap-2"><b className="font-semibold">Bestätigen und schreiben per</b><Wege label="Bestätigen und schreiben" b={b} kind="steht" vorher="confirm" {...ohne} /></div>
-          : <div className="grid gap-2"><p>An diese Nummer geht keine Nachricht. Ruf an und bestätige danach.</p><div className="grid gap-2 sm:flex"><Anruf b={b} size="lg" variant="default" />{stumm({ size: 'lg', variant: 'outline', className: 'rounded-full' }, 'Am Telefon bestätigt')}</div></div>}
+          : <div className="grid gap-2"><p>WhatsApp und SMS gehen hier nicht. Ruf an und bestätige danach.</p><div className="grid gap-2 sm:flex"><Anruf b={b} size="lg" variant="default" />{stumm({ size: 'lg', variant: 'outline', className: 'rounded-full' }, 'Am Telefon geklärt')}</div></div>}
       <div className="flex flex-wrap gap-2 border-t pt-4">{da && <Anruf b={b} size="sm" />}<Button size="sm" variant="outline" className="rounded-full text-destructive" onClick={() => tu('cancel', { id: b.id }, { ok: 'Abgelehnt. Die Zeit ist wieder frei.' })}><X />Ablehnen</Button>
         {da && stumm({ size: 'sm', variant: 'outline', className: 'rounded-full' }, 'Ohne Nachricht bestätigen')}</div></>;
   }
   return <>
+    <Fehlt b={b} />
     {da ? <div className="grid gap-2"><b className="font-semibold">{art === 'eilig' ? 'Jetzt mitteilen per' : 'Schreiben per'}</b><Wege label={KIND[kind]} b={b} kind={kind} {...ohne} /></div> : <Anruf b={b} size="lg" variant="default" />}
     <div className="flex flex-wrap gap-2 border-t pt-4">{da && <Anruf b={b} size="sm" />}{GEKLAERT.includes(kind) ? <Geklaert b={b} kind={kind} size="sm" /> : <Button size="sm" variant="outline" className="rounded-full" onClick={() => tu('mark', { id: b.id, kind, how: 'weg' }, { ok: 'Aus der Liste genommen.' })}><Check />{art === 'eilig' ? 'Weiß Bescheid' : 'Nicht nötig'}</Button>}</div>
     {['absage', 'abgelehnt'].includes(kind) && <Frueher d={b.d} s={b.s} />}</>;

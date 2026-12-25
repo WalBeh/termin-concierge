@@ -1006,6 +1006,8 @@ export class Salon extends DurableObject {
         this.save({ ...b, msg: { ...b.msg, [x.kind]: x.how === 'weg' ? 'weg' : 'auf' }, err: '' }); break;
       case 'seen': need(); this.save({ ...b, news: '', err: '' }); break;
       case 'lang': need(); must(c.sprachen.an.includes(x.lang), 'Diese Sprache ist nicht aktiv.'); this.save({ ...b, lang: x.lang }); break;
+      // Adresse nachtragen, zum Beispiel am Telefon erfragt. Ab dann gehen Nachrichten per E-Mail raus, wenn das eingerichtet ist.
+      case 'email': { need('req', 'ok', 'vor'); must(b.src !== 'priv', 'Das ist deine eigene Zeit.'); const email = str(x.email, 120).toLowerCase(); must(isMail(email), 'Bitte prüf die E-Mail-Adresse.'); undo = this.snap(b); this.save({ ...b, email }); break; }
       case 'notiz': need(); this.save({ ...b, notiz: str(x.notiz, 300) }); break;
       // Der Kunde hat zugestimmt, dass seine Zeiten länger bekannt bleiben, oder er möchte es nicht mehr
       case 'merken': {
