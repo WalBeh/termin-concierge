@@ -36,7 +36,7 @@ Mehr dazu unter [Bestätigung](/docs/buchen/bestaetigung/).
 | Im Kalender | Bedeutung | Zeit belegt? |
 | --- | --- | --- |
 | Jemand bucht gerade online | Zeit ist gewählt, das Formular ist offen. Höchstens 10 Minuten. | ja |
-| Anfrage | Wartet auf dich. Läuft nicht von selbst ab. | ja |
+| Anfrage | Wartet auf dich. Ohne Antwort wird die Zeit nach 2 Tagen wieder frei. | ja |
 | wartet auf Kunde | Der Kunde muss den Link antippen. Höchstens 30 Minuten. | ja |
 | Zahlung läuft | Der Kunde ist auf der Zahlungsseite. | ja |
 | online, von dir | Der Termin steht. | ja |

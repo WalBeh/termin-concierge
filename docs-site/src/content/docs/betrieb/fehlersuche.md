@@ -22,7 +22,7 @@ description: Häufige Meldungen und was dagegen hilft.
 2. Ist an diesem Tag geöffnet, kein Urlaub und kein Feiertag?
 3. Begrenzt ein [Buchungsprofil](/docs/verwaltung/buchungsprofile/) den Tag? Das steht im Kalender über dem Tagesplan. Dort steht auch, ob die Grenze pro Woche erreicht ist.
 4. Passt das Angebot samt Pause noch in eine Lücke?
-5. Warten schon 8 Anfragen auf dich?
+5. Warten schon 20 Anfragen auf dich?
 6. Hat der Kunde schon zwei offene Termine?
 
 ## E-Mails kommen nicht an

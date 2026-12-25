@@ -30,7 +30,7 @@ export default defineConfig({
         gruppe('Absagen und Verschieben', 'absagen', ['kunde', 'betrieb', 'sonderfaelle', 'mehrere-tage']),
         gruppe('Einstellungen', 'einstellungen', ['angebot', 'zeitplanung', 'zeiten', 'online-buchung', 'auftritt', 'sprachen']),
         gruppe('Verbindungen', 'verbindungen', ['email', 'whatsapp', 'anzahlung', 'apple-kalender']),
-        gruppe('Architektur und Betrieb', 'betrieb', ['architektur', 'installation', 'aktualisieren', 'sicherheit', 'datenschutz', 'fehlersuche']),
+        gruppe('Architektur und Betrieb', 'betrieb', ['architektur', 'installation', 'aktualisieren', 'sicherheit', 'wiederherstellen', 'datenschutz', 'fehlersuche']),
         gruppe('Nachschlagen', '', ['faq', 'changelog']),
       ],
     }),

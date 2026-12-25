@@ -5,6 +5,8 @@ description: Neue Version einspielen, Adresse wechseln, Passwort zurücksetzen.
 
 ## Neue Version
 
+Lade vorher eine [Sicherung](/docs/betrieb/wiederherstellen/) herunter. Das geht ab Version 2.25.
+
 1. Den Ordner `public` löschen. Darin liegt nur die alte fertige Oberfläche.
 2. Die neue Version in denselben Ordner entpacken und Dateien ersetzen. `.installation.json` bleibt dabei erhalten.
 3. Ausführen:

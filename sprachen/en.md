@@ -190,7 +190,8 @@ flagge: gb
 - termin.steht.text: All set, we look forward to seeing you.
 - termin.anfrage: Thank you, we have your request
 - termin.anfrage.text: The appointment is confirmed once {betrieb} accepts it.
-- termin.anfrage.mehr: There’s nothing more to do, we’ll message you on WhatsApp or by text. Until then we’re holding the time for you.
+- termin.anfrage.mehr: There’s nothing more to do, we’ll message you on WhatsApp or by text.
+- termin.anfrage.bis: We’re holding the time for you until {bis}. If you haven’t heard from us by then, please pick a new time or give us a call.
 - termin.offen: One more tap to confirm your appointment
 - termin.bestaetigen: Confirm appointment
 - termin.fast: Almost there!
@@ -202,6 +203,8 @@ flagge: gb
 - termin.zahlen: Go to payment, {preis}
 - termin.vorbei: Thank you for your visit!
 - termin.abgesagt: Appointment cancelled
+- termin.verfallen: Request expired
+- termin.verfallen.text: Unfortunately {betrieb} couldn’t answer your request in time. The appointment is not confirmed, and the time is free again. Please pick a new one or give us a call.
 - termin.fehlt: Appointment not found
 - termin.neu: Book a new appointment
 - termin.frei: Thanks for letting us know. The time is free again, and you’re welcome any time.

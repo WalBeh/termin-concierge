@@ -1,5 +1,5 @@
 // Einstellungen: eine Liste, jeder Punkt öffnet eine eigene Seite. Die Einrichtung benutzt dieselben Formulare.
-import { Archive, ArrowLeft, Ban, Bot, CalendarDays, Check, ChevronRight, CircleAlert, Clock, ConciergeBell, CreditCard, Gauge, Globe, KeyRound, Languages, ListChecks, LogOut, Mail, MessageCircle, MessageCircleQuestion, Package, Paintbrush, Palmtree, Store, Trash2, X } from 'lucide-react';
+import { Archive, DatabaseBackup, ArrowLeft, Ban, Bot, CalendarDays, Check, ChevronRight, CircleAlert, Clock, ConciergeBell, CreditCard, Gauge, Globe, KeyRound, Languages, ListChecks, LogOut, Mail, MessageCircle, MessageCircleQuestion, Package, Paintbrush, Palmtree, Store, Trash2, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +18,7 @@ import { POST, T, fehlend, grund, now, useApp, wann } from './kern.js';
 import { KundeLoeschenSeite } from './loeschen.jsx';
 import { Profile } from './profile.jsx';
 import { Sperrliste } from './sperre.jsx';
+import { Sicherung } from './sicherung.jsx';
 import { AlteDaten } from './schluessel.jsx';
 import { Form, Link, Speichern } from './teile.jsx';
 
@@ -74,7 +75,9 @@ export function Online() {
     <Schalter checked={cfg.adrSpaet} onCheckedChange={v => tu('cfg', { set: { adrSpaet: v } }, { ok: v ? 'Kunden sehen die Adresse erst, wenn der Termin steht.' : 'Die Adresse steht wieder offen auf der Seite.' })} hint="Bei Anfragen also erst nach deiner Zusage. Im Impressum steht, was du bei „Dein Betrieb“ einträgst. Einen anderen Treffpunkt trägst du beim Angebot ein.">Adresse erst zeigen, wenn der Termin steht</Schalter>
     <Profile />
     <div className="grid gap-2 border-t pt-5"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Online gebucht pro Woche</span><Auswahl aria-label="Pro Woche" value={cfg.prof.max} onChange={max => tu('cfg', { set: { prof: { max } } }, { leise: true })} list={[...new Set([0, 3, 5, 8, 10, 15, 20, cfg.prof.max])].sort((a, b) => a - b).map(x => [x, x ? 'höchstens ' + x : 'unbegrenzt'])} /></div>
-      <p className="text-sm text-muted-foreground">Gilt zusätzlich zu den Profilen und zählt nur online gebuchte Termine. In dieser Woche {n === 1 ? 'ist es 1' : `sind es ${n}`}.</p></div></div>;
+      <p className="text-sm text-muted-foreground">Gilt zusätzlich zu den Profilen und zählt nur online gebuchte Termine. In dieser Woche {n === 1 ? 'ist es 1' : `sind es ${n}`}.</p></div>
+    <div className="grid gap-2 border-t pt-5"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Anfragen beantworten innerhalb von</span><Auswahl aria-label="Anfragen beantworten innerhalb von" value={cfg.anfrageFrist} onChange={anfrageFrist => tu('cfg', { set: { anfrageFrist } }, { leise: true })} list={[[12, '12 Stunden'], [24, '24 Stunden'], [48, '2 Tagen'], [72, '3 Tagen'], [168, 'einer Woche']]} /></div>
+      <p className="text-sm text-muted-foreground">Antwortest du nicht rechtzeitig, wird die Zeit wieder frei, und der Kunde liest das auf seiner Seite. An geschlossenen Tagen läuft nichts ab. Gilt für neue Anfragen.</p></div></div>;
 }
 export function Urlaub() {
   const { cfg, tu, rows, oeffne } = useApp(), n = now(), [w, set] = useState({ from: T.add(n.d, 1), to: T.add(n.d, 1), note: 'Urlaub' }), len = T.diff(w.from, w.to) + 1, hit = rows.filter(b => ['ok', 'req', 'vor'].includes(b.st) && b.src !== 'priv' && b.d >= w.from && b.d <= w.to);
@@ -121,12 +124,12 @@ function zeitenKurz(open) {
   return (folge ? `${n(tage[0])} bis ${n(tage.at(-1))}` : tage.map(n).join(', ')) + (gleich ? `, ${T.hm(open[tage[0]][0])} bis ${T.hm(open[tage[0]][1])}` : ', verschieden');
 }
 const urlaubKurz = cfg => { const a = cfg.away.filter(a => a.to >= now().d).sort((x, y) => x.from.localeCompare(y.from))[0]; return a ? `${a.note}, ${a.from === a.to ? T.dateText(a.from) : `${T.dateText(a.from)} bis ${T.dateText(a.to)}`}` : 'Nichts eingetragen'; };
-const seiten = ({ cfg, on, beiseite }, auf) => [
+const seiten = ({ cfg, on, beiseite, gesichert }, auf) => [
   ['Termine und Zeiten', [['online', Globe, 'Online-Buchung', `Profil „${T.profil({ ...cfg, tage: {} }).name}“`, Online, anaus(cfg.web)], ['zeiten', Clock, 'Öffnungszeiten', zeitenKurz(cfg.open), Zeiten], ['urlaub', Palmtree, 'Urlaub und freie Tage', urlaubKurz(cfg), Urlaub], ['planung', Gauge, 'Zeitplanung', `${cfg.slot} Min. je Termin, Sicherheit ${cfg.sicher > 0 ? '+' : ''}${cfg.sicher} %`, Planung]]],
   ['Angebot und Buchung', [['leistungen', ListChecks, 'Angebote und Preise', cfg.services.length + (cfg.services.length === 1 ? ' Angebot' : ' Angebote'), Leistungen], ['fragen', MessageCircleQuestion, 'Fragen beim Buchen', cfg.felder.length ? `${cfg.felder.length} eigene` : 'Nur Name und Nummer', Fragen], ['produkte', Package, 'Artikel zum Mitnehmen', 'Kunden wählen sie beim Buchen dazu', Produkte, anaus(cfg.produkte.an)], ['dep', CreditCard, 'Anzahlung', 'Beim Buchen über Stripe', Anzahlung, anaus(on.dep)]]],
   ['Dein Auftritt', [['betrieb', Store, 'Dein Betrieb', 'Name, Adresse, Impressum', BetriebSeite], ['aussehen', Paintbrush, 'Aussehen', 'Design, Farbe, Logo', Aussehen], ['sprachen', Languages, 'Sprachen', cfg.sprachen.an.length === 1 ? 'Eine Sprache' : `${cfg.sprachen.an.length} Sprachen`, Sprachen]]],
   ['Nachrichten und Kalender', [['mail', Mail, 'E-Mail an Kunden', 'Bestätigung und Erinnerung', EMail, anaus(on.mail)], ['wa', MessageCircle, 'WhatsApp automatisch', 'Über ein Firmenkonto bei Meta', AutoWhatsApp, anaus(on.wa)], ['concierge', ConciergeBell, 'Concierge informieren', 'Nachricht zu Beginn und am Ende', Concierge, anaus(cfg.concierge.an)], ['kalender', CalendarDays, 'Apple-Kalender', 'Termine auf iPhone und Mac', KalenderAbo]]],
-  ['Kundendaten und Sicherheit', [['sperre', Ban, 'Gesperrte Kunden', cfg.sperrliste.length ? `${cfg.sperrliste.length} gesperrt` : 'Niemand gesperrt', Sperrliste], ['loeschen', Trash2, 'Kundendaten löschen', 'Wenn ein Kunde es verlangt', KundeLoeschenSeite], ...(beiseite.length || auf === 'alte' ? [['alte', Archive, 'Alte Kundendaten', 'Alten Schlüssel eintragen', AlteDaten, ['beiseitegelegt']]] : []), ['bot', Bot, 'Schutz vor Robotern', 'Gegen Massenbuchungen', Schutz], ['pw', KeyRound, 'Passwort ändern', 'Für die Verwaltung', Passwort]]],
+  ['Kundendaten und Sicherheit', [['sperre', Ban, 'Gesperrte Kunden', cfg.sperrliste.length ? `${cfg.sperrliste.length} gesperrt` : 'Niemand gesperrt', Sperrliste], ['loeschen', Trash2, 'Kundendaten löschen', 'Wenn ein Kunde es verlangt', KundeLoeschenSeite], ['sicherung', DatabaseBackup, 'Sicherung', gesichert ? `Zuletzt am ${T.dateText(T.wien(gesichert).d)}` : 'Noch keine', Sicherung], ...(beiseite.length || auf === 'alte' ? [['alte', Archive, 'Alte Kundendaten', 'Alten Schlüssel eintragen', AlteDaten, ['beiseitegelegt']]] : []), ['bot', Bot, 'Schutz vor Robotern', 'Gegen Massenbuchungen', Schutz], ['pw', KeyRound, 'Passwort ändern', 'Für die Verwaltung', Passwort]]],
 ];
 const BetriebSeite = () => <div className="grid gap-5"><Betrieb /><p className="text-sm text-muted-foreground">Daraus entstehen <Link href="/impressum">Impressum</Link> und <Link href="/datenschutz">Datenschutz</Link>. Beides sind Entwürfe, lass sie vor dem Start prüfen, zum Beispiel bei deiner Kammer.</p></div>;
 // Wo die Liste am Handy stand, bevor von dort eine Seite aufging

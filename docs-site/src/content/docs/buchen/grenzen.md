@@ -8,7 +8,7 @@ Diese Grenzen sind fest eingebaut. Sie gelten nur für Kunden, nie für das, was
 | Grenze | Wert |
 | --- | --- |
 | Offene Termine je Handynummer oder E-Mail | 2 |
-| Offene Anfragen insgesamt | 8 |
+| Offene Anfragen insgesamt | 20 |
 | Buchungen, die auf Bestätigung warten | 10 gleichzeitig, 50 am Tag |
 | Buchungen, die auf Zahlung warten | 10 gleichzeitig |
 | Buchungen je Internetanschluss | 15 am Tag |
