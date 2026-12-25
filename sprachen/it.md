@@ -68,6 +68,7 @@ flagge: it
 ## Auswahl
 
 - wahl.leistung: Cosa possiamo fare per te?
+- wahl.ki: Tradotto in parte con l’IA
 - wahl.wann: Quando ti va bene?
 - wahl.tipp: La nostra proposta per te
 - wahl.tipp.ja: Va bene, lo prendo

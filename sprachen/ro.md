@@ -68,6 +68,7 @@ flagge: ro
 ## Auswahl
 
 - wahl.leistung: Ce putem face pentru dvs.?
+- wahl.ki: Tradus parțial cu ajutorul IA
 - wahl.wann: Când vi se potrivește?
 - wahl.tipp: Propunerea noastră pentru dvs.
 - wahl.tipp.ja: Mi se potrivește

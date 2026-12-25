@@ -68,6 +68,7 @@ flagge: ba
 ## Auswahl
 
 - wahl.leistung: Šta možemo učiniti za vas?
+- wahl.ki: Djelimično prevedeno pomoću AI
 - wahl.wann: Kada vam odgovara?
 - wahl.tipp: Naš prijedlog za vas
 - wahl.tipp.ja: Odgovara mi

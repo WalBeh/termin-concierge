@@ -11,6 +11,7 @@ import '../gemeinsam/suche.js';
 import '../gemeinsam/kunden.js';
 import * as K from './krypto.js';
 import * as D from './dienste.js';
+import { PAKET as KI_PAKET } from './uebersetzer.js';
 import { tresor, istZu, gueltig } from './tresor.js';
 import { terminDatei, aboDatei } from './kalender.js';
 import { kennung } from './kennung.js';
@@ -28,7 +29,7 @@ const START = {
   salon: { name: 'Mein Betrieb', slogan: '', taetigkeit: '', kammer: '', owner: '', street: '', city: '', phone: '', whatsapp: '', email: '', uid: '' },
   look: { design: 'shadcn', farbe: F.STANDARD, icon: 'calendar-days', logo: 0 }, sprachen: { std: 'de', an: ['de'] },
   mail: { from: '', ok: false, aus: false }, dep: { on: false, amount: 20 }, wa: { on: false, phoneId: '', wabaId: '' }, bot: { site: '' }, base: '',
-  concierge: { an: false, phone: '', adr: true, weg: 'wa' }, sperrliste: [], anfrageFrist: 48, adrSpaet: false, aboNeutral: false,
+  concierge: { an: false, phone: '', adr: true, weg: 'wa' }, sperrliste: [], anfrageFrist: 48, adrSpaet: false, aboNeutral: false, uebersetzen: true,
 };
 // Einstellungen aus Version 1 (nur Friseur, Deutsch und Türkisch, eine Dauer für alles) in die heutige Form bringen
 const ICONS = Object.fromEntries(B.BRANCHEN[0].services.map(s => [s.id, s.icon]));
@@ -43,6 +44,7 @@ const MEINE = 5; // so viele kommende Termine merkt sich ein Browser
 const CFG_ZU = ['sperrliste', 'concierge']; // Einstellungen, die verschlüsselt gespeichert werden
 const LESBAR = ['pay', 'dur', 'plan']; // was von einem Termin neben Tag, Uhrzeit, Stand und Frist lesbar gespeichert wird
 const BEISEITE_TAGE = 180; // so lange bleiben Daten eines verlorenen Schlüssels höchstens liegen
+const KI_AM_TAG = 150, KI_ZUGLEICH = 3, KI_VERSUCHE = 3; // Übersetzungen am Tag (je zwei Anfragen), Sprachen gleichzeitig, und wie oft ein Text versucht wird, bevor das Original stehen bleibt
 const NACHFRIST = 14; // so viele Tage nach dem passenden Tag verfällt eine Erinnerung, die nicht verschickt werden konnte
 // Am Telefon geklärt heißt: Der Kunde kennt Termin, Zeit und Dauer. Dann erledigen sich alle drei Nachrichten auf einmal.
 const GEKLAERT = ['steht', 'verschoben', 'laenger'];
@@ -284,18 +286,70 @@ export class Salon extends DurableObject {
     for (const r of this.sql.exec("SELECT v FROM werte WHERE k LIKE 'sprache:%'").toArray()) { const p = JSON.parse(r.v), i = l.findIndex(x => x.code === p.meta.code); if (i < 0) l.push({ ...p.meta, dabei: false }); else l[i] = { ...l[i], ...p.meta, geaendert: Object.keys(p.texte).length > 0 }; }
     return l.map(x => /^de(-sie)?$/.test(x.code) && !this.eigen(x.code)?.meta.flagge ? { ...x, flagge: c.land.toLowerCase() } : x);
   }
-  // Texte einer Sprache: eigene Änderungen vor dem mitgelieferten Paket, was fehlt, bleibt in der Standardsprache
+  // Texte einer Sprache: eigene Änderungen vor dem mitgelieferten Paket, dann die KI. Was fehlt, bleibt in der Standardsprache
   texte(code, c = this.cfg(), luecken) {
-    const da = x => PAKETE[x] || this.eigen(x), namen = B.inhalte(c), eins = x => {
-      const t = { ...PAKETE[x]?.texte, ...this.eigen(x)?.texte }, e = this.eigen(x)?.texte || {};
-      // Übersetzte Namen aus den Vorlagen gelten nur, solange der Betrieb den Namen nicht geändert hat
-      for (const k in t) if (k.startsWith('inhalt.') && (!(k in namen) || (!(k in e) && namen[k] !== B.ORIGINAL[k]))) delete t[k];
-      return t;
-    };
+    const da = x => PAKETE[x] || this.eigen(x), namen = B.inhalte(c), eins = x => { const t = this.vonHand(x, c); if (c.uebersetzen) for (const [k, v] of Object.entries(this.kiTexte(x, c))) t[k] ??= v; return t; };
     if (!da(code)) code = c.sprachen.std;
     const t = eins(code); if (/^de/.test(code)) for (const k in namen) t[k] ??= namen[k];
     if (luecken) return t;
     return { ...DE, ...namen, ...(da(c.sprachen.std) ? eins(c.sprachen.std) : {}), ...t };
+  }
+  // Nur was Menschen übersetzt haben: das mitgelieferte Paket und eigene Änderungen
+  vonHand(code, c) {
+    const namen = B.inhalte(c), e = this.eigen(code)?.texte || {}, t = { ...PAKETE[code]?.texte, ...e };
+    // Übersetzte Namen aus den Vorlagen gelten nur, solange der Betrieb den Namen nicht geändert hat
+    for (const k in t) if (k.startsWith('inhalt.') && (!(k in namen) || (!(k in e) && namen[k] !== B.ORIGINAL[k]))) delete t[k];
+    return t;
+  }
+
+  /* ---------- Übersetzung mit KI ----------
+     Läuft nach dem Speichern im Hintergrund. Speichern, Anzeigen und Buchen warten nie darauf. Klappt sie nicht, sehen Kunden das Original.
+     Unter „ki:<Sprache>“ steht zu jedem Text das Original, aus dem er entstanden ist. Ändert es sich, gilt die Übersetzung von selbst nicht mehr. */
+  ki(code) { return this.get('ki:' + code, {}); }
+  kiQuelle(code, c) { return { ...(PAKETE[code] ? {} : { 'wahl.ki': DE['wahl.ki'] }), ...B.inhalte(c) }; } // in einer eigenen Sprache fehlt sonst vielleicht der Hinweis auf die KI
+  kiTexte(code, c) { const ki = this.ki(code), q = this.kiQuelle(code, c); return Object.fromEntries(Object.entries(ki).filter(([k, x]) => x.text && x.von === q[k]).map(([k, x]) => [k, x.text])); }
+  // Der Betrieb schreibt in seiner Standardsprache. Ist die nicht Deutsch, tippt er vielleicht trotzdem Deutsch, dann entscheidet die KI je Text.
+  kiZiele(c) { return c.uebersetzen && c.sprachen.an.length > 1 ? c.sprachen.an.filter(x => !(/^de/.test(c.sprachen.std) && /^de/.test(x))) : []; }
+  kiOffen(c) {
+    const sv = this.get('sv', 0); if (this.kiMerk?.sv === sv) return this.kiMerk.l;
+    const l = this.kiZiele(c).map(code => {
+      const q = this.kiQuelle(code, c), t = this.vonHand(code, c), ki = this.ki(code);
+      return { code, keys: Object.keys(q).filter(k => t[k] == null && !(/^de/.test(code) && q[k] === B.ORIGINAL[k]) && !(ki[k]?.von === q[k] && (ki[k].text || ki[k].nein >= KI_VERSUCHE))) };
+    }).filter(x => x.keys.length);
+    this.kiMerk = { sv, l }; return l;
+  }
+  // Sieht ein Kunde in dieser Sprache etwas, das die KI übersetzt hat?
+  kiSichtbar(code, c) { if (!c.uebersetzen) return false; const n = B.inhalte(c), t = this.vonHand(code, c); return Object.entries(this.kiTexte(code, c)).some(([k, v]) => k in n && t[k] == null && v !== n[k]); }
+  uebersetze() {
+    if (this.halt) return; // angehalten: nichts verschicken
+    return this.kiLauf ||= this.kiRunde().finally(() => { this.kiLauf = null; });
+  }
+  async kiRunde() {
+    for (let i = 0; i < 80; i++) {
+      const c = this.cfg(), l = this.kiOffen(c), stand = this.get('kiStand'); if (!l.length) { if (stand) { this.del('kiStand'); this.push(c); } break; }
+      if (stand?.ab > Date.now()) break;
+      const fehler = (await Promise.allSettled(l.slice(0, KI_ZUGLEICH).map(o => this.kiSprache(o, c)))).filter(r => r.status === 'rejected').map(r => r.reason);
+      if (!fehler.length) { if (stand) { this.del('kiStand'); this.push(); } continue; }
+      const n = (stand?.n || 0) + 1, voll = fehler.some(e => e.code === 'kontingent'); if (!fehler.every(e => e instanceof D.DienstFehler)) console.error('Übersetzung: ' + fehler[0]?.name);
+      this.set('kiStand', { n, grund: voll ? 'kontingent' : 'dienst', ab: voll ? D.neuerTag() + Math.random() * 20 * MIN : Date.now() + MIN * 5 ** Math.min(n, 4) }); this.push(); break;
+    }
+    await this.wake();
+  }
+  async kiSprache({ code, keys }, c) {
+    if (!this.limit('ki', KI_AM_TAG, DAY)) throw new D.DienstFehler('Für heute sind es genug Übersetzungen.', 429, 'kontingent');
+    const q = this.kiQuelle(code, c), texte = Object.fromEntries(keys.slice(0, KI_PAKET).map(k => [k, q[k]])), gut = await D.uebersetze(this.env, this.sprachen(c).find(x => x.code === code), texte, c.salon.taetigkeit);
+    // Inzwischen kann der Betrieb weitergearbeitet haben. Behalten wird, was noch zum Original passt.
+    const jetzt = this.kiQuelle(code, this.cfg()), ki = Object.fromEntries(Object.entries(this.ki(code)).filter(([k, x]) => x.von === jetzt[k]));
+    for (const [k, von] of Object.entries(texte)) if (jetzt[k] === von) ki[k] = gut[k] ? { von, text: gut[k] } : { von, nein: (ki[k]?.nein || 0) + 1 };
+    this.set('ki:' + code, ki); this.set('sv', this.get('sv', 0) + 1); this.push();
+  }
+  // Für die Verwaltung: ein Angebot in allen Sprachen, und woher der Text stammt. eigen: vom Betrieb, ki: automatisch, fest: mitgeliefert, null: Kunden sehen das Original
+  uebersetzungen(id) {
+    const c = this.cfg(), s = c.services.find(x => x.id === id); must(s, 'Dieses Angebot gibt es nicht.', 404); const an = c.sprachen.an.filter(x => x !== c.sprachen.std && !(/^de/.test(c.sprachen.std) && /^de/.test(x)));
+    return { sprachen: an.map(code => {
+      const e = this.eigen(code)?.texte || {}, t = this.vonHand(code, c), ki = c.uebersetzen ? this.kiTexte(code, c) : {}, { name, flagge } = this.sprachen(c).find(x => x.code === code);
+      return { code, name, flagge, texte: ['inhalt.leistung.' + id, ...(s.info ? [`inhalt.leistung.${id}.info`] : [])].map(key => ({ key, text: t[key] ?? ki[key] ?? '', art: key in e ? 'eigen' : t[key] != null ? 'fest' : ki[key] ? 'ki' : null })) };
+    }) };
   }
   waehle(wunsch, req, c) { // Wunsch des Kunden, sonst Sprache des Browsers, sonst Standard
     const an = c.sprachen.an, kurz = x => x.split('-')[0]; if (an.includes(wunsch)) return wunsch;
@@ -305,7 +359,7 @@ export class Salon extends DurableObject {
   paket(code, c = this.cfg()) {
     const meta = this.sprachen(c).find(x => x.code === code); must(meta, 'Diese Sprache gibt es nicht.', 404);
     const v = vorlage(c), t = this.texte(code, c, true);
-    return { meta, texte: t, md: S.schreibe(meta, t, plan(c), true), fehlt: Object.keys(v).filter(k => !t[k]), eigen: Object.keys(this.eigen(code)?.texte || {}) };
+    return { meta, texte: t, md: S.schreibe(meta, t, plan(c), true), fehlt: Object.keys(v).filter(k => !t[k]), eigen: Object.keys(this.eigen(code)?.texte || {}), ki: c.uebersetzen ? Object.keys(this.kiTexte(code, c)).filter(k => this.vonHand(code, c)[k] == null) : [] };
   }
   preis(n, c, l) { return new Intl.NumberFormat(T.LOC(l), { style: 'currency', currencyDisplay: 'narrowSymbol', currency: c.land === 'CH' ? 'CHF' : 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n); }
 
@@ -332,7 +386,7 @@ export class Salon extends DurableObject {
       if (p === '/api/state' && !post) return json(this.pub(c));
       if (p === '/api/impressum' && !post) return json({ ...this.pub(c), salon: c.salon });
       const body = post ? await this.rumpf(req, p === '/api/admin/op' ? 700000 : p === '/api/admin/sicherung' && await this.session(req) ? 30e6 : 20000) : {};
-      if (p.startsWith('/api/sprache/') && !post) { const code = this.waehle(p.slice(13), req, c); return json({ code, texte: this.texte(code, c) }); }
+      if (p.startsWith('/api/sprache/') && !post) { const code = this.waehle(p.slice(13), req, c); return json({ code, texte: this.texte(code, c), ki: this.kiSichtbar(code, c) }); }
       if (p === '/api/logo') {
         const l = this.get('logo'); if (!l) return new Response(null, { status: 404 });
         return bildAntwort(l);
@@ -356,6 +410,7 @@ export class Salon extends DurableObject {
         if (!s) return json({ error: 'login', fresh: !this.get('passwort') }, 401);
         if (p === '/api/admin' && !post) return json(await this.verwaltung(url.origin));
         if (p.startsWith('/api/admin/sprache/') && !post) return json(this.paket(p.slice(19)));
+        if (p.startsWith('/api/admin/angebot/') && !post) return json(this.uebersetzungen(p.slice(19)));
         if (p === '/api/admin/op' && post) return await this.op(body, s);
         if (p === '/api/admin/sicherung') return post ? json(await this.einspielen(body)) : this.sicherung();
       }
@@ -417,7 +472,7 @@ export class Salon extends DurableObject {
     send('admin', '{"t":"neu"}');
   }
   // Nach jeder Änderung: alle offenen Seiten auffrischen, Nachrichten losschicken, Wecker stellen
-  async changed() { this.push(); await this.wake(); this.ctx.waitUntil(this.flush()); }
+  async changed() { this.push(); await this.wake(); this.ctx.waitUntil(this.flush()); this.ctx.waitUntil(this.uebersetze()); }
 
   /* ---------- Buchen ---------- */
   // regel: die Leistung mit ihrem Zeitraum und ihrer Pause
@@ -848,7 +903,8 @@ export class Salon extends DurableObject {
   nextTen() { const n = this.now(); return T.toMs(n.m < 600 ? n.d : T.add(n.d, 1), 600); }
   async wake() {
     const a = this.sql.exec("SELECT MIN(until) m FROM termine WHERE until IS NOT NULL AND st IN ('hold', 'verify', 'pay', 'vor', 'req')").one().m, b = this.sql.exec('SELECT MIN(ab) m FROM ausgang').one().m;
-    const t = Math.max(Date.now() + 500, Math.min(a ?? Infinity, b ?? Infinity, this.nextTen()));
+    const ki = this.kiOffen(this.cfg()).length ? this.get('kiStand')?.ab ?? Date.now() + 2 * MIN : Infinity; // falls die App mitten im Übersetzen neu startet
+    const t = Math.max(Date.now() + 500, Math.min(a ?? Infinity, b ?? Infinity, ki, this.nextTen()));
     if (await this.ctx.storage.getAlarm() !== t) await this.ctx.storage.setAlarm(t);
   }
   async alarm() {
@@ -857,7 +913,7 @@ export class Salon extends DurableObject {
     for (const b of this.rows("st = 'pay' AND until <= ?", Date.now())) await this.expirePay(b).catch(() => { const x = this.byId(b.id); if (x?.st === 'pay') this.save({ ...x, until: Date.now() + 5 * MIN }); });
     const n = this.now();
     if (n.m >= 600 && this.get('tag') !== n.d) { this.set('tag', n.d); this.remind(n); await this.folge(n).catch(e => console.error(e?.stack || e)); this.clean(n); }
-    this.push(); await this.flush(); await this.wake();
+    this.push(); await this.flush(); await this.wake(); this.ctx.waitUntil(this.uebersetze());
   }
   // Täglich um 10 Uhr: automatisch für morgen, zum Selberschicken schon für den nächsten offenen Tag
   remind(n) {
@@ -1004,8 +1060,8 @@ export class Salon extends DurableObject {
     // Die Adresse, unter der der Betrieb die App öffnet, steht in allen Links an Kunden. Eine eigene Domain gewinnt gegen workers.dev.
     if (c.base !== origin && (!c.base || !origin.endsWith('.workers.dev'))) { c = { ...c, base: origin }; this.setCfg(c); }
     if (!this.get('abo')) this.setAbo(K.random(24));
-    const { mail, wa, bot, ...rest } = c;
-    return { ts: Date.now(), version: VERSION, cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.length])), sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, probe: this.get('mailProbe')?.st && { st: this.get('mailProbe').st, grund: this.get('mailProbe').grund }, abo: `${c.base}/kalender/${this.aboSchluessel()}.ics`,
+    const { mail, wa, bot, ...rest } = c, offen = Object.fromEntries(this.kiOffen(c).map(x => [x.code, x.keys])), ki = this.get('kiStand'); this.ctx.waitUntil(this.uebersetze()); // nach einem Update gleich nachholen, was fehlt
+    return { ts: Date.now(), version: VERSION, cfg: { ...rest, mail, wa, bot }, has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])), sprachen: this.sprachen(c), luecken: Object.fromEntries(c.sprachen.an.filter(x => x !== c.sprachen.std).map(x => [x, this.paket(x, c).fehlt.filter(k => ki || !offen[x]?.includes(k)).length])), ki: { offen: Object.values(offen).flat().length, grund: ki?.grund || null }, sv: this.get('sv', 0), on: { mail: this.mailOn(c), wa: this.waOn(c), waFrei: this.waFrei(c), waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length, dep: this.depOn(c) }, probe: this.get('mailProbe')?.st && { st: this.get('mailProbe').st, grund: this.get('mailProbe').grund }, abo: `${c.base}/kalender/${this.aboSchluessel()}.ics`,
       rows: this.rows('d >= ?', T.add(n.d, -KEEP_DAYS)).map(({ consent, ip, sid, pi, url, ...b }) => b), offen: this.sql.exec("SELECT COUNT(*) n FROM ausgang WHERE art = 'refund'").one().n,
       gesichert: this.get('gesichert'), leer: this.leer(), stamm: this.stammleute(), beiseite: this.get('beiseite', []).map(({ satz, am, termine }) => ({ satz, am, termine, bis: am + BEISEITE_TAGE * DAY })) };
   }
@@ -1161,7 +1217,7 @@ export class Salon extends DurableObject {
         const tage = { ...c.tage }; for (let d = x.from < now.d ? now.d : x.from; d <= x.to; d = T.add(d, 1)) if (x.profil && x.profil !== c.std) tage[d] = x.profil; else delete tage[d];
         undo = this.snap(); this.back.tage = c.tage; this.setCfg({ ...c, tage }); break;
       }
-      case 'cfg': { const bilder = {}, n = this.patch(c, x.set || {}, bilder); this.veraltet(c, n); this.setCfg(n); this.bilder(n, bilder); this.set('sv', this.get('sv', 0) + 1); break; }
+      case 'cfg': { const bilder = {}, n = this.patch(c, x.set || {}, bilder), eigene = this.veraltet(c, n, true); if (x.fragen && eigene.length) return json({ ok: true, frage: eigene }); if (!x.behalten) this.veraltet(c, n); if (this.get('kiStand')?.grund === 'dienst') this.del('kiStand'); this.setCfg(n); this.bilder(n, bilder); this.set('sv', this.get('sv', 0) + 1); break; }
       case 'branche': {
         const v = B.BRANCHEN.find(v => v.id === x.branche); must(v, 'Diese Vorlage gibt es nicht.');
         const n = { ...c, branche: v.id, services: v.services, felder: v.felder, open: v.open, plaetze: v.plaetze, slot: v.slot, sicher: 0, produkte: { an: false, liste: v.produkte }, look: { ...c.look, icon: v.icon }, salon: { ...c.salon, taetigkeit: v.taetigkeit, kammer: v.kammer },
@@ -1180,6 +1236,7 @@ export class Salon extends DurableObject {
         if (x.probe) return json({ ok: true, ...out });
         must(this.eigen(code) || this.sprachen(c).length < 40, 'Mehr als 40 Sprachen gehen nicht.');
         const alt = { ...PAKETE[code]?.texte }, neu = PAKETE[code] ? Object.fromEntries(Object.entries(gut).filter(([k, v]) => alt[k] !== v)) : gut;
+        const e = this.eigen(code)?.texte || {}, ki = this.kiTexte(code, c); for (const k in neu) if (!(k in e) && ki[k] === neu[k]) delete neu[k]; // was die KI geschrieben hat, wird durch Herunterladen und Einfügen nicht zu einem eigenen Text
         this.set('sprache:' + code, { meta: { code, name: str(p.meta.name, 40), flagge: p.meta.flagge }, texte: neu }); this.set('sv', this.get('sv', 0) + 1); break;
       }
       case 'spracheText': { // einzelnen Text ändern, leer = zurück zum mitgelieferten
@@ -1188,9 +1245,14 @@ export class Salon extends DurableObject {
         if (!t) delete e.texte[x.key]; else { must(S.platzhalter(t) === S.platzhalter(v[x.key]), `Diese Platzhalter müssen im Text vorkommen: ${S.platzhalter(v[x.key]) || 'keine'}`); e.texte[x.key] = t; }
         this.set('sprache:' + x.code, e); this.set('sv', this.get('sv', 0) + 1); break;
       }
+      case 'kiJetzt': { // auf Wunsch gleich noch einmal, auch was die KI schon aufgegeben hatte
+        must(this.limit('kiJetzt', 10, HOUR), 'Das hast du gerade schon ein paar Mal versucht. Bitte warte eine Stunde.', 429); this.del('kiStand');
+        for (const code of this.kiZiele(c)) this.set('ki:' + code, Object.fromEntries(Object.entries(this.ki(code)).filter(([, v]) => v.text)));
+        this.set('sv', this.get('sv', 0) + 1); break;
+      }
       case 'spracheWeg': {
         must(PAKETE[x.code] || !c.sprachen.an.includes(x.code), 'Schalte die Sprache zuerst aus.');
-        this.del('sprache:' + x.code); this.set('sv', this.get('sv', 0) + 1); break;
+        this.del('sprache:' + x.code); if (!PAKETE[x.code]) this.del('ki:' + x.code); this.set('sv', this.get('sv', 0) + 1); break;
       }
       case 'secret': {
         must(['resend', 'stripe', 'wa', 'bot', 'resendHook'].includes(x.name), 'Unbekannter Schlüssel.');
@@ -1256,10 +1318,11 @@ export class Salon extends DurableObject {
     }); });
     this.wv = { merk, l }; return l;
   }
-  // Ändert der Betrieb einen Namen, passen alte Übersetzungen davon nicht mehr
-  veraltet(alt, neu) {
-    const a = B.inhalte(alt), n = B.inhalte(neu), weg = Object.keys(n).filter(k => k in a && a[k] !== n[k]); if (!weg.length) return;
-    for (const { code } of this.sprachen(alt)) { const e = this.eigen(code); if (e && weg.some(k => k in e.texte)) { for (const k of weg) delete e.texte[k]; this.set('sprache:' + code, e); } }
+  // Ändert der Betrieb einen Namen, passen eigene Übersetzungen davon vielleicht nicht mehr. nurSehen: Welche Sprachen es träfe, ohne etwas zu löschen
+  veraltet(alt, neu, nurSehen) {
+    const a = B.inhalte(alt), n = B.inhalte(neu), weg = Object.keys(n).filter(k => k in a && a[k] !== n[k]), r = []; if (!weg.length) return r;
+    for (const { code, name } of this.sprachen(alt)) { const e = this.eigen(code); if (e && weg.some(k => k in e.texte)) { r.push(name); if (nurSehen) continue; for (const k of weg) delete e.texte[k]; this.set('sprache:' + code, e); } }
+    return r;
   }
   // Neue Bilder zu Angeboten speichern und löschen, was zu keinem Angebot mehr gehört
   bilder(c, neu = {}) {
@@ -1290,7 +1353,7 @@ export class Salon extends DurableObject {
       }
       else if (k === 'cancel') n.cancel = pick(v, [0, 12, 24, 48, 72], 'Bitte prüf die Absagefrist.');
       else if (k === 'anfrageFrist') n.anfrageFrist = pick(v, [12, 24, 48, 72, 168], 'Bitte prüf die Frist für Anfragen.');
-      else if (['web', 'frei', 'adrSpaet', 'aboNeutral'].includes(k)) n[k] = v === true;
+      else if (['web', 'frei', 'adrSpaet', 'aboNeutral', 'uebersetzen'].includes(k)) n[k] = v === true;
       else if (k === 'concierge') {
         const phone = str(v?.phone ?? n.concierge.phone, 30), an = (v?.an ?? n.concierge.an) === true; must(!phone || T.phoneOk(phone), 'Bitte prüf die Handynummer.'); must(!an || phone, 'Trag zuerst die Handynummer ein.');
         n.concierge = { an, phone, weg: pick(v?.weg ?? n.concierge.weg, ['wa', 'sms'], 'Ungültig.'), adr: (v?.adr ?? n.concierge.adr) === true };

@@ -29,6 +29,30 @@ Browser auf Kroatisch, Bosnisch oder Serbisch bekommen die gemeinsame Sprache. E
 
 Tipp auf den Stift neben der Sprache. Jeder Text lässt sich einzeln ändern und wieder zurücksetzen. Wörter in Klammern wie `{betrieb}` ersetzt die App, sie müssen im Text bleiben.
 
+## Angebote automatisch übersetzen
+
+Du legst Angebote auf Deutsch an. Sind weitere Sprachen eingeschaltet, übersetzt eine KI nach dem Speichern, was darin noch fehlt: Namen und Beschreibungen deiner Angebote, eigene Fragen, Artikel und den Satz unter deinem Namen. Ein zweites KI-Modell liest gegen. Das dauert je nach Zahl der Sprachen bis zu ein, zwei Minuten und geschieht einmal, nicht bei jedem Besuch.
+
+- **Ausbessern:** Im Angebot unter „In anderen Sprachen“ steht jeder Text zum Lesen und Ändern, alle anderen Texte über den Stift neben der Sprache. Was du selbst schreibst, überschreibt die KI nicht.
+- **Original geändert:** Die KI übersetzt neu. Hast du für ein Angebot eigene Übersetzungen, fragt die App vorher, ob sie noch passen.
+- **Hinweis für Kunden:** Wo die KI übersetzt hat, steht klein „Teilweise mit KI übersetzt“, in der Sprache des Kunden.
+- **Ausschalten:** Mit „Deine Texte mit KI übersetzen“ unter „Sprachen“. Kunden sehen dann das Original oder deine eigenen Übersetzungen.
+
+Eine KI macht Fehler, bei kleineren Sprachen eher als bei großen. Im Test war Ungarisch am schwächsten. Lies neue Texte durch oder lass sie jemanden lesen, der die Sprache spricht.
+
+### Wenn die Übersetzung ausfällt
+
+Speichern, Anzeigen und Buchen hängen nie davon ab. Fehlt eine Übersetzung, sehen Kunden das Original.
+
+| Was ist los? | Was die App macht |
+| --- | --- |
+| Eines der beiden Modelle fällt aus | Sie nimmt, was das andere liefert. |
+| Beide fallen aus | Sie versucht es später von selbst wieder. |
+| Das kostenlose Kontingent ist verbraucht | Am nächsten Tag geht es von selbst weiter. |
+| Die Antwort passt nicht, zum Beispiel mit anderen Zahlen oder fremder Schrift | Die App verwirft sie. Nach drei Versuchen bleibt das Original stehen. |
+
+Unter „Sprachen“ siehst du, wenn etwas wartet, und kannst es gleich noch einmal versuchen. Was es kostet, steht unter [Kosten und Grenzen](/docs/betrieb/kosten/#übersetzung).
+
 ## Neue Sprache
 
 1. „Neue Sprache mit KI“ öffnen und die Sprache eintragen.

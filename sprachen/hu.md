@@ -68,6 +68,7 @@ flagge: hu
 ## Auswahl
 
 - wahl.leistung: Miben segíthetünk?
+- wahl.ki: Részben MI fordította
 - wahl.wann: Mikor felel meg Önnek?
 - wahl.tipp: A mi javaslatunk
 - wahl.tipp.ja: Megfelel, kérem

@@ -33,6 +33,12 @@ Stand 25. Dezember 2026. Cloudflare kann das ändern, es gelten die Seiten dort:
 - Die Tagesgrenzen beginnen um 00:00 UTC neu. In Wien ist das 1 Uhr, im Sommer 2 Uhr.
 - Seiten, Bilder und Schriften liefert Cloudflare direkt aus. Sie zählen nicht mit. Ausnahme: Nach einem [Umzug auf eine andere Adresse](/docs/betrieb/aktualisieren/#andere-adresse) läuft auch jede Seite durch den Worker und zählt.
 
+## Übersetzung
+
+Die [Übersetzung deiner Angebote](/docs/einstellungen/sprachen/#angebote-automatisch-übersetzen) läuft über Workers AI bei Cloudflare. Kostenlos sind [10.000 „Neurons“ am Tag](https://developers.cloudflare.com/workers-ai/platform/pricing/) für das ganze Konto. Zwölf kurze Texte brauchen je Sprache rund 110 davon, gemessen in vier Sprachen. In acht Sprachen wären das knapp 900.
+
+Kosten entstehen nur, wenn du Texte änderst oder eine Sprache einschaltest, nie durch Besucher. Im kostenlosen Tarif hört die Übersetzung an der Grenze einfach auf, alles andere läuft weiter. Im bezahlten Tarif kostet mehr Verbrauch 0,011 US-Dollar je 1.000 Neurons. Die App fragt höchstens 300-mal am Tag an.
+
 ## Was passiert, wenn eine Grenze erreicht ist
 
 Anfragen können dann fehlschlagen. Kunden können in dieser Zeit nicht buchen, und auch die Verwaltung kann ausfallen, bis die Grenze neu beginnt. Gespeicherte Termine bleiben erhalten. Bei den Zeilen startet der Speicher bis dahin gar nicht.

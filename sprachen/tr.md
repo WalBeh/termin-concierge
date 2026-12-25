@@ -68,6 +68,7 @@ flagge: tr
 ## Auswahl
 
 - wahl.leistung: Senin için ne yapabiliriz?
+- wahl.ki: Kısmen yapay zekâ ile çevrildi
 - wahl.wann: Sana ne zaman uyar?
 - wahl.tipp: Sana önerimiz
 - wahl.tipp.ja: Bana uyar

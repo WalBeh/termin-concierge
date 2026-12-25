@@ -56,6 +56,10 @@ Tipp auf ein Angebot. Unten steht sein eigener Link mit „Kopieren“. Er öffn
 - Benennst du das Angebot um, gilt der Link weiter.
 - Ist das Angebot ausgeschaltet, vorbei oder gelöscht, sieht der Kunde einen Hinweis und kann etwas anderes wählen.
 
+## In anderen Sprachen
+
+Sind weitere Sprachen eingeschaltet, übersetzt eine KI Name und Beschreibung nach dem Speichern. Im Angebot unter „In anderen Sprachen“ siehst du jeden Text und kannst ihn ausbessern. Mehr dazu unter [Angebote automatisch übersetzen](/docs/einstellungen/sprachen/#angebote-automatisch-übersetzen).
+
 ## Ein- und ausschalten
 
 Mit dem Schalter neben einem Angebot nimmst du es aus der Online-Buchung. Tippst du auf den Namen und dann auf „Wann buchbar“, kannst du dazu ein Datum wählen:

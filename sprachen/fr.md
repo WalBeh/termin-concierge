@@ -68,6 +68,7 @@ flagge: fr
 ## Auswahl
 
 - wahl.leistung: Que pouvons-nous faire pour vous ?
+- wahl.ki: Traduit en partie par IA
 - wahl.wann: Quand cela vous convient-il ?
 - wahl.tipp: Notre proposition pour vous
 - wahl.tipp.ja: Cela me convient

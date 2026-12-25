@@ -68,6 +68,7 @@ flagge: gb
 ## Auswahl
 
 - wahl.leistung: What can we do for you?
+- wahl.ki: Partly translated by AI
 - wahl.wann: When suits you?
 - wahl.tipp: Our suggestion for you
 - wahl.tipp.ja: That works for me

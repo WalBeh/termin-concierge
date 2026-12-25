@@ -15,7 +15,7 @@ import { cn, geld } from '@/lib/utils';
 import { Kontakt } from './kontakt.jsx';
 import { MeineTermine, useMeine } from './mein.jsx';
 import { Buchen } from './buchen.jsx';
-import { T, angebot, macheT } from './sprache.js';
+import { T, angebot, kiHinweis, macheT } from './sprache.js';
 import { Gesendet, MeinTermin } from './termin.jsx';
 import { Gewaehlt, Kalender, Leistungen, Wann, Wieder } from './zeiten.jsx';
 
@@ -51,7 +51,7 @@ function App() {
   if (fehler?.daten?.error === 'schluessel') { const { name, phone } = fehler.daten; return <main className="mx-auto max-w-4xl px-4 py-6"><Alert variant="warnung"><AlertTitle>Online-Buchung ist gerade nicht möglich. · Online booking is currently unavailable.</AlertTitle><AlertDescription>{phone && <p>{name}: <a className="font-semibold underline underline-offset-4" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a></p>}<Button variant="outline" className="mt-2" onClick={laden}>Noch einmal · Try again</Button></AlertDescription></Alert></main>; }
   // Ohne Verbindung gibt es noch keine Texte, deshalb steht dieser eine Hinweis fest hier
   if (!st || !texte) return <main className="mx-auto max-w-4xl px-4 py-6">{fehler && !st ? <Alert variant="warnung"><AlertTitle>{fehler.status === 503 ? 'Hier entsteht gerade eine Terminbuchung.' : 'Die Seite lädt gerade nicht. · The page can’t load right now.'}</AlertTitle><AlertDescription><Button variant="outline" className="mt-2" onClick={laden}>Noch einmal · Try again</Button></AlertDescription></Alert> : <div className="grid gap-4"><Skeleton className="h-12 w-56" /><Skeleton className="h-44" /><Skeleton className="h-80" /></div>}</main>;
-  const c = { st, bs, t, lang, now: T.wien(jetzt()), setLangEinmal: setWahl, geld: n => geld(n, st.land, T.LOC(lang)), fehler: e => (e.daten?.key && t(e.daten.key, e.daten)) || t(e.status === 0 ? 'fehler.netz' : 'fehler.allgemein'),
+  const c = { st, bs, t, lang, ki: !!texte.ki, now: T.wien(jetzt()), setLangEinmal: setWahl, geld: n => geld(n, st.land, T.LOC(lang)), fehler: e => (e.daten?.key && t(e.daten.key, e.daten)) || t(e.status === 0 ? 'fehler.netz' : 'fehler.allgemein'),
     online: dur => x => T.erlaubt(st.halb[x.d], x.s, dur) && !st.full.includes(T.weekOf(x.d)) };
   // Ohne Wahl zuerst etwas, das schon ab heute zu haben ist
   const da = angebot(c.now), leistung = da.some(s => s.id === svc) ? svc : (da.find(s => T.spanne(s, c.now)[0] === c.now.d) || da[0])?.id, zuWann = () => setTimeout(() => document.getElementById('wann')?.scrollIntoView({ behavior: 'smooth' }));
@@ -108,6 +108,7 @@ function App() {
           {anfang && meine && <Wieder c={c} meine={meine} onPick={waehle} onVergessen={vergessen} />}
           {anfang && <Leistungen c={c} svc={leistung} setSvc={stufe === 'angebot' ? nimm : setSvc} tippen={stufe === 'angebot'} />}
           {!anfang && <Gewaehlt c={c} s={s} onAendern={stufe === 'tag' ? () => zurueck('angebot') : undefined} />}
+          {kiHinweis(c) && <p data-slot="ki" className="-mt-2 text-xs text-muted-foreground">{kiHinweis(c)}</p>}
           {stufe === 'uhrzeit' ? <section className="grid grid-cols-1 gap-3"><Button variant="ghost" className="-ml-3 justify-self-start" onClick={() => zurueck('tag')}><ArrowLeft />{t('wahl.anderertag')}</Button><Card><Kalender c={c} s={s} dur={s.plan} onPick={waehle} tag={tag} onTag={nimmTag} teil="zeiten" /></Card></section>
             : stufe !== 'angebot' && <Wann c={c} s={s} dur={s.plan} wunsch={wunsch} setWunsch={v => { setWunsch(v); setUm(null); setKnapp(false); }} um={um} knapp={knapp} seite={seite} setSeite={setSeite} onPick={waehle} tag={tag} onTag={nimmTag} teil={handy ? 'tage' : undefined} />}
         </> : <Alert><Phone /><AlertTitle>{t(st.neu ? 'start.neu' : 'start.aus')}</AlertTitle><AlertDescription>{st.salon.phone ? <>{t('start.anrufen')} <a className="text" href={'tel:' + st.salon.phone.replace(/\s/g, '')}>{st.salon.phone}</a></> : t('start.spaeter')}</AlertDescription></Alert>}
