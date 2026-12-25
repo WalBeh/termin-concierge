@@ -47,7 +47,7 @@ export function ZeitKarte({ x, erste, onPick, c, icon }) {
 export function Wieder({ c, meine, onPick, onVergessen }) {
   // Der letzte feste Termin zählt. Ist nur ein abgesagter oder verlegter da, geht es zuerst um den.
   const kommt = meine.filter(b => ['ok', 'req'].includes(b.st) && T.svc(b.svc)).at(-1), l = meine.length ? kommt : letzter(); if (!l) return null;
-  const s = T.svc(l.svc), ok = c.online(s.plan), r = T.rhythm(c.bs, l, s.plan, c.now, x => T.buchbar(s, x.d, c.now) && ok(x)); if (!r.length) return null;
+  const s = T.svc(l.svc), ok = c.online(s.plan), r = T.rhythm(c.bs, l, s.plan, c.now, x => T.buchbar(s, x.d, c.now) && ok(x), s.rhythmus); if (!r.length) return null;
   const war = l.d < c.now.d, k = war ? 'wieder.war' : 'wieder.kommt', { t } = c;
   return (
     <Card>

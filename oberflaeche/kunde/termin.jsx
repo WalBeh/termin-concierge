@@ -1,5 +1,5 @@
 // Der eigene Termin über den persönlichen Link: ansehen, bestätigen, verschieben, absagen.
-import { CalendarClock, CalendarPlus, Check, Hourglass, Mail, MessageCircle, RotateCcw, Ticket, Undo2, XCircle } from 'lucide-react';
+import { BellRing, CalendarClock, CalendarPlus, Check, Hourglass, Mail, MessageCircle, RotateCcw, Ticket, Undo2, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/sonner';
 import { api } from '@/lib/server';
 import { Countdown, Zettel, rechnung } from './buchen.jsx';
-import { T, fest, letzter, wann } from './sprache.js';
+import { T, fest, letzter, takt, wann } from './sprache.js';
 import { Kalender as Monatskalender } from './zeiten.jsx';
 
 const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent);
@@ -52,6 +52,8 @@ export function MeinTermin({ token, c, onHome, onWieder }) {
   if (!b) return <div className="grid gap-4"><Skeleton className="h-12 w-2/3" /><Skeleton className="h-52" /></div>;
   const offen = ['ok', 'req', 'verify', 'pay'].includes(b.st) && !b.past, vor = b.st === 'vor', preis = c.geld(b.amount || 0);
   const titel = vor ? 'termin.vorschlag' : b.st === 'off' ? 'termin.abgesagt' : b.past || b.st === 'done' || b.st === 'no' ? 'termin.vorbei' : { req: 'termin.anfrage', verify: 'termin.offen', pay: 'termin.zahlung' }[b.st] || 'termin.steht';
+  // „Wieder?“ nur, wenn der passende Tag schon buchbar ist
+  const s = T.svc(b.svc), ziel = s?.rhythmus && T.wiederAm(b.d, s.rhythmus), nochmal = !ziel || ziel <= T.spanne(s, c.now)[1];
   const rest = b.end?.how === 'voucher' ? t('termin.gutschein', { preis, code: b.end.code }) : ['money', 'revoke'].includes(b.end?.how) ? t('termin.zurueck', { preis }) : b.end?.how === 'late' ? t('termin.behalten', { betrieb }) : t(b.end && b.end.by !== 'kunde' ? 'termin.vonuns' : 'termin.frei', { betrieb }), ende = b.wahl && b.end.how !== 'frei' ? `${t('termin.vonuns', { betrieb })} ${rest}` : rest;
   // Der eigene Termin steht beim Verschieben nicht im Weg
   const eigener = c.bs.findIndex(x => x.d === b.d && x.s === b.s && x.plan === b.plan), halb = { ...c.st.halb, [b.d]: b.halb }, ohne = { ...c, st: { ...c.st, halb }, bs: c.bs.filter((_, i) => i !== eigener) };
@@ -77,7 +79,8 @@ export function MeinTermin({ token, c, onHome, onWieder }) {
             {b.st === 'ok' && b.late && T.cfg.cancel > 0 && <p className="text-muted-foreground">{t('termin.spaet', { stunden: T.cfg.cancel, betrieb })}{c.st.salon.phone && <> <a className="text" href={'tel:' + c.st.salon.phone.replace(/\s/g, '')}>{c.st.salon.phone}</a></>}</p>}
             <Button variant="outline" onClick={() => setBlatt('cancel')}><XCircle />{t('termin.absagen')}</Button>
             {b.revoke && <Button variant="link" className="justify-self-start" onClick={() => setBlatt('revoke')}>{t('termin.widerruf')}</Button>}</div>}
-          {(b.st === 'ok' || b.past) && b.st !== 'off' && <Button variant="secondary" onClick={() => onWieder(b)}><RotateCcw />{t('termin.wieder')}</Button>}
+          {(b.st === 'ok' || b.past) && b.st !== 'off' && nochmal && <Button variant="secondary" onClick={() => onWieder(b)}><RotateCcw />{ziel ? t('termin.wieder.in', { dauer: takt(c, s.rhythmus) }) : t('termin.wieder')}</Button>}
+          {b.wieder && !['off', 'no'].includes(b.st) && <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground"><span className="flex items-start gap-2"><BellRing className="mt-0.5 size-4 shrink-0" />{t('termin.erinnern')}</span><Button variant="link" className="min-h-10 text-sm" disabled={laeuft} onClick={() => tu('vergessen', {}, () => toast.success(t('termin.erinnern.weg')))}>{t('termin.erinnern.aus')}</Button></p>}
           {b.st !== 'off' && !vor && <Button variant="ghost" onClick={onHome}>{t('app.start')}</Button>}
         </div>
       </div>

@@ -10,6 +10,7 @@ export const fest = (b, c) => `${T.dayName(b.d, { d: '2000-01-01' }, c.lang)}, $
 // Namen, die der Betrieb vergeben hat, in der Sprache des Kunden
 export const name = (c, b) => c.t('inhalt.leistung.' + (b.svc || b.id)) || b.sname || b.name;
 export const dauer = (c, n) => S.dauer({ 'zeit.minuten': c.t('zeit.minuten'), 'zeit.stunden': c.t('zeit.stunden') }, n, c.lang);
+export const takt = (c, r) => S.takt(Object.fromEntries(['tagen', 'woche', 'wochen', 'monat', 'monaten'].map(k => ['zeit.in.' + k, c.t('zeit.in.' + k)])), r);
 export const preis = (c, s) => s.price == null ? (s.ab ? c.t('preis.offen') : '') : !s.price ? c.t('preis.frei') : s.ab ? c.t('preis.ab', { preis: c.geld(s.price) }) : c.geld(s.price);
 // Hinweis, wenn es eine Leistung nur in einem Zeitraum gibt oder sie gerade pausiert
 export const zeitraumText = (c, s) => {

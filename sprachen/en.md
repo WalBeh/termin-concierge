@@ -24,6 +24,11 @@ flagge: gb
 - zeit.uhr: {zeit}
 - zeit.minuten: {n} min
 - zeit.stunden: {n} h
+- zeit.in.tagen: {n} days
+- zeit.in.woche: a week
+- zeit.in.wochen: {n} weeks
+- zeit.in.monat: a month
+- zeit.in.monaten: {n} months
 - preis.ab: from {preis}
 - preis.offen: depends on the work
 - preis.frei: free
@@ -156,6 +161,8 @@ flagge: gb
 - buchung.whatsapp: {betrieb} may send me confirmations, reminders and changes about my appointments by WhatsApp or text message.
 - buchung.frueher: Let me know if something opens up earlier.
 - buchung.merken: Remember my appointments on this device. You can then check here any time whether they are confirmed, and get better suggestions.
+- buchung.wieder: Remind me once by email when it is time for my next appointment, in about {dauer}.
+- buchung.wieder.mail: Email for the reminder
 - buchung.preis: Price
 - buchung.summe: Total
 - buchung.dauer: Duration
@@ -174,6 +181,7 @@ flagge: gb
 - buchung.zahlen: Book and pay {preis}
 - buchung.einloesen: Book with voucher
 - buchung.daten: We use your details for this appointment only.
+- buchung.daten.wieder: We use your details for this appointment only and, if you tick the box, to remind you of the next one.
 
 ## Mein Termin
 
@@ -216,6 +224,10 @@ flagge: gb
 - termin.widerruf.text: You withdraw from the contract. The time becomes free and you get your deposit or voucher back.
 - termin.widerruf.ja: Confirm withdrawal
 - termin.wieder: Again in 5 weeks?
+- termin.wieder.in: Again in {dauer}?
+- termin.erinnern: We will remind you once by email when it is time for your next appointment.
+- termin.erinnern.aus: Don’t remind me
+- termin.erinnern.weg: All right, we won’t remind you.
 - termin.neuezeit: Choose a new time
 - termin.bisher: Currently: {wann}
 - termin.verschoben: Moved to {wann}
@@ -228,6 +240,11 @@ flagge: gb
 - termin.vorschlag.nein: No new appointment
 - termin.vorschlag.nein.frage: Are you sure you don’t want a new appointment?
 - termin.vorschlag.alt: Is the old appointment still in your calendar? Please delete it there.
+- abmelden.titel: No more reminders?
+- abmelden.text: We will stop emailing you when it is time for your next appointment. Appointments you have booked stay as they are.
+- abmelden.ja: Unsubscribe
+- abmelden.fertig: You are unsubscribed
+- abmelden.fertig.text: We have deleted your email address for these reminders. You are welcome any time.
 
 ## Hinweise bei Fehlern
 
@@ -269,6 +286,14 @@ flagge: gb
 - nachricht.erinnerung.betreff: Reminder: your appointment with {betrieb}
 - nachricht.erinnerung.text: Hello {name}, a quick reminder of your appointment with {betrieb}: {wann}, {leistung}. See you then!
 - nachricht.erinnerung.knopf: View or cancel
+- nachricht.wieder.betreff: Time for your next appointment with {betrieb}?
+- nachricht.wieder.text: Hello, it was good to see you! After about {dauer}, it is time again. Take a moment to pick what suits you.
+- nachricht.wieder.knopf: Choose another time
+- nachricht.wieder.zeiten: These times are free right now:
+- nachricht.wieder.zuletzt: Last time
+- nachricht.wieder.ziel: Time again
+- nachricht.wieder.grund: You are getting this email once because you ticked the box when booking.
+- nachricht.wieder.aus: Stop reminding me
 - nachricht.verschoben.betreff: Your appointment with {betrieb} has moved
 - nachricht.verschoben.text: Hello {name}, your appointment with {betrieb} has moved. New time: {wann}, {leistung}. Please add it to your calendar too.
 - nachricht.verschoben.knopf: View, move or cancel

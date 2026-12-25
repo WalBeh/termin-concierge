@@ -21,7 +21,7 @@ import { Zeitraum } from '@/components/zeitraum';
 import { GRUPPEN, Piktogramm } from '@/components/piktogramm';
 import { bildUrl, oeffneBild, rechneBild } from '@/lib/bild';
 import { cn, waehrung } from '@/lib/utils';
-import { DAUERN, T, dauer, now, preis, stand, tagKurz, useApp } from './kern.js';
+import { DAUERN, T, dauer, now, preis, stand, tagKurz, takt, useApp } from './kern.js';
 import { Form, Speichern } from './teile.jsx';
 
 export function Symbolwahl({ wert, onChange, label = 'Piktogramm wählen' }) {
@@ -47,6 +47,20 @@ function Verfuegbar({ x, set }) {
     {daneben > 0 && <Alert variant="warnung"><AlertDescription>{daneben === 1 ? 'Ein gebuchter Termin liegt' : `${daneben} gebuchte Termine liegen`} an Tagen, an denen es das dann nicht mehr gibt. Sie bleiben stehen, bis du sie verschiebst oder absagst.</AlertDescription></Alert>}
   </div>;
 }
+// Nach welcher Zeit Kunden normalerweise wiederkommen, und ob sie daran per E-Mail erinnert werden können
+const EINHEITEN = [['t', 'Tage'], ['w', 'Wochen'], ['m', 'Monate']];
+function Wiederkommen({ x, set, fehler }) {
+  const { on } = useApp(), r = x.rhythmus, ok = r && T.rhythmusOk({ ...r, n: +r.n }), tage = ok && T.vorlauf(now().d, { ...r, n: +r.n });
+  return <div className="grid gap-4">
+    <Haken checked={!!r} onChange={v => set(v ? { rhythmus: { n: 5, e: 'w' }, erinnern: true } : { rhythmus: null, erinnern: false })}>Kunden kommen dafür regelmäßig wieder</Haken>
+    {!r && <p className="text-sm text-muted-foreground">Zum Beispiel ein Haarschnitt alle 5 Wochen, Physiotherapie alle 10 Tage oder eine Zahnkontrolle alle 6 Monate. Bei allem Einmaligen einfach leer lassen.</p>}
+    {r && <><div className="grid grid-cols-[6rem_1fr] items-end gap-3"><Feld label="Wieder nach" inputMode="numeric" maxLength={2} value={String(r.n)} onChange={n => set({ rhythmus: { ...r, n: n.replace(/\D/g, '') } })} /><Auswahl aria-label="Einheit" className="w-full" list={EINHEITEN} value={r.e} onChange={e => set({ rhythmus: { ...r, e } })} /></div>
+      {fehler && <p role="alert" className="-mt-2 text-sm font-medium text-destructive">{fehler}</p>}
+      <p className="-mt-2 text-sm text-muted-foreground">Danach richten sich auch die Vorschläge für den nächsten Termin.</p>
+      <Schalter checked={!!x.erinnern} onCheckedChange={erinnern => set({ erinnern })} hint={`Einmal${tage ? `, etwa ${tage} Tage vorher` : ''}, mit freien Zeiten zum Antippen. Nur wer das beim Buchen ankreuzt, bekommt sie.`}>Erinnerung per E-Mail anbieten</Schalter>
+      {x.erinnern && !on.mail && <Alert variant="warnung"><AlertDescription>E-Mail ist noch nicht eingerichtet oder ausgeschaltet. Erst wenn sie unter „E-Mail an Kunden“ an ist, sehen Kunden das Häkchen.</AlertDescription></Alert>}</>}
+  </div>;
+}
 // Bild zum Angebot: Der Browser schneidet und verkleinert es erst beim Speichern. Was nicht ins Format passt, lässt sich verschieben.
 function Bildwahl({ x, foto, setFoto, onWeg }) {
   const datei = useRef(null), src = foto ? foto.url : bildUrl(x);
@@ -65,6 +79,7 @@ const TEILE = [
   { titel: 'Dauer und Preis', frage: 'Wie lange dauert es und was kostet es?', kurz: (x, cfg) => [dauer(x.dur || cfg.slot) + (x.puf ? ` + ${x.puf} Min. Pause` : ''), Number.isNaN(zahl(x.price)) ? 'Preis stimmt noch nicht' : preis({ ...x, price: zahl(x.price) }, cfg.land) || 'ohne Preis'].join(', '), pruefe: x => { const n = zahl(x.price); return n != null && !(n >= 0 && n <= 20000) && 'Bitte prüf den Preis, zum Beispiel 25 oder 25,50.'; } },
   { titel: 'Ort', frage: 'Wo findet der Termin statt?', kurz: x => x.ort === 'hier' && x.wo?.trim() || ORTE.find(o => o[0] === x.ort)[1] },
   { titel: 'Wann buchbar', frage: 'Wann können Kunden es buchen?', kurz: x => stand(x).text || 'Immer, wenn du geöffnet hast', pruefe: x => x.von && T.diff(now().d, x.von) > 365 && 'Der Zeitraum darf höchstens ein Jahr voraus beginnen.' },
+  { titel: 'Wiederkommen', frage: 'Wann kommen Kunden wieder?', kurz: x => !x.rhythmus ? 'Kein fester Rhythmus' : !T.rhythmusOk({ ...x.rhythmus, n: +x.rhythmus.n }) ? 'Rhythmus stimmt noch nicht' : `Nach ${takt({ ...x.rhythmus, n: +x.rhythmus.n })}, ${x.erinnern ? 'mit' : 'ohne'} Erinnerung`, pruefe: x => x.rhythmus && !T.rhythmusOk({ ...x.rhythmus, n: +x.rhythmus.n }) && `Bitte ${T.RHYTHMUS[x.rhythmus.e].join(' bis ')} ${EINHEITEN.find(e => e[0] === x.rhythmus.e)[1]} eintragen.` },
 ];
 function Teil({ nr, x, set, foto, setFoto, fehler }) {
   const { cfg } = useApp();
@@ -80,6 +95,7 @@ function Teil({ nr, x, set, foto, setFoto, fehler }) {
   if (nr === 2) return <>
     <Feld label="Wo findet der Termin statt?" liste={ORTE} value={x.ort} onChange={ort => set({ ort })} hint={x.ort === 'online' ? 'Den Link zum Gespräch schickst du deinen Kunden selbst.' : undefined} />
     {x.ort === 'hier' && <Feld label="Andere Adresse" zusatz="freiwillig" hint="Zum Beispiel auf einer Tour. Leer heißt: an deiner eigenen Adresse." value={x.wo || ''} onChange={wo => set({ wo })} maxLength={120} />}</>;
+  if (nr === 4) return <Wiederkommen x={x} set={set} fehler={fehler} />;
   return <><Verfuegbar x={x} set={set} />{fehler && <p role="alert" className="text-sm font-medium text-destructive">{fehler}</p>}</>;
 }
 // Gemeinsam für Anlegen und Ändern: der Entwurf, die Prüfung je Teil und das Speichern samt Bild
@@ -91,7 +107,7 @@ function useEntwurf(s, onOk) {
     if (laeuft) return; setLaeuft(true);
     try {
       let bildNeu; try { bildNeu = foto && await rechneBild(foto); } catch { return toast.error('Dieses Bild lässt sich nicht verarbeiten. Nimm bitte ein anderes.'); }
-      await onOk({ ...x, price: zahl(x.price), ...(bildNeu ? { bildNeu } : {}) });
+      await onOk({ ...x, price: zahl(x.price), rhythmus: x.rhythmus ? { ...x.rhythmus, n: +x.rhythmus.n } : null, ...(bildNeu ? { bildNeu } : {}) });
     } finally { setLaeuft(false); }
   };
   const teil = nr => ({ nr, x, foto, setFoto, set: y => { setX(o => ({ ...o, ...y })); setFehler(null); }, fehler: fehler?.nr === nr ? fehler.text : undefined });

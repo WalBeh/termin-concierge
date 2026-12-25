@@ -24,6 +24,11 @@ flagge: tr
 - zeit.uhr: saat {zeit}
 - zeit.minuten: {n} dk.
 - zeit.stunden: {n} sa.
+- zeit.in.tagen: {n} gün
+- zeit.in.woche: bir hafta
+- zeit.in.wochen: {n} hafta
+- zeit.in.monat: bir ay
+- zeit.in.monaten: {n} ay
 - preis.ab: {preis} ve üzeri
 - preis.offen: işe göre
 - preis.frei: ücretsiz
@@ -156,6 +161,8 @@ flagge: tr
 - buchung.whatsapp: {betrieb} bana randevularımla ilgili onay, hatırlatma ve değişiklikleri WhatsApp veya SMS ile gönderebilir.
 - buchung.frueher: Daha erken bir yer açılırsa bana haber ver.
 - buchung.merken: Randevularımı bu cihazda hatırla. Böylece onaylanıp onaylanmadığını burada her zaman görür, uygun öneriler alırsın.
+- buchung.wieder: Yaklaşık {dauer} sonra, yeni randevu zamanı gelince bana bir kez e-posta ile hatırlat.
+- buchung.wieder.mail: Hatırlatma için e-posta
 - buchung.preis: Fiyat
 - buchung.summe: Toplam
 - buchung.dauer: Süre
@@ -174,6 +181,7 @@ flagge: tr
 - buchung.zahlen: Ödemeli randevu al, {preis}
 - buchung.einloesen: Kuponla randevu al
 - buchung.daten: Bilgilerini yalnızca bu randevu için kullanırız.
+- buchung.daten.wieder: Bilgilerini yalnızca bu randevu için ve işaretlersen bir sonrakini hatırlatmak için kullanırız.
 
 ## Mein Termin
 
@@ -216,6 +224,10 @@ flagge: tr
 - termin.widerruf.text: Sözleşmeden cayıyorsun. Saat boşalır, kaporanı veya kuponunu geri alırsın.
 - termin.widerruf.ja: Caymayı onayla
 - termin.wieder: 5 hafta sonra yine mi?
+- termin.wieder.in: {dauer} sonra yine mi?
+- termin.erinnern: Yeni randevu zamanı gelince sana bir kez e-posta ile hatırlatırız.
+- termin.erinnern.aus: Hatırlatma
+- termin.erinnern.weg: Tamam, hatırlatmayacağız.
 - termin.neuezeit: Yeni saat seç
 - termin.bisher: Şimdiki: {wann}
 - termin.verschoben: Yeni zaman: {wann}
@@ -228,6 +240,11 @@ flagge: tr
 - termin.vorschlag.nein: Yeni randevu istemiyorum
 - termin.vorschlag.nein.frage: Yeni randevu istemediğinden emin misin?
 - termin.vorschlag.alt: Eski randevu hâlâ takviminde mi? Lütfen oradan sil.
+- abmelden.titel: Artık hatırlatmayalım mı?
+- abmelden.text: Yeni randevu zamanı gelince sana artık e-posta göndermeyiz. Aldığın randevular olduğu gibi kalır.
+- abmelden.ja: Hatırlatmaları kapat
+- abmelden.fertig: Hatırlatmalar kapatıldı
+- abmelden.fertig.text: Bu hatırlatmalar için kayıtlı e-posta adresini sildik. Her zaman bekleriz.
 
 ## Hinweise bei Fehlern
 
@@ -269,6 +286,14 @@ flagge: tr
 - nachricht.erinnerung.betreff: Hatırlatma: {betrieb} randevun
 - nachricht.erinnerung.text: Merhaba {name}, {betrieb} randevunu hatırlatmak isteriz: {wann}, {leistung}. Görüşmek üzere!
 - nachricht.erinnerung.knopf: Gör veya iptal et
+- nachricht.wieder.betreff: {betrieb}: yeni randevu zamanı geldi mi?
+- nachricht.wieder.text: Merhaba, bize geldiğin için teşekkürler! Yaklaşık {dauer} sonra yine zamanı geliyor. Sana uygun olanı rahatça seç.
+- nachricht.wieder.knopf: Başka saat seç
+- nachricht.wieder.zeiten: Şu anda boş olan saatler:
+- nachricht.wieder.zuletzt: Son randevu
+- nachricht.wieder.ziel: Yeniden zamanı
+- nachricht.wieder.grund: Bu e-postayı, randevu alırken işaretlediğin için bir kez alıyorsun.
+- nachricht.wieder.aus: Artık hatırlatma
 - nachricht.verschoben.betreff: {betrieb} randevun ertelendi
 - nachricht.verschoben.text: Merhaba {name}, {betrieb} randevunun saati değişti. Yeni zaman: {wann}, {leistung}. Lütfen takvimine de ekle.
 - nachricht.verschoben.knopf: Gör, ertele veya iptal et

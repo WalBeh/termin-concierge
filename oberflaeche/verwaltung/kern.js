@@ -60,6 +60,9 @@ export function fehlend({ cfg, on, luecken: ohne = {}, sprachen }) {
 }
 // Was die App dem Betrieb für eine Leistung vorschlägt: nur Tage, an denen es sie gibt. Ist sie ganz aus oder vorbei, zählt jeder Tag.
 export const regel = b => { const s = T.svc(b.svc || b.id) || b; return T.angeboten(s, now()) ? s : undefined; };
+// Rhythmus einer Leistung, ohne eigenen gelten fünf Wochen. In Worten passend nach „in“: 10 Tagen, einem Monat
+export const rhythmus = svc => T.svc(svc)?.rhythmus || { n: 5, e: 'w' };
+export const takt = ({ n, e }) => n === 1 ? { w: 'einer Woche', m: 'einem Monat' }[e] : `${n} ${{ t: 'Tagen', w: 'Wochen', m: 'Monaten' }[e]}`;
 export const tagKurz = d => T.zeitraum(d, d, now());
 // Stand einer Leistung in Worten. aus: Kunden können sie heute nicht buchen, weil sie abgeschaltet ist.
 export function stand(s) {

@@ -58,5 +58,7 @@ ${md}`;
     const min = n => fuelle(tx['zeit.minuten'], { n }), std = n => fuelle(tx['zeit.stunden'], { n: n.toLocaleString(root.Termin.LOC(lang)) });
     return n < 60 || (n % 60 && n < 120) ? min(n) : n % 30 ? `${std(Math.floor(n / 60))} ${min(n % 60)}` : std(n / 60);
   }
-  root.Sprache = { dauer, CODE, lies, gliederung, schreibe, pruefe, auftrag, fuelle, platzhalter };
+  // Rhythmus in Worten, passend nach „in“ und „nach“: 10 Tagen, 5 Wochen, einem Monat
+  const takt = (tx, { n, e }) => { const [viele, eins] = { t: ['tagen', 'tagen'], w: ['wochen', 'woche'], m: ['monaten', 'monat'] }[e]; return fuelle(tx['zeit.in.' + (n === 1 ? eins : viele)], { n }); };
+  root.Sprache = { takt, dauer, CODE, lies, gliederung, schreibe, pruefe, auftrag, fuelle, platzhalter };
 })(globalThis);

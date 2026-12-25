@@ -34,6 +34,7 @@ Mit [Anzahlung](/docs/verbindungen/anzahlung/) führt die Buchung zur Zahlungsse
 | Termin bestätigen | nach der Buchung, nur automatisch |
 | Bestätigung | der Termin steht |
 | Erinnerung | am Tag davor |
+| Zeit für den nächsten Termin | nur per E-Mail und nur auf Wunsch des Kunden, siehe [Wiederkommen](/docs/einstellungen/angebot/#wiederkommen) |
 | Neue Zeit | du hast den Termin verschoben |
 | Neue Dauer | du hast den Termin verlängert |
 | Vorschlag | du hast abgesagt und eine neue Zeit vorgeschlagen |

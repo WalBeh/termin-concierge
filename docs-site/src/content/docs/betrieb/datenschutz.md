@@ -7,6 +7,8 @@ description: Welche Daten die App speichert und wann sie verschwinden.
 
 Je Termin: Name, Handynummer, Angebot, Zeit und Sprache. Dazu, wenn angegeben, E-Mail, Adresse, Antworten auf deine Fragen, Artikel zum Mitnehmen und deine Notiz. Die Daten liegen in der EU.
 
+Kreuzt ein Kunde die [Erinnerung an den nächsten Termin](/docs/einstellungen/angebot/#wiederkommen) an, merkt sich die App nach dem Termin getrennt davon: E-Mail-Adresse, Angebot, Tag und Uhrzeit des letzten Termins, Sprache und den Zeitpunkt der Zustimmung. Name und Handynummer sind nicht dabei, nur eine verschlüsselte Kennung der Nummer. Damit erkennt die App, ob es schon einen neuen Termin gibt.
+
 ## Wann gelöscht wird
 
 | Daten | Frist |
@@ -15,6 +17,7 @@ Je Termin: Name, Handynummer, Angebot, Zeit und Sprache. Dazu, wenn angegeben, E
 | Termin mit Kundendaten | 30 Tage nach dem Termin |
 | nicht gekommen, mit Anzahlung | 180 Tage nach dem Termin |
 | Zahlungsbelege ohne Namen | nach etwa acht Jahren |
+| Erinnerung an den nächsten Termin | nach dem Versand oder der Abmeldung, spätestens zwei Wochen nach dem passenden Tag |
 | gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |
 | alles zu einem Kunden, der es verlangt | sofort, wenn du es löschst |
 | gemerkte Termine im Browser des Kunden | nach 60 Tagen oder mit „Vergessen“ |
@@ -26,6 +29,7 @@ Die Löschung läuft täglich um 10 Uhr. Gelöschtes lässt sich nicht zurückho
 Verlangt ein Kunde die Löschung, machst du das in der Verwaltung, siehe [Kundendaten löschen](/docs/verwaltung/kontakt/#kundendaten-löschen). Einiges liegt außerhalb der App oder bleibt:
 
 - Chats, SMS, Anrufe und Kontakte auf deinem Handy löschst du selbst.
+- Eine vorgemerkte Erinnerung an den nächsten Termin löschst du dort mit, auch wenn der Termin selbst schon weg ist.
 - Verschickte E-Mails stehen noch bei Resend, Zahlungen bei Stripe.
 - Der abonnierte Apple-Kalender entfernt den Termin beim nächsten Abgleich.
 - Eigene Zeiten und Urlaubsnotizen durchsucht die App nicht. Hast du dort einen Namen eingetragen, lösch ihn selbst.
