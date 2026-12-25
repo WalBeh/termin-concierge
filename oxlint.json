@@ -1,0 +1,84 @@
+{
+  "categories": {
+    "correctness": "off"
+  },
+  "plugins": [],
+  "rules": {
+    "no-undef": "error"
+  },
+  "env": {
+    "builtin": true
+  },
+  "overrides": [
+    {
+      "files": [
+        "oberflaeche/**"
+      ],
+      "globals": {
+        "window": "readonly",
+        "document": "readonly",
+        "location": "readonly",
+        "history": "readonly",
+        "navigator": "readonly",
+        "localStorage": "readonly",
+        "sessionStorage": "readonly",
+        "fetch": "readonly",
+        "console": "readonly",
+        "setTimeout": "readonly",
+        "clearTimeout": "readonly",
+        "setInterval": "readonly",
+        "clearInterval": "readonly",
+        "requestAnimationFrame": "readonly",
+        "cancelAnimationFrame": "readonly",
+        "URL": "readonly",
+        "URLSearchParams": "readonly",
+        "matchMedia": "readonly",
+        "MutationObserver": "readonly",
+        "addEventListener": "readonly",
+        "removeEventListener": "readonly",
+        "scrollTo": "readonly",
+        "scrollY": "readonly",
+        "innerHeight": "readonly",
+        "Image": "readonly",
+        "Blob": "readonly",
+        "WebSocket": "readonly",
+        "crypto": "readonly",
+        "btoa": "readonly"
+      }
+    },
+    {
+      "files": [
+        "src/**",
+        "gemeinsam/**"
+      ],
+      "globals": {
+        "fetch": "readonly",
+        "console": "readonly",
+        "setTimeout": "readonly",
+        "clearTimeout": "readonly",
+        "URL": "readonly",
+        "URLSearchParams": "readonly",
+        "AbortSignal": "readonly",
+        "Response": "readonly",
+        "WebSocketPair": "readonly",
+        "WebSocketRequestResponsePair": "readonly",
+        "TextEncoder": "readonly",
+        "TextDecoder": "readonly",
+        "crypto": "readonly",
+        "btoa": "readonly",
+        "atob": "readonly",
+        "structuredClone": "readonly",
+        "Buffer": "readonly"
+      }
+    },
+    {
+      "files": [
+        "*.mjs",
+        "test/**"
+      ],
+      "env": {
+        "node": true
+      }
+    }
+  ]
+}
