@@ -2,7 +2,16 @@
 
 Online-Terminbuchung für kleine Betriebe: Kunden buchen selbst, der Betrieb verwaltet alles unter `/admin`. Passt für Friseur, Arzt, Werkstatt, Handwerk, Beratung und andere.
 
-Jeder Betrieb hat seine eigene Installation: ein Cloudflare Worker mit einem Durable Object (SQLite). Oberfläche in React, Tailwind und shadcn/ui. Projektsprache ist Deutsch.
+## Ausrichtung
+
+- **Weniger organisieren, nicht weniger Betreuung.** Kunden buchen online, oder der Betrieb trägt sie am Telefon und beim Bezahlen ein. Beides zählt gleich viel.
+- **Eigener Betrieb statt zentraler Plattform.** Jede Installation läuft im eigenen Cloudflare-Konto des Betriebs: ein Worker und ein Durable Object (SQLite). Kein SaaS, kein gemeinsamer Kundenbestand.
+- **Schlanke Daten.** Kein CRM. Für jede Datenart gibt es eine [eigene Löschfrist](docs-site/src/content/docs/betrieb/datenschutz.md).
+- **Nichts Zusätzliches ist Pflicht.** Kein Kundenkonto, kein Zahlungsdienst, kein Nachrichtendienst. WhatsApp und SMS öffnen sich mit fertigem Text, gesendet wird von Hand.
+
+Mehr dazu: [Wofür die App da ist](docs-site/src/content/docs/erste-schritte/idee.md), [Architektur und Gründe](docs-site/src/content/docs/betrieb/architektur.md), [Kosten und Grenzen](docs-site/src/content/docs/betrieb/kosten.md).
+
+Oberfläche in React, Tailwind und shadcn/ui. Projektsprache ist Deutsch.
 
 ## Installieren
 
