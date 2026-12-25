@@ -73,6 +73,7 @@ flagge: at
 - wahl.tipp.ja: Passt, nehme ich
 - wahl.tipp.sonst: Oder suchen Sie sich in Ruhe selbst etwas aus:
 - wahl.vorschlaege: Vorschläge
+- wahl.anderertag: Anderer Tag
 - wahl.kalender: Kalender
 - wahl.wunsch: Wunschzeit in eigenen Worten
 - wahl.beispiel: z. B. Freitag nach der Arbeit

@@ -1,5 +1,5 @@
 // Was der Betrieb anbietet: Leistungen, Zeitplanung, Fragen an Kunden, Artikel zum Mitnehmen (im Code „produkte“).
-import { ChevronDown, ChevronRight, Clock, ImageUp, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, Copy, ImageUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -128,6 +128,12 @@ function Assistent({ s, onOk }) {
     <div className="flex justify-between gap-2">{nr > 0 ? <Button variant="outline" disabled={e.laeuft} onClick={() => geh(nr - 1)}>Zurück</Button> : <span />}<Speichern text={ende ? 'Hinzufügen' : gesehen ? 'Zum Überblick' : 'Weiter'} disabled={e.laeuft} /></div>
   </Form>;
 }
+// Führt Kunden gleich zu diesem Angebot. Die Kennung bleibt beim Umbenennen gleich, verteilte Links gelten also weiter.
+function DirektLink({ id }) {
+  const link = `${location.origin}/#angebot=${id}`, kopiere = async () => { try { await navigator.clipboard.writeText(link); toast.success('Link kopiert.'); } catch { toast.error('Kopieren geht hier nicht. Markier den Link und kopier ihn selbst.'); } };
+  return <div data-slot="direktlink" className="grid gap-2"><b className="font-medium">Eigener Link</b><p className="text-sm text-muted-foreground">Öffnet die Kundenseite gleich mit diesem Angebot. Zum Beispiel für Instagram, eine Nachricht oder einen QR-Code.</p>
+    <div className="flex flex-wrap items-center gap-2"><code className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 text-sm break-all select-all">{link}</code><Button variant="outline" onClick={kopiere}><Copy />Kopieren</Button></div></div>;
+}
 // Bestehendes Angebot: alle Teile auf einen Blick, nur der angetippte ist offen
 function LeistungBlatt({ s, onOk, onWeg }) {
   const { cfg } = useApp(), e = useEntwurf(s, onOk), [auf, setAuf] = useState(null);
@@ -136,6 +142,7 @@ function LeistungBlatt({ s, onOk, onWeg }) {
     <ItemGroup>{TEILE.map((t, i) => <Collapsible key={t.titel} open={auf === i} onOpenChange={v => setAuf(v ? i : null)}>
       <CollapsibleTrigger asChild><Item asChild><button type="button" className="group hover:bg-accent/60"><ItemContent><ItemTitle>{t.titel}</ItemTitle><ItemDescription className="break-words first-letter:uppercase">{e.kurz(i, cfg)}</ItemDescription></ItemContent><ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" /></button></Item></CollapsibleTrigger>
       <CollapsibleContent className="grid grid-cols-1 gap-5 px-4 pt-2 pb-5"><Teil {...e.teil(i)} /></CollapsibleContent></Collapsible>)}</ItemGroup>
+    <DirektLink id={s.id} />
     <div className="flex justify-between gap-2"><Speichern disabled={e.laeuft} />{onWeg && <Button variant="ghost" className="text-destructive" onClick={onWeg}><Trash2 />Löschen</Button>}</div>
   </Form>;
 }

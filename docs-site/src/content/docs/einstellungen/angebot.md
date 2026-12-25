@@ -49,6 +49,13 @@ Tipp auf ein Angebot, dann auf „Name und Bild“ und „Bild wählen“. Am Ha
 
 Bilder sind ohne Anmeldung sichtbar. Nimm nur solche, die du verwenden darfst, und frag Personen, die darauf zu erkennen sind.
 
+## Eigener Link
+
+Tipp auf ein Angebot. Unten steht sein eigener Link mit „Kopieren“. Er öffnet die Kundenseite gleich mit diesem Angebot, der Kunde wählt nur noch Tag und Uhrzeit. Praktisch für Instagram, eine Nachricht oder als QR-Code auf einem Flyer.
+
+- Benennst du das Angebot um, gilt der Link weiter.
+- Ist das Angebot ausgeschaltet, vorbei oder gelöscht, sieht der Kunde einen Hinweis und kann etwas anderes wählen.
+
 ## Ein- und ausschalten
 
 Mit dem Schalter neben einem Angebot nimmst du es aus der Online-Buchung. Tippst du auf den Namen und dann auf „Wann buchbar“, kannst du dazu ein Datum wählen:
