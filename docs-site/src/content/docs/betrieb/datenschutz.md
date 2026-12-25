@@ -11,6 +11,8 @@ Kreuzt ein Kunde die [Erinnerung an den nächsten Termin](/docs/einstellungen/an
 
 Für passende Vorschläge merkt sie sich mit demselben Häkchen auch die üblichen Zeiten: Wochentag und Uhrzeit der letzten fünf Besuche für dieses Angebot. Ein Datum, die E-Mail-Adresse oder die Nummer stehen nicht dabei, nur verschlüsselte Kennungen. Du siehst sie nur, wenn du die Daten dieses Kunden löschst.
 
+Rufen Kunden an, zeigt dir [„Termin eintragen“](/docs/verwaltung/eintragen/#für-kunden) den letzten Besuch und die üblichen Zeiten. Das rechnet die App nur aus Terminen aus, die noch gespeichert sind, also höchstens 30 Tage zurück. Zusätzlich gespeichert wird dafür nichts.
+
 ## Wann gelöscht wird
 
 | Daten | Frist |

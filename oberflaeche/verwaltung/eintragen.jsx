@@ -1,5 +1,5 @@
 // Schnell eintragen, während der Kunde am Telefon ist: Name oder Nummer, vorgeschlagene Zeit antippen, fertig.
-import { CalendarCheck, ChevronRight, Lock, MapPin, Phone, UserRound, UserRoundPlus, X } from 'lucide-react';
+import { ChevronRight, Lock, MapPin, Phone, UserRound, UserRoundPlus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -11,13 +11,13 @@ import { Flagge, Piktogramm } from '@/components/piktogramm';
 import { jetzt } from '@/lib/server';
 import { cn } from '@/lib/utils';
 import { Reservieren } from './reservieren.jsx';
-import { K, T, dauer, now, regel, stand, tagText, takt, useApp, wann } from './kern.js';
+import { K, T, dauer, kurz, now, regel, stand, tagText, takt, useApp, wann } from './kern.js';
 import { Wege } from './nachricht.jsx';
 import { DauerWahl } from './verlaengern.jsx';
 // cust: gewählter Kunde, neu: ausdrücklich niemand aus der Liste, tage und teil: angetippter Wunsch, sicht: passend, frei oder kalender
-const LEER = { text: '', cust: null, neu: false, name: null, svc: null, wieder: null, phone: null, lang: null, dur: null, adr: null, tage: [], teil: null, sicht: null, tag: null, mehr: false };
+const LEER = { text: '', cust: null, neu: false, name: null, svc: null, wieder: null, phone: null, lang: null, dur: null, adr: null, tage: [], teil: null, sicht: null, tag: null, mehr: false, was: false };
 export const Chip = ({ an, className, ...p }) => <Button size="sm" variant={an ? 'default' : 'outline'} aria-pressed={!!an} className={className} {...p} />;
-const Reihe = p => <div role="group" className="flex flex-wrap gap-2" {...p} />;
+const Reihe = ({ className, ...p }) => <div role="group" className={cn('flex flex-wrap gap-2', className)} {...p} />;
 
 // Ein Termin für Kunden oder eine Zeit für dich selbst
 export function Eintragen({ start, tag, onFertig }) {
@@ -38,10 +38,10 @@ function Treffer({ k, onWahl }) {
 function Karte({ k, muster, onWeg }) {
   const { oeffne } = useApp(), art = { req: 'Hat schon angefragt', vor: 'Vorschlag ist noch offen' }[k.kommt?.st] || 'Hat schon einen Termin';
   return <section aria-label="Kunde" data-slot="kunde" className="grid gap-2 rounded-xl border bg-card px-4 py-3">
-    <div className="flex items-start justify-between gap-2"><div className="grid min-w-0"><b className="font-display text-xl leading-tight break-words">{heisst(k)}</b>{k.name && k.phone && <span className="text-muted-foreground tabular-nums">{k.phone}</span>}</div><Button variant="ghost" size="sm" className="-mt-1 -mr-2" onClick={onWeg}>Jemand anderer</Button></div>
+    <div className="flex items-start justify-between gap-2"><div className="grid min-w-0"><b className="font-display text-lg leading-tight break-words">{heisst(k)}</b>{k.name && k.phone && <span className="text-muted-foreground tabular-nums">{k.phone}</span>}</div><Button variant="ghost" size="sm" className="-mt-1.5 -mr-2" aria-label="Jemand anderer" onClick={onWeg}>Wechseln</Button></div>
     <p>{k.war ? <>Zuletzt da: <b className="font-medium">{T.DAYS[T.wd(k.war.d)]}, {T.dateText(k.war.d)}, {T.hm(k.war.s)} Uhr</b>, {k.war.sname}</> : 'In den letzten 30 Tagen nicht da. Ältere Besuche speichert die App nicht.'}{muster.length > 0 && <><br />Kommt meist: <b className="font-medium">{muster.join(', ')}</b></>}</p>
     {k.notiz && <p className="text-sm break-words text-muted-foreground">Notiz: {k.notiz}</p>}
-    {k.kommt && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warnung-flaeche px-3 py-2 text-warnung"><span><b className="font-semibold">{art}:</b> {wann(k.kommt)}</span><Button variant="outline" size="sm" className="text-foreground" onClick={() => oeffne(k.kommt.id)}><CalendarCheck />Ansehen oder ändern</Button></div>}
+    {k.kommt && <div className="flex items-center justify-between gap-2 rounded-lg bg-warnung-flaeche px-3 py-2 text-warnung"><span><b className="font-semibold">{art}:</b> {kurz(k.kommt)}</span><Button variant="outline" size="sm" className="text-foreground" aria-label="Termin ansehen oder ändern" onClick={() => oeffne(k.kommt.id)}>Ändern</Button></div>}
     {(k.gefehlt > 0 || k.gesperrt) && <p className="text-warnung">{[k.gefehlt > 0 && `${k.gefehlt === 1 ? 'Einmal' : `${k.gefehlt}-mal`} nicht gekommen.`, k.gesperrt && `Online gesperrt${k.gesperrt.grund ? `: ${k.gesperrt.grund}` : ''}. Du selbst kannst eintragen.`].filter(Boolean).join(' ')}</p>}
   </section>;
 }
@@ -67,6 +67,7 @@ function FuerKunden({ start, onFertig }) {
   // Was?
   const da = T.SERVICES.filter(s => !stand(s).vorbei), liste = da.length ? da : T.SERVICES, svc = [q.svc, p.svc, c?.svc].find(x => liste.some(s => s.id === x)) || (liste.find(s => T.spanne(s, n)[0] === n.d) || liste[0]).id, lang = q.lang || (cfg.sprachen.an.includes(c?.lang) ? c.lang : cfg.sprachen.std);
   const leistung = T.svc(svc), adr = q.adr ?? (c?.adr || ''), dur = q.dur ? T.planen(q.dur) + (leistung.puf || 0) : leistung.plan, s = regel(leistung);
+  const klar = !q.was && (p.svc || c?.svc) === svc; // schon bekannt: Dann stehen die Zeiten gleich darunter statt der ganzen Auswahl
   const eigener = leistung.rhythmus, takte = [4, 5, 6].map(w => ({ n: w, e: 'w' })); if (eigener && !takte.some(w => takt(w) === takt(eigener))) takte.unshift(eigener);
   // Wann? Gesagt oder angetippt geht vor. Sonst zählt, wann der Kunde sonst kommt.
   const zeiten = c ? K.zeiten(c, n) : [], muster = K.muster(zeiten), getipptWunsch = q.tage.length > 0 || !!q.teil, gewuenscht = p.hasTime || getipptWunsch;
@@ -103,7 +104,7 @@ function FuerKunden({ start, onFertig }) {
       <div className="grid gap-1.5"><div className="relative"><Input className="pr-11" autoComplete="off" autoCapitalize="words" enterKeyHint="done" aria-label="Name oder Nummer, auch mit Angebot und Zeit" placeholder="Name oder Nummer" value={q.text} onChange={e => { const text = e.target.value; set({ text, cust: null, neu: false, name: null, phone: null, svc: null, sicht: null }); if (!K.istNummer(text) && T.parse(text, n).hasTime) setFix(null); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (hit && r[0] && !unklar) nimm(r[0]); else e.target.blur(); } }} />
         {(q.text || q.cust || q.neu || q.svc || q.wieder || gewuenscht || fix) && <Button variant="ghost" size="icon" className="absolute top-0.5 right-0.5" aria-label="Leeren" onClick={leeren}><X /></Button>}</div>
         {!getippt && !c && <p className="text-sm text-muted-foreground">Ein paar Buchstaben oder die letzten Ziffern genügen. Auch ganze Sätze: „Mehmet morgen halb vier“.</p>}</div>
-      {!getippt && !c && alle.some(k => k.termine.length) && <Reihe aria-label="Letzte Kunden">{alle.filter(k => k.termine.length).slice(0, 5).map(k => <Chip key={k.id} onClick={() => set({ cust: k.id })}>{heisst(k)}</Chip>)}</Reihe>}
+      {!getippt && !c && alle.some(k => k.name && k.termine.length) && <Reihe aria-label="Letzte Kunden">{alle.filter(k => k.name && k.termine.length).slice(0, 5).map(k => <Chip key={k.id} onClick={() => set({ cust: k.id })}>{heisst(k)}</Chip>)}</Reihe>}
       {c && <Karte k={c} muster={muster} onWeg={() => set({ cust: null, neu: true, svc: null, sicht: null, name: q.cust && !q.text ? '' : null })} />}
       {leute.length > 0 && <div className="grid gap-2" aria-live="polite"><p className="font-medium">{unklar ? 'Wer ist es?' : 'Ist es jemand davon?'}</p><ItemGroup>{leute.map(k => <Treffer key={k.id} k={k} onWahl={() => set({ cust: k.id, phone: null })} />)}
         <Item asChild><button type="button" onClick={() => set({ neu: true })}><ItemContent><ItemTitle className="flex items-center gap-2"><UserRoundPlus className="size-4.5" />Jemand anderer</ItemTitle></ItemContent></button></Item></ItemGroup>{f.treffer.length > 5 && <p className="text-sm text-muted-foreground">Es gibt noch mehr. Tipp etwas mehr ein.</p>}</div>}
@@ -111,11 +112,11 @@ function FuerKunden({ start, onFertig }) {
         {(istNr || c ? !c?.name : q.name != null) && <div className="relative"><UserRound className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground" /><Input className="pl-10" autoComplete="off" autoCapitalize="words" aria-label="Name (freiwillig)" placeholder="Name (freiwillig)" maxLength={60} value={q.name ?? ''} onChange={e => set({ name: e.target.value })} /></div>}
         {!c?.phone && <div className="relative"><Phone className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground" /><Input className="pl-10" type="tel" autoComplete="off" aria-label="Handynummer (freiwillig)" placeholder="Handynummer (freiwillig)" value={nr || ''} onChange={e => set({ phone: e.target.value })} /></div>}
         {!c?.phone && (nr ? !T.phoneOk(nr) && <p className="text-sm text-warnung">Die Nummer ist noch nicht vollständig. Sie beginnt mit 0 oder +.</p> : <p className="text-sm text-muted-foreground">Ohne Nummer gibt es keine Bestätigung und keine Erinnerung.</p>)}</div>}
-      <Reihe aria-label="Angebot">{liste.map(s => <Chip key={s.id} an={svc === s.id} onClick={() => set({ svc: s.id, dur: null })}><Piktogramm name={s.icon} />{s.name}</Chip>)}<DauerWahl key={svc + runde} className="h-10" value={q.dur || leistung.dur} onChange={dur => set({ dur })} /></Reihe>
+      {!klar && <Reihe aria-label="Angebot">{liste.map(s => <Chip key={s.id} an={svc === s.id} onClick={() => set({ svc: s.id, dur: null })}><Piktogramm name={s.icon} />{s.name}</Chip>)}<DauerWahl key={svc + runde} className="h-10" value={q.dur || leistung.dur} onChange={dur => set({ dur })} /></Reihe>}
       {leistung.ort === 'kunde' && <div className="relative"><MapPin className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground" /><Input className="pl-10" autoComplete="off" aria-label="Adresse des Kunden" placeholder="Adresse des Kunden" value={adr} onChange={e => set({ adr: e.target.value })} /></div>}
       {phone && cfg.sprachen.an.length > 1 && <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">Nachrichten auf</span>{sprachen.filter(s => cfg.sprachen.an.includes(s.code)).map(s => <Button key={s.code} variant={lang === s.code ? 'secondary' : 'ghost'} size="icon" aria-pressed={lang === s.code} aria-label={s.name} title={s.name} onClick={() => set({ lang: s.code })}><Flagge code={s.flagge} className="size-6" /></Button>)}</div>}
-      <h3 className="-mb-1 text-lg font-bold">{name || (c ? heisst(c) : 'Telefonkunde')}, {leistung.name}, {dauer(q.dur || leistung.dur)}</h3>
-      {unklar ? <Alert variant="warnung"><AlertDescription>Tipp zuerst oben an, wer es ist. Dann kommen die Zeiten.</AlertDescription></Alert> : <Tabs value={sicht} onValueChange={sicht => { if (sicht !== 'passend') setFix(null); set({ sicht, tag: null, mehr: false }); }}><TabsList><TabsTrigger value="passend" className="px-1.5">Passend</TabsTrigger><TabsTrigger value="frei" className="px-1.5">Nächste freie</TabsTrigger><TabsTrigger value="kalender" className="px-1.5">Im Kalender</TabsTrigger></TabsList>
+      <div className="-mb-1 flex items-center justify-between gap-2"><h3 className="text-lg leading-snug font-bold">{!c && `${name || 'Telefonkunde'}, `}{leistung.name}, {dauer(q.dur || leistung.dur)}</h3>{klar && <Button variant="outline" size="sm" aria-label="Angebot oder Dauer ändern" onClick={() => set({ was: true })}>Ändern</Button>}</div>
+      {unklar ? <Alert variant="warnung"><AlertDescription>Tipp zuerst oben an, wer es ist. Dann kommen die Zeiten.</AlertDescription></Alert> : <Tabs value={sicht} onValueChange={sicht => { if (sicht !== 'passend') setFix(null); set({ sicht, tag: null, mehr: false }); }}><TabsList><TabsTrigger value="passend" className="px-1 text-[0.95rem] whitespace-nowrap">Passend</TabsTrigger><TabsTrigger value="frei" className="px-1 text-[0.95rem] whitespace-nowrap">Nächste freie</TabsTrigger><TabsTrigger value="kalender" className="px-1 text-[0.95rem] whitespace-nowrap">Im Kalender</TabsTrigger></TabsList>
         <TabsContent value={sicht} className="grid gap-3">
           {sicht === 'kalender' ? <ImKalender rows={rows} dur={dur} n={n} tag={q.tag} setTag={tag => set({ tag })} zeit={nimm} /> : <>
             <p role="status" className="text-muted-foreground">{leer ? `So lange am Stück ist ${s?.von ? 'in diesem Zeitraum' : 'in den nächsten 8 Wochen'} nichts frei. Wähl eine kürzere Dauer.` : info}</p>
@@ -124,8 +125,8 @@ function FuerKunden({ start, onFertig }) {
             {sicht === 'frei' && !q.mehr && r.length === 6 && <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => set({ mehr: true })}>Spätere zeigen</Button>}
             {sicht === 'passend' && <div className="grid gap-2 border-t pt-3">{r.length > 0 && <span className="text-sm text-muted-foreground">Lieber anders?</span>}
               <Reihe aria-label="Wochentag">{[1, 2, 3, 4, 5, 6, 0].filter(w => T.OPEN[w]).map(w => { const an = q.tage.includes(w); return <Chip key={w} an={an} className="min-w-11 px-2.5" aria-label={T.DAYS[w]} onClick={() => wuensche({ tage: an ? q.tage.filter(x => x !== w) : [...q.tage, w] })}>{T.DAYS[w].slice(0, 2)}</Chip>; })}</Reihe>
-              <Reihe aria-label="Tageszeit">{K.TEILE.map(([k, l]) => <Chip key={k} an={q.teil === k} onClick={() => wuensche({ teil: q.teil === k ? null : k })}>{l}</Chip>)}</Reihe>
-              <Reihe aria-label="Wieder in">{takte.map(w => { const an = q.wieder && takt(q.wieder) === takt(w); return <Chip key={takt(w)} an={an} onClick={() => wuensche({ wieder: an ? null : w })}>In {takt(w)}</Chip>; })}</Reihe></div>}
+              <Reihe className="gap-1.5" aria-label="Tageszeit">{K.TEILE.map(([k, l]) => <Chip key={k} className="px-2" an={q.teil === k} onClick={() => wuensche({ teil: q.teil === k ? null : k })}>{l}</Chip>)}</Reihe>
+              <Reihe className="gap-1.5" aria-label="Wieder in">{takte.map(w => { const an = q.wieder && takt(q.wieder) === takt(w); return <Chip key={takt(w)} className="px-2" an={an} onClick={() => wuensche({ wieder: an ? null : w })}>In {takt(w)}</Chip>; })}</Reihe></div>}
           </>}
         </TabsContent></Tabs>}
     </div>
