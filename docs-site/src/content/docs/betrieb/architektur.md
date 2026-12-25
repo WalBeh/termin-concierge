@@ -24,7 +24,7 @@ Die Entscheidung: ein eigenes Cloudflare-Konto je Betrieb, darin ein Worker und 
 | Dafür spricht | Was es dich kostet |
 | --- | --- |
 | **Getrennte Daten.** Kein Betrieb liegt mit einem anderen in derselben Datenbank. | **Updates je Installation.** Jeder Betrieb spielt [neue Versionen](/docs/betrieb/aktualisieren/) selbst ein. |
-| **Keine Doppelbuchung.** Prüfen und Eintragen passieren an einer Stelle. | **Wiederherstellung je Installation.** Niemand sichert zentral mit. Den [Schlüssel](/docs/betrieb/sicherheit/#schlüssel-sichern) hebst du selbst auf. |
+| **Keine Doppelbuchung.** Prüfen und Eintragen passieren an einer Stelle. | **Wiederherstellung je Installation.** Niemand sichert zentral mit. Den [Schlüssel](/docs/betrieb/sicherheit/#schlüssel-sichern) hebst du selbst auf, und die [Sicherung](/docs/betrieb/wiederherstellen/) lädst du selbst herunter. |
 | **Wenig Betrieb.** Kein Server, keine eigene Datenbank, nichts zu warten. | **Abhängig von Cloudflare.** Fällt Cloudflare aus, geht die App nicht. Ein Wechsel zu einem anderen Anbieter wäre ein Umbau. |
 | **Günstig.** Ausgelegt auf den kostenlosen Tarif. | **Feste Grenzen.** Sie stehen unter [Kosten und Grenzen](/docs/betrieb/kosten/). |
 

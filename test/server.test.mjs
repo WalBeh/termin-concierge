@@ -103,8 +103,8 @@ try {
   await gut(op('undo', { undo: u.undo })); a.equal((await verwaltung()).rows.find(x => x.id === b.id).msg.steht, 'offen'); a.equal((await op('undo', { undo: u.undo })).s, 409);
   // Höchstens zwei offene Termine je Nummer
   await gut(req('/api/book', kunde(31, tag2, 540), { from: '10.2.0.3' })); a.equal((await req('/api/book', kunde(31, tag2, 660), { from: '10.2.0.4' })).s, 409);
-  // Höchstens acht offene Anfragen
-  const offeneTage = Array.from({ length: 14 }, (_, i) => T.add(tag2, i + 1)).filter(T.hours), voll2 = i => offeneTage[i / 6 | 0]; let voll = 0; for (let i = 0; i < 12; i++) { const r = await req('/api/book', kunde(40 + i, voll2(i), 540 + (i % 6) * 60), { from: `10.3.0.${i}` }); if (r.s === 429) voll++; }
+  // Höchstens 20 offene Anfragen
+  const offeneTage = Array.from({ length: 14 }, (_, i) => T.add(tag2, i + 1)).filter(T.hours), voll2 = i => offeneTage[i / 6 | 0]; let voll = 0; for (let i = 0; i < 24; i++) { const r = await req('/api/book', kunde(40 + i, voll2(i), 540 + (i % 6) * 60), { from: `10.3.0.${i}` }); if (r.s === 429) voll++; }
   a(voll >= 5, 'Anfragen begrenzt, abgelehnt: ' + voll);
   // Kunde verschiebt und sagt ab
   a.equal((await req(`/api/t/${t1.token}/move`, { d: tag, s: 600 })).s, 409); a.equal((await gut(req(`/api/t/${t1.token}/move`, { d: tag, s: 780 }))).s, 780);
@@ -491,7 +491,7 @@ try {
     // Beim Verschieben zählt nur die jüngere Nachricht
     b = await fest('Mona'); { let ziel = b.d, r; do { ziel = T.add(ziel, 1); r = await op('move', { id: b.id, d: ziel, s: b.s }); } while (r.s === 409 && T.diff(b.d, ziel) < 30); a.equal(r.s, 200); } await bis(async () => (await hol('Mona')).post?.verschoben); await melde('email.bounced', b.post.steht.id, perm); a.deepEqual(await stand('Mona', 'steht'), ['nicht', 'auto']); await melde('email.bounced', (await hol('Mona')).post.verschoben.id, perm); a.deepEqual(await stand('Mona', 'verschoben'), ['nicht', 'offen']);
     // Der Link zum Bestätigen kam nicht an: Aus der Buchung wird eine Anfrage, die nicht nach 30 Minuten verfällt
-    b = await buche('Uwe', { via: 'mail' }); a.equal(b.st, 'verify'); await bis(async () => (await hol('Uwe')).post?.bestaetigen); await melde('email.bounced', (await hol('Uwe')).post.bestaetigen.id, perm); b = await hol('Uwe'); a.deepEqual([b.st, b.until, b.mailTot], ['req', null, true]); await gut(op('confirm', { id: b.id })); a.deepEqual([(await hol('Uwe')).st, (await hol('Uwe')).msg.steht], ['ok', 'offen']);
+    b = await buche('Uwe', { via: 'mail' }); a.equal(b.st, 'verify'); await bis(async () => (await hol('Uwe')).post?.bestaetigen); await melde('email.bounced', (await hol('Uwe')).post.bestaetigen.id, perm); b = await hol('Uwe'); a.deepEqual([b.st, b.until > Date.now(), b.mailTot], ['req', true, true]); await gut(op('confirm', { id: b.id })); a.deepEqual([(await hol('Uwe')).st, (await hol('Uwe')).msg.steht], ['ok', 'offen']);
     // Die Meldung ist schneller als die Antwort auf das Verschicken
     haken.schnell = true; b = await buche('Flora'); await gut(op('confirm', { id: b.id })); await bis(async () => (await hol('Flora')).post?.steht?.st === 'da'); haken.schnell = false;
     // Löschen nimmt den Stand mit, eine spätere Meldung legt nichts neu an. Wird der Resend-Schlüssel entfernt, verschwindet auch der Eintrag dort.

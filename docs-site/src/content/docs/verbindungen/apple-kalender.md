@@ -15,6 +15,6 @@ Der Link ist geheim. Wer ihn kennt, sieht deine Termine samt Kundennamen. Ist er
 
 ## Neutrale Einträge
 
-Schaltest du „Neutrale Einträge“ ein, steht im Kalender nur „Termin“ und die Zeit, ohne Namen, Angebot, Nummer, Adresse und Notiz. Eigene Zeiten heißen ebenso „Termin“, freie Tage „Frei“. Geräte übernehmen das beim nächsten Laden.
+Schaltest du „Neutrale Einträge“ ein, steht im Kalender nur „Termin“ und die Zeit, ohne Namen, Angebot, Nummer, Adresse und Notiz. Eigene Zeiten heißen ebenso „Termin“, freie Tage „Frei“. Bei Anfragen und offenen Vorschlägen steht das dabei. Geräte übernehmen das beim nächsten Laden. Was vorher schon im Kalender stand, kann bis dahin noch zu sehen sein.
 
 Kunden brauchen das nicht. Sie tragen ihren Termin über den persönlichen Link in Apple, Google oder Outlook ein.

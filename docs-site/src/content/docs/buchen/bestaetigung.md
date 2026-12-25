@@ -12,10 +12,21 @@ Ohne weitere Einrichtung stellt der Kunde eine Anfrage. Sie steht unter „Zu er
 - **Ablehnen:** Die Zeit wird frei. Gleich danach schreibst du dem Kunden die Absage.
 - **Überspringen:** Du entscheidest später.
 
-Die Zeit bleibt reserviert, bis du antwortest. Eine Anfrage läuft nicht ab. Der Kunde sieht auf seiner Seite sofort, wenn du bestätigt hast.
+Der Kunde sieht auf seiner Seite sofort, wenn du bestätigt hast.
+
+### Frist
+
+Die Zeit bleibt 2 Tage reserviert. Antwortest du bis dahin nicht, wird sie wieder frei. Von selbst bestätigt wird nie etwas.
+
+- Die Frist steht bei der Anfrage unter „Zu erledigen“ und beim Kunden auf seiner Seite. Was zuerst abläuft, kommt zuerst.
+- An geschlossenen Tagen und im Urlaub läuft nichts ab, dann gilt der nächste offene Tag. Spätestens eine halbe Stunde vor dem Termin ist Schluss.
+- Nach dem Ablauf liest der Kunde, dass der Termin nicht steht, und kann neu buchen. Du findest unter „Zu erledigen“ den fertigen Text, um Bescheid zu sagen. Mit E-Mail oder automatischem WhatsApp geht er von selbst raus.
+- Bestätigte Termine laufen nie ab.
+
+Unter „Einstellungen“, „Online-Buchung“ wählst du 12 Stunden bis eine Woche. Das gilt für neue Anfragen.
 
 :::caution
-Es können höchstens 8 Anfragen gleichzeitig offen sein. Danach bittet die Seite neue Kunden, es später zu versuchen oder anzurufen. Beantworte Anfragen also zügig.
+Es können höchstens 20 Anfragen gleichzeitig offen sein. Danach bittet die Seite neue Kunden, es später zu versuchen oder anzurufen. Beantworte Anfragen also zügig.
 :::
 
 ## Bestätigung durch den Kunden
@@ -40,7 +51,7 @@ Mit [Anzahlung](/docs/verbindungen/anzahlung/) führt die Buchung zur Zahlungsse
 | Neue Dauer | du hast den Termin verlängert |
 | Vorschlag | du hast abgesagt und eine neue Zeit vorgeschlagen |
 | Absage | du hast abgesagt |
-| Absage der Anfrage | du hast eine Anfrage abgelehnt |
+| Absage der Anfrage | du hast eine Anfrage abgelehnt, oder sie ist abgelaufen |
 | Absage bestätigt | der Kunde hat selbst abgesagt, nur automatisch |
 
 Automatisch heißt: per E-Mail oder automatischem WhatsApp. Alles andere steht in deiner Liste zum Selberschicken. Fehlt die Handynummer, gibt es keine Nachricht.

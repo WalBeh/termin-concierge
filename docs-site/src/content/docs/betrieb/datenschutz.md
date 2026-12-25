@@ -28,6 +28,8 @@ Ist die [Zustellung](/docs/verbindungen/email/#kam-die-e-mail-an) eingerichtet, 
 | Erinnerung an den nächsten Termin | nach dem Versand oder der Abmeldung, spätestens zwei Wochen nach dem passenden Tag |
 | übliche Zeiten | bei der Abmeldung, sonst wenn der Kunde nicht mehr bucht: so lange nach dem passenden Tag wie der Rhythmus, mindestens 30 und höchstens 180 Tage |
 | Zeiten merken | sofort beim Widerruf, sonst zwölf Monate nach dem letzten Besuch, bei langem Rhythmus drei Monate nach dem passenden Tag, höchstens 27 Monate |
+| Anfrage ohne Antwort | die Zeit wird nach der [Frist](/docs/buchen/bestaetigung/#frist) frei, gelöscht wird wie bei Terminen |
+| heruntergeladene [Sicherung](/docs/betrieb/wiederherstellen/) | liegt bei dir, die löschst du selbst |
 | gesperrte Nummern mit Name und Grund | bis du die Sperre aufhebst |
 | alles zu einem Kunden, der es verlangt | sofort, wenn du es löschst |
 | Daten eines verlorenen Schlüssels | dieselben Fristen, spätestens nach 180 Tagen |

@@ -190,7 +190,8 @@ flagge: at
 - termin.steht.text: Alles erledigt, wir freuen uns auf dich.
 - termin.anfrage: Danke, deine Anfrage ist bei uns
 - termin.anfrage.text: Der Termin steht, sobald {betrieb} ihn bestätigt.
-- termin.anfrage.mehr: Du musst nichts weiter tun, wir melden uns per WhatsApp oder SMS. Bis dahin halten wir die Zeit für dich frei.
+- termin.anfrage.mehr: Du musst nichts weiter tun, wir melden uns per WhatsApp oder SMS.
+- termin.anfrage.bis: Wir halten dir die Zeit frei, bis {bis}. Hörst du bis dahin nichts, such dir bitte eine neue Zeit aus oder ruf kurz an.
 - termin.offen: Noch ein Tipp, dann steht dein Termin
 - termin.bestaetigen: Termin bestätigen
 - termin.fast: Fast geschafft!
@@ -202,6 +203,8 @@ flagge: at
 - termin.zahlen: Zur Zahlung, {preis}
 - termin.vorbei: Danke für deinen Besuch!
 - termin.abgesagt: Termin abgesagt
+- termin.verfallen: Anfrage abgelaufen
+- termin.verfallen.text: {betrieb} konnte deine Anfrage leider nicht rechtzeitig beantworten. Der Termin steht also nicht, und die Zeit ist wieder frei. Such dir gern eine neue aus oder ruf kurz an.
 - termin.fehlt: Termin nicht gefunden
 - termin.neu: Neuen Termin buchen
 - termin.frei: Danke fürs Bescheidgeben. Die Zeit ist wieder frei, und du bist jederzeit willkommen.

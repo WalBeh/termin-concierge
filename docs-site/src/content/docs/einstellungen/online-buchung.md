@@ -18,4 +18,12 @@ Was du selbst einträgst, ist nie begrenzt.
 
 Ist dieser Schalter an, zeigt die Kundenseite nur den Ort, nicht die Straße. Die genaue Adresse sieht der Kunde über seinen persönlichen Link, sobald der Termin steht. Bei Anfragen ist das erst nach deiner Zusage. Bestätigt der Kunde selbst per E-Mail, sieht er sie gleich danach.
 
-Das gilt auch für eine eigene Adresse beim [Angebot](/docs/einstellungen/angebot/). Im Impressum steht weiter, was du unter „Dein Betrieb“ einträgst. Soll der Treffpunkt nirgends offen stehen, trag ihn nur beim Angebot ein.
+Das gilt auch für eine eigene Adresse beim [Angebot](/docs/einstellungen/angebot/). Soll der Treffpunkt nirgends offen stehen, trag ihn nur beim Angebot ein.
+
+:::caution
+Das Impressum ist öffentlich und zeigt weiter die Adresse aus „Dein Betrieb“. Oft ist sie dort gesetzlich vorgeschrieben. Der Schalter macht deinen Betrieb also nicht anonym. Lass klären, welche Adresse dort stehen muss.
+:::
+
+## Anfragen
+
+Hier stellst du auch ein, wie lange du Zeit hast, eine Anfrage zu beantworten. Siehe [Frist](/docs/buchen/bestaetigung/#frist).
