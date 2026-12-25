@@ -42,7 +42,7 @@ const GRUND = { adresse: 'Die Adresse gibt es nicht, oder sie nimmt nichts an.',
 export const grund = p => GRUND[p?.grund] || '';
 // Warum der Betrieb selbst schreiben oder anrufen muss, sonst nichts. kind: die Nachricht, bei einer Anfrage die mit dem Bestätigungslink
 export function nichtDa(b, kind = 'bestaetigen') {
-  const p = b.post?.[kind]; if (p?.st === 'nicht') return `Die E-Mail an ${b.email} kam nicht an. ${grund(p)}${kind === 'bestaetigen' ? ' Der Kunde hat den Link zum Bestätigen nicht bekommen, deshalb steht die Buchung hier als Anfrage.' : ''}`;
+  const p = b.post?.[kind]; if (p?.st === 'nicht') return `Die E-Mail an ${b.email} kam nicht an. ${grund(p)}${kind === 'bestaetigen' ? ' Damit fehlte der Link zum Bestätigen, deshalb ist die Buchung jetzt eine Anfrage.' : ''}`;
   return b.mailTot ? `An ${b.email} kommt keine E-Mail an.` : '';
 }
 // Geht diese Nachricht automatisch raus? Dann muss der Betrieb nichts schreiben.

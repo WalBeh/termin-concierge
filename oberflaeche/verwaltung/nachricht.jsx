@@ -43,11 +43,11 @@ export function Wege({ label, klein, ...p }) {
   return <div role="group" aria-label={label} className={klein ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'}>{l.map((w, i) => <Pille key={w} weg={w} klein={klein} ruhig={viele && w !== haupt} {...p} className={klein ? '' : cn('sm:min-w-36', l.length % 2 && !i && 'max-sm:col-span-2')} />)}</div>;
 }
 // Kleiner gelber Hinweis, warum WhatsApp und SMS fehlen. Mit nachtragen lässt sich die E-Mail-Adresse gleich ergänzen, wenn die App E-Mails verschickt.
-// Kommt an der Adresse nichts an, lässt sie sich immer ändern, oft ist es nur ein Tippfehler.
+// Kommt an der Adresse nichts an, lässt sie sich immer ändern, oft ist es nur ein Tippfehler. Mit Handynummer genügt dafür der Knopf, der Satz darüber sagt schon alles.
 export function Fehlt({ b, nachtragen }) {
   const { tu, on } = useApp(), [auf, setAuf] = useState(false), [email, setEmail] = useState(''), tot = !!b.mailTot, mobil = T.mobil(b.phone), ohne = !b.email || tot; if (mobil && !tot) return null;
   const sichern = async e => { e.preventDefault(); if (await tu('email', { id: b.id, email: email.trim() }, { ok: 'E-Mail-Adresse gespeichert.' })) setAuf(false); };
-  return <div className="grid gap-2" data-slot="fehlt-weg"><div className="flex flex-wrap items-center gap-2">{!mobil && <Badge variant="warnung"><X aria-hidden="true" />Keine Handynummer</Badge>}{ohne && <Badge variant="warnung"><X aria-hidden="true" />{tot ? 'E-Mail kommt nicht an' : 'Keine E-Mail'}</Badge>}
+  return <div className="grid gap-2" data-slot="fehlt-weg"><div className="flex flex-wrap items-center gap-2">{!mobil && <Badge variant="warnung"><X aria-hidden="true" />Keine Handynummer</Badge>}{ohne && !mobil && <Badge variant="warnung"><X aria-hidden="true" />{tot ? 'E-Mail kommt nicht an' : 'Keine E-Mail'}</Badge>}
     {(nachtragen || tot) && on.mail && ohne && !auf && <Button variant="link" size="sm" className="h-10 px-1" onClick={() => { setEmail(b.email || ''); setAuf(true); }}>{tot ? <Pencil /> : <Plus />}{tot ? 'E-Mail ändern' : 'E-Mail eintragen'}</Button>}</div>
     {auf && ohne && <form className="flex gap-2" onSubmit={sichern}><Input autoFocus type="email" required autoComplete="off" className="min-w-0" aria-label={`E-Mail-Adresse von ${b.name}`} placeholder="name@beispiel.at" value={email} onChange={e => setEmail(e.target.value)} /><Button type="submit" variant="secondary">Speichern</Button></form>}</div>;
 }
