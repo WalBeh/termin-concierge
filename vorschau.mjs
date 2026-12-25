@@ -138,6 +138,15 @@ async function fuellen(z, g) {
     await war(24, 'Mehmet Zweiter', 2, 1, 600); await war(25, 'Anna Familie', 4, 2, 540, 'damen'); await war(25, 'Ben Familie', 4, 2, 600, 'kinder'); await war(26, '', 5, 2, 660);
     for (const w of [1, 2]) await war(27, 'Nora Nichtda', 2, w, 840, 'herren', { st: 'no' }); await war(28, 'Gerd Gesperrt', 2, 2, 900); await op('sperren', { phone: wer(28).phone, name: 'Gerd Gesperrt', grund: 'Sagt oft kurzfristig ab' });
   });
+  // Zwei Stammkunden, die dem Merken zugestimmt haben: Ihre Besuche sind länger als 30 Tage her, übrig sind nur die gemerkten Zeiten
+  await versuch(async () => {
+    const heute = T.wien(Date.now()).d;
+    for (const [name, nummer, wd, s, svc] of [['Rosa Gemerkt', '176 04069090', 5, 900, 'farbe'], ['Hasan Gemerkt', '176 04069091', 2, 960, 'bart']]) {
+      for (const w of [14, 10, 6]) await op('testBesuch', { name, phone: '+49 ' + nummer, d: T.add(T.weekOf(heute), wd - 1 - 7 * w), s, svc });
+      await op('testBesuch', { name, phone: '+49 ' + nummer, d: heute, s: 0, svc, st: 'off' }); await op('merken', { id: (await ruf('/api/admin')).rows.find(b => b.name === name).id });
+    }
+    await op('testTag', { d: heute, nurLoeschen: true });
+  });
   // Viele Kunden für die unscharfe Suche: ähnlich klingende Namen, andere Schreibweisen, verschiedene Nummern. Dazu Wochentag, Uhrzeit, Zahl der Besuche und Angebot.
   // Auch diese Nummern stehen auf der Liste der Bundesnetzagentur für Medienproduktionen.
   await versuch(async () => {

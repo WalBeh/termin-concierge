@@ -11,6 +11,7 @@ import { Absagen } from './absagen.jsx';
 import { ConciergeTermin } from './concierge.jsx';
 import { KIND, N, T, dauer, now, preis, regel, rhythmus, takt, useApp, vonSelbst, wann } from './kern.js';
 import { Frueher, KontaktAufnehmen, Wege, wege } from './nachricht.jsx';
+import { Merken } from './merken.jsx';
 import { Reservieren } from './reservieren.jsx';
 import { KundeLoeschen } from './loeschen.jsx';
 import { SperrKnopf } from './sperre.jsx';
@@ -50,6 +51,7 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
               : <><Button variant="outline" onClick={() => setNeu(true)}><CalendarClock />Verschieben</Button><Button variant="outline" onClick={() => setAb(true)}><XCircle />Absagen</Button></>}</div>}
             {!priv && <div className="grid gap-1.5"><Textarea className="min-h-16" aria-label="Eigene Notiz" placeholder="Eigene Notiz, die nur du siehst" maxLength={300} value={notiz} onChange={e => setNotiz(e.target.value)} />{notiz !== (b.notiz || '') && <Button variant="secondary" size="sm" className="justify-self-start" onClick={() => tu('notiz', { id: b.id, notiz }, { ok: 'Notiz gespeichert.' })}>Notiz speichern</Button>}</div>}
             {b.phone && b.st !== 'off' && cfg.sprachen.an.length > 1 && <div className="flex items-center justify-between gap-3"><span id="spr">Nachrichten auf</span><ToggleGroup type="single" aria-labelledby="spr" value={b.lang} onValueChange={v => v && tu('lang', { id: b.id, lang: v }, { leise: true })}>{sprachen.filter(s => cfg.sprachen.an.includes(s.code)).map(s => <ToggleGroupItem key={s.code} value={s.code} aria-label={s.name} title={s.name}><Flagge code={s.flagge} className="size-6" /></ToggleGroupItem>)}</ToggleGroup></div>}
+            <Merken b={b} />
             <SperrKnopf b={b} />
             <Button variant="ghost" size="sm" className="-mt-2 justify-self-start text-muted-foreground" onClick={() => setWeg(true)}><Trash2 />Kundendaten löschen</Button>
           </>}

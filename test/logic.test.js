@@ -122,4 +122,6 @@ T.configure({...T.DEFAULTS,open:{1:[540,1200],2:[540,1200],3:[540,1200]},service
 a.deepEqual([v[0].d,v[0].s,v[0].warum],['2027-01-25',1080,'wie meistens']);a.equal(new Set(v.map(x=>x.d)).size,v.length);a(v.every(x=>x.s===1080));a.deepEqual(K.passend([],s,60,[],n.d,ms,s),[]);
 const w=T.quick([],60,n,K.wunsch([1,3],'ab',n.d),6,null,s);a(w.exact&&w.list.every(x=>[1,3].includes(T.wd(x.d))&&x.s>=960),'Montag oder Mittwoch abends');a.deepEqual(K.wunsch([],'vm',null),{to:720});
 const x=K.naechste([],60,n,s);a.deepEqual([x[0].d,x[0].s,x.length],[n.d,600,6]);a.deepEqual(K.naechste([],900,n,s),[]);
-a(T.quick([],60,n,T.parse('Montag Abend',n),6,null,s).list.some(x=>x.s>=1080),'Abend endet nicht um 18 Uhr');console.log('Kunden am Telefon ok');}
+a(T.quick([],60,n,T.parse('Montag Abend',n),6,null,s).list.some(x=>x.s>=1080),'Abend endet nicht um 18 Uhr');
+{const S={id:'k1',name:'Mehmet Yıldız',phone:M,seit:'2026-06-01',war:{d:'2026-12-14',s:1080,svc:'herren',sname:'Herrenschnitt'},zeiten:[[1,1080],[1,1080],[3,720],[3,720]]},wer=(r,s)=>K.kunden(r,[],n,s).find(k=>k.name.startsWith('Mehmet'));let k=wer([],[S]);a.deepEqual([k.war.d,k.svc,K.muster(K.zeiten(k,n))],['2026-12-14','herren',['Montagabend','Mittwochmittag']],'nur gemerkt');k=wer([R('2027-01-04',600,'Mehmet',M)],[S]);a.deepEqual([k.war.d,k.name,K.zeiten(k,n)],['2027-01-04','Mehmet Yıldız',[[1,600],[1,1080],[1,1080],[3,720],[3,720]]]);a.equal(K.kunden([R('2027-01-06',720,'Anna Huber',H)],[],n,[{...S,name:'Ben Huber',phone:H}]).length,2,'nur wer zugestimmt hat');}
+console.log('Kunden am Telefon ok');}

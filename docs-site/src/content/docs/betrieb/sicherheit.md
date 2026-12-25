@@ -24,7 +24,7 @@ Die Daten deiner Kunden haben einen eigenen Schlüssel, `KUNDEN_SCHLUESSEL`. Er 
 | --- | --- |
 | Name, Handynummer, E-Mail und Adresse | Tag, Uhrzeit, Dauer und Stand des Termins |
 | Angebot, Antworten, Artikel und Notizen | ob mit Anzahlung |
-| vorgemerkte Erinnerungen und übliche Zeiten | Gutscheincodes und Zahlungsbelege, beide ohne Namen |
+| vorgemerkte Erinnerungen, übliche und mit Zustimmung gemerkte Zeiten | Gutscheincodes und Zahlungsbelege, beide ohne Namen |
 | gesperrte Kunden und Concierge | deine Einstellungen, auch Notizen zum Urlaub |
 | persönliche Links und Kalender-Abo | |
 
@@ -72,7 +72,7 @@ In beiden Fällen gilt:
 
 - **Bleibt:** Angebote, Preise, Öffnungszeiten, Urlaub, Aussehen, dein Passwort, Gutscheine und Zahlungsbelege.
 - **Kommende Termine** bleiben als belegte Zeit im Kalender, aber ohne Namen. Diese Kunden kommen trotzdem.
-- **Leer:** gesperrte Kunden, Concierge und vorgemerkte Erinnerungen.
+- **Leer:** gesperrte Kunden, Concierge, vorgemerkte Erinnerungen und gemerkte Zeiten.
 - **Geht nicht mehr:** die persönlichen Links dieser Kunden und dein Apple-Kalender. Den Kalender abonnierst du neu.
 - **Nachrichten,** die noch nicht verschickt waren, gehen nicht mehr raus.
 

@@ -11,7 +11,8 @@ import { Flagge, Piktogramm } from '@/components/piktogramm';
 import { jetzt } from '@/lib/server';
 import { cn } from '@/lib/utils';
 import { Reservieren } from './reservieren.jsx';
-import { K, T, dauer, kurz, now, regel, stand, tagText, takt, useApp, wann } from './kern.js';
+import { K, T, dauer, kurz, now, regel, stand, tagKurz, tagText, takt, useApp, wann } from './kern.js';
+import { Merken } from './merken.jsx';
 import { Wege } from './nachricht.jsx';
 import { DauerWahl } from './verlaengern.jsx';
 // cust: gewählter Kunde, neu: ausdrücklich niemand aus der Liste, tage und teil: angetippter Wunsch, sicht: passend, frei oder kalender
@@ -36,10 +37,11 @@ function Treffer({ k, onWahl }) {
 }
 // Was man am Telefon über den Kunden wissen möchte. Ältere Termine sind gelöscht, das steht dann ehrlich da.
 function Karte({ k, muster, onWeg }) {
-  const { oeffne } = useApp(), art = { req: 'Hat schon angefragt', vor: 'Vorschlag ist noch offen' }[k.kommt?.st] || 'Hat schon einen Termin';
+  const { oeffne, tu } = useApp(), art = { req: 'Hat schon angefragt', vor: 'Vorschlag ist noch offen' }[k.kommt?.st] || 'Hat schon einen Termin';
   return <section aria-label="Kunde" data-slot="kunde" className="grid gap-2 rounded-xl border bg-card px-4 py-3">
     <div className="flex items-start justify-between gap-2"><div className="grid min-w-0"><b className="font-display text-lg leading-tight break-words">{heisst(k)}</b>{k.name && k.phone && <span className="text-muted-foreground tabular-nums">{k.phone}</span>}</div><Button variant="ghost" size="sm" className="-mt-1.5 -mr-2" aria-label="Jemand anderer" onClick={onWeg}>Wechseln</Button></div>
-    <p>{k.war ? <>Zuletzt da: <b className="font-medium">{T.DAYS[T.wd(k.war.d)]}, {T.dateText(k.war.d)}, {T.hm(k.war.s)} Uhr</b>, {k.war.sname}</> : 'In den letzten 30 Tagen nicht da. Ältere Besuche speichert die App nicht.'}{muster.length > 0 && <><br />Kommt meist: <b className="font-medium">{muster.join(', ')}</b></>}</p>
+    <p>{k.war ? <>Zuletzt da: <b className="font-medium">{T.DAYS[T.wd(k.war.d)]}, {T.dateText(k.war.d)}, {T.hm(k.war.s)} Uhr</b>, {k.war.sname}</> : 'In den letzten 30 Tagen nicht da. Ältere Besuche merkt sich die App nur mit Zustimmung.'}{muster.length > 0 && <><br />Kommt meist: <b className="font-medium">{muster.join(', ')}</b></>}</p>
+    {k.stamm && <p className="text-sm text-muted-foreground">Zeiten gemerkt, zugestimmt am {tagKurz(k.stamm.seit)}. <Button variant="link" className="text-sm" onClick={() => tu('merkenWeg', { stamm: k.stamm.id }, { ok: 'Die gemerkten Zeiten sind gelöscht.' })}>Nicht mehr merken</Button></p>}
     {k.notiz && <p className="text-sm break-words text-muted-foreground">Notiz: {k.notiz}</p>}
     {k.kommt && <div className="flex items-center justify-between gap-2 rounded-lg bg-warnung-flaeche px-3 py-2 text-warnung"><span><b className="font-semibold">{art}:</b> {kurz(k.kommt)}</span><Button variant="outline" size="sm" className="text-foreground" aria-label="Termin ansehen oder ändern" onClick={() => oeffne(k.kommt.id)}>Ändern</Button></div>}
     {(k.gefehlt > 0 || k.gesperrt) && <p className="text-warnung">{[k.gefehlt > 0 && `${k.gefehlt === 1 ? 'Einmal' : `${k.gefehlt}-mal`} nicht gekommen.`, k.gesperrt && `Online gesperrt${k.gesperrt.grund ? `: ${k.gesperrt.grund}` : ''}. Du selbst kannst eintragen.`].filter(Boolean).join(' ')}</p>}
@@ -55,7 +57,7 @@ function ImKalender({ rows, dur, n, tag, setTag, zeit }) {
     {!alle && kurz.length < l.length && <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setAlle(true)}>Alle Zeiten zeigen</Button>}</div>;
 }
 function FuerKunden({ start, onFertig }) {
-  const { rows, tu, cfg, sprachen } = useApp(), n = now(), alle = K.kunden(rows, cfg.sperrliste, n);
+  const { rows, tu, cfg, sprachen, stamm } = useApp(), n = now(), alle = K.kunden(rows, cfg.sperrliste, n, stamm);
   const [q, setQ] = useState(() => { const { fix, von, ...x } = start || {}; return { ...LEER, ...x, cust: von ? alle.find(k => k.termine.some(b => b.id === von))?.id || null : null }; }), [fix, setFix] = useState(start?.fix || null), [fertig, setFertig] = useState(null), [runde, setRunde] = useState(0), laeuft = useRef(false), erst = useRef(true);
   const set = x => setQ(o => ({ ...o, ...x })), leeren = () => { setQ(LEER); setFix(null); setRunde(r => r + 1); };
   useEffect(() => { if (erst.current) { erst.current = false; return; } if (start?.fix) { setFix(start.fix); setFertig(null); set({ sicht: null, wieder: null, tage: [], teil: null }); } }, [start]);
@@ -98,6 +100,7 @@ function FuerKunden({ start, onFertig }) {
   if (gerade?.st === 'ok') return (
     <div className="grid gap-4"><div className="rounded-xl bg-gut-flaeche p-4 text-gut"><b className="font-display text-xl">{gerade.name} steht</b><p>{wann(gerade)}, {gerade.sname}</p></div>
       {gerade.msg.steht === 'auto' ? <p>Die Bestätigung geht automatisch raus.</p> : gerade.msg.steht === 'offen' && <><b className="font-medium">Bestätigung schreiben per</b><Wege label="Bestätigung schreiben" b={gerade} kind="steht" /><p className="text-sm text-muted-foreground">Du kannst das auch später machen, es steht in deiner Liste.</p></>}
+      <Merken b={gerade} />
       <Button variant="secondary" onClick={() => setFertig(null)}>Noch einen eintragen</Button></div>);
   return (
     <div className="grid gap-4">

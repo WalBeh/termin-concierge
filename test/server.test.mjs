@@ -435,6 +435,20 @@ try {
 
   // Zu viele Passwortversuche
   let gesperrt = 0; for (let i = 0; i < 10; i++) if ((await req('/api/login', { password: 'falschfalsch' }, { from: '10.9.0.1' })).s === 429) gesperrt++; a(gesperrt >= 2);
+  // Zeiten merken, nur mit Zustimmung. Steht am Schluss, weil dabei alte Termine gelöscht werden.
+  { const heute = T.wien(Date.now()).d, H = '0664 7000001', war = (name, tage, s, x = {}) => gut(op('testBesuch', { name, phone: H, svc: 'herren', d: T.add(heute, -tage), s, ...x })), stamm = async () => (await verwaltung()).stamm, weg = d => gut(op('testTag', { d, nurLoeschen: true })), zeile = async name => (await verwaltung()).rows.filter(b => b.name === name).at(-1);
+    await war('Anna Stamm', 20, 1080); await war('Anna Stamm', 13, 720); await war('Anna Stamm', 6, 600, { st: 'no' }); await war('Ben Stamm', 10, 600); await war('', 9, 660); await gut(op('testBesuch', { name: 'Ohne Nummer Zwei', svc: 'herren', d: T.add(heute, -5), s: 600 }));
+    a.equal((await op('merken', { id: (await zeile('Ohne Nummer Zwei')).id })).s, 400); a.equal((await op('merken', { id: (await verwaltung()).rows.find(b => b.phone === H && b.name === 'Telefonkunde').id })).s, 400); a.equal((await req('/api/admin/op', { op: 'merken', id: 'x' })).s, 401);
+    const id = (await zeile('Anna Stamm')).id; await gut(op('merken', { id })); await gut(op('merken', { id })); let l = await stamm(); a.deepEqual(l.map(k => [k.name, k.seit, k.war, k.zeiten]), [['Anna Stamm', heute, null, []]], 'nur einmal, und solange der Termin da ist, nichts doppelt');
+    a(!/Anna Stamm|0664 7000001/.test(JSON.stringify((await req('/api/state')).j))); const letzter = T.add(heute, -13);
+    await weg(T.add(heute, 11)); a.deepEqual((await stamm())[0].zeiten, [[T.wd(T.add(heute, -20)), 1080]]); await weg(T.add(heute, 11)); a.equal((await stamm())[0].zeiten.length, 1, 'zählt nur einmal');
+    await weg(T.add(heute, 60)); [l] = await stamm(); a.deepEqual([l.war.d, l.war.s, l.zeiten], [letzter, 720, [[T.wd(letzter), 720], [T.wd(T.add(heute, -20)), 1080]]], 'nicht gekommen und Ben zählen nicht'); a(!(await verwaltung()).rows.some(b => b.phone === H));
+    // Auf Wunsch löschen findet auch, was nur noch gemerkt ist
+    { const [t] = (await gut(op('kundeFinden', { q: 'Ana Stamm' }))).treffer; a.deepEqual([t.name, t.stamm, t.anzahl, t.gewohnt], ['Anna Stamm', true, 0, false]); const f = (await gut(op('kundeSuche', t.wer))).erinnerungen; a.deepEqual(f.map(w => [w.id, w.name, w.d]), [[l.id, 'Anna Stamm', letzter]]); a.equal((await gut(op('kundeSuche', { phone: '0664 7999999' }))).erinnerungen.length, 0, 'fremde Nummer findet nichts');
+      await gut(op('kundeLoeschen', { ...t.wer, ids: [l.id], gesehen: [l.id] })); a.deepEqual(await stamm(), []); }
+    // Widerruf, zwölf Monate nach dem letzten Besuch, und ohne je da gewesen zu sein
+    await war('Cora Stamm', 3, 600); const c = (await zeile('Cora Stamm')).id; await gut(op('merken', { id: c })); await gut(op('merkenWeg', { stamm: (await stamm())[0].id })); a.deepEqual(await stamm(), []); await gut(op('merken', { id: c })); const ende = T.wiederAm(T.add(heute, -3), { n: 12, e: 'm' }); await weg(ende); a.equal((await stamm()).length, 1); await weg(T.add(ende, 1)); a.deepEqual(await stamm(), []);
+    await war('Dora Stamm', 2, 600, { st: 'no' }); await gut(op('merken', { id: (await zeile('Dora Stamm')).id })); await weg(T.add(heute, 28)); a.equal((await stamm()).length, 1); await weg(T.add(heute, 29)); a.deepEqual(await stamm(), [], 'nie da gewesen'); }
   console.log('Servertests ok');
 } finally { await runter().catch(() => {}); mock.close(); rmSync(daten, { recursive: true, force: true }); }
 

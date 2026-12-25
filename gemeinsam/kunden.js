@@ -1,13 +1,13 @@
 // Kunden am Telefon: wer ruft an, wann war er zuletzt da, wann kommt er gern?
-// Alles ergibt sich aus den Terminen, die ohnehin gespeichert sind. Eine eigene Kundenliste gibt es nicht.
+// Das ergibt sich aus den Terminen, die ohnehin gespeichert sind. Länger bekannt sind nur Kunden, die dem Merken zugestimmt haben (stamm).
 import './suche.js';
 (root => {
   const T = root.Termin, S = root.Suche, worte = s => T.fold(s || '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const vorbei = (b, n) => b.d < n.d || (b.d === n.d && b.s <= n.m);
   // „Mehmet“ und „Mehmet Yıldız“ mit derselben Nummer sind eine Person, „Anna Huber“ und „Ben Huber“ sind zwei
   const selbe = (a, b) => { const [k, l] = [worte(a), worte(b)].sort((x, y) => x.length - y.length); return !k.length || k.every(w => l.includes(w)); };
-  // rows: Termine nach Tag und Zeit, sperren: gesperrte Nummern des Betriebs. Zuerst Kunden ohne kommenden Termin, die neuesten vorne.
-  function kunden(rows, sperren = [], n) {
+  // rows: Termine nach Tag und Zeit, sperren: gesperrte Nummern des Betriebs, stamm: Kunden mit gemerkten Zeiten. Zuerst Kunden ohne kommenden Termin, die neuesten vorne.
+  function kunden(rows, sperren = [], n, stamm = []) {
     const m = new Map();
     for (const b of rows) {
       const name = b.name === 'Telefonkunde' ? '' : b.name || ''; if (b.src === 'priv' || b.st === 'hold' || (!name && !b.phone)) continue;
@@ -16,8 +16,12 @@ import './suche.js';
       if (name.length > k.name.length) k.name = name; k.phone = b.phone || k.phone; k.svc = b.svc || k.svc; k.lang = b.lang; if (b.ort === 'kunde' && b.adr) k.adr = b.adr; if (b.email && !k.email.includes(b.email)) k.email.push(b.email); if (b.notiz) k.notiz = b.notiz;
       if (b.st === 'no') k.gefehlt++; if (['ok', 'done'].includes(b.st) && vorbei(b, n)) k.war = b; if (!k.kommt && T.active(b) && b.st !== 'done' && !vorbei(b, n)) k.kommt = b; k.termine.push(b);
     }
+    for (const s of stamm) {
+      const key = T.phoneKey(s.phone); if (!m.has(key)) m.set(key, []); const l = m.get(key); let k = l.find(k => selbe(k.name, s.name)); if (!k) l.push(k = { id: key + (l.length ? '#' + l.length : ''), name: '', phone: s.phone, email: [], adr: '', gefehlt: 0, termine: [], lang: s.lang });
+      if (s.name.length > k.name.length) k.name = s.name; k.stamm = s; k.war ||= s.war || undefined; k.svc ||= s.war?.svc;
+    }
     for (const s of sperren) { const l = m.get(s.phone); if (l) for (const k of l) k.gesperrt = s; else m.set(s.phone, [{ id: s.phone, name: s.name || '', phone: s.phone, email: [], adr: '', gefehlt: 0, termine: [], gesperrt: s }]); }
-    return [...m.values()].flat().reverse().sort((a, b) => !a.termine.length - !b.termine.length || !!a.kommt - !!b.kommt);
+    return [...m.values()].flat().reverse().sort((a, b) => !(a.termine.length || a.stamm) - !(b.termine.length || b.stamm) || !!a.kommt - !!b.kommt);
   }
   // Nur Ziffern getippt oder aus der Anrufliste eingefügt: eine Nummer oder ein Teil davon. Mit Punkt oder Doppelpunkt ist es eher ein Tag oder eine Uhrzeit.
   const istNummer = t => /^\s*\+?[\d\s()/-]+$/.test(t || '') && t.replace(/\D/g, '').length >= 3;
@@ -33,8 +37,8 @@ import './suche.js';
     const sicher = teil ? null : voll.length === 1 ? voll[0][1] : gut.length === 1 && l.length === 1 ? gut[0][1] : null;
     return { treffer: l.map(x => x[1]), sicher, unklar: !sicher && (teil ? gut.length > 0 || (l.length > 0 && !T.phoneOk(nummer)) : gut.length > 0) };
   }
-  // Wochentag und Uhrzeit der letzten Besuche, neueste zuerst
-  const zeiten = (k, n) => k.termine.filter(b => ['ok', 'done'].includes(b.st) && vorbei(b, n)).slice(-5).reverse().map(b => [T.wd(b.d), b.s]);
+  // Wochentag und Uhrzeit der letzten fünf Besuche, neueste zuerst. Gemerkte kommen erst dazu, wenn der Termin selbst gelöscht ist, deshalb zählt keiner doppelt.
+  const zeiten = (k, n) => [...k.termine.filter(b => ['ok', 'done'].includes(b.st) && vorbei(b, n)).reverse().map(b => [T.wd(b.d), b.s]), ...(k.stamm?.zeiten || [])].slice(0, 5);
   const tageszeit = s => s < 660 ? 'vormittag' : s < 840 ? 'mittag' : s < 1020 ? 'nachmittag' : 'abend';
   // Was sich wiederholt, in Worten: Montagabend, Mittwochmittag. Ein einzelner Besuch ist noch keine Gewohnheit.
   const muster = z => [...new Set(T.gewohnheit(z).filter(g => g.n > 1).map(g => T.DAYS[g.wd] + tageszeit(g.s)))];
@@ -56,5 +60,5 @@ import './suche.js';
     const t = TEILE.find(x => x[0] === teil), w = {}; if (t) { if (t[2]) w.from = t[2]; if (t[3]) w.to = t[3]; }
     if (tage.length || ab) w.days = Array.from({ length: T.HORIZON }, (_, i) => T.add(ab, i)).filter(d => !tage.length || tage.includes(T.wd(d))); return w;
   }
-  root.Kunden = { kunden, istNummer, finden, zeiten, muster, passend, naechste, wunsch, TEILE };
+  root.Kunden = { selbe, kunden, istNummer, finden, zeiten, muster, passend, naechste, wunsch, TEILE };
 })(globalThis);

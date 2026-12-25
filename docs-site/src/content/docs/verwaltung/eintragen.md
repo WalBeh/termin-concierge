@@ -29,6 +29,17 @@ Die Nummer ist nicht nötig. **Ein Name oder eine Nummer reicht**, sogar ganz oh
 
 Oder schreib alles in einem Satz: „Anna morgen halb vier“. Ist die Zeit nicht frei, zeigt die App die nächstgelegenen.
 
+### Zeiten merken
+
+Ohne Zustimmung weiß die App nur, was in den letzten 30 Tagen war. Wer alle fünf Wochen kommt, ist dann schon vergessen. Deshalb kannst du fragen: „Darf ich mir merken, wann du gern kommst?“
+
+Sagt der Kunde Ja, setz das Häkchen **Zeiten merken**. Es steht gleich nach dem Eintragen da und später in jedem Termin mit Name und Handynummer. Setz es nur, wenn der Kunde wirklich zugestimmt hat.
+
+- Gemerkt werden Name, Nummer, Sprache, der letzte Besuch und Wochentag und Uhrzeit der letzten fünf Besuche. Dazu der Tag der Zustimmung.
+- Zwölf Monate nach dem letzten Besuch löscht die App alles von selbst.
+- Möchte der Kunde nicht mehr, nimm das Häkchen weg oder tipp beim Kunden auf „Nicht mehr merken“. Es ist sofort gelöscht.
+- Teilt sich eine Familie eine Nummer, gilt das Häkchen nur für die eine Person.
+
 ### Gut zu wissen
 
 - **Angebot und Dauer** übernimmt die App vom letzten Mal. Mit „Ändern“ wählst du etwas anderes, die Dauer in Schritten von 5 Minuten.
@@ -40,7 +51,7 @@ Oder schreib alles in einem Satz: „Anna morgen halb vier“. Ist die Zeit nich
 | Fall | Was passiert |
 | --- | --- |
 | Der Kunde hat schon einen Termin | Er steht gleich oben, mit „Ändern“ zum Verschieben oder Absagen. |
-| Der letzte Besuch ist länger als 30 Tage her | Die App hat ihn schon [gelöscht](/docs/betrieb/datenschutz/#wann-gelöscht-wird) und weiß nichts mehr davon. Frag, wann es am besten passt, und tipp den Wunsch an. |
+| Der letzte Besuch ist länger als 30 Tage her | Mit [Zeiten merken](#zeiten-merken) kennt die App ihn noch. Sonst ist er schon [gelöscht](/docs/betrieb/datenschutz/#wann-gelöscht-wird). Frag, wann es am besten passt, und tipp den Wunsch an. |
 | Der Kunde war erst einmal da | Die App schlägt eine ähnliche Zeit vor. Als Gewohnheit gilt es ab zwei Besuchen zur selben Zeit. |
 | Zwei Kunden heißen gleich | Du wählst, wer es ist. Vorher zeigt die App keine Zeiten, damit die Bestätigung nicht an die falsche Person geht. |
 | Eine Familie teilt sich eine Nummer | Jede Person steht einzeln da, mit eigenen Zeiten. |
