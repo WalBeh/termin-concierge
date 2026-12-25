@@ -30,7 +30,7 @@ const req = async (path, body, admin) => { const r = await fetch(U + path, { met
 const gut = async p => { const r = await p; a.equal(r.s, 200, JSON.stringify(r.j)); return r.j; }, op = (o, x = {}) => req('/api/admin/op', { op: o, ...x }, true), verwaltung = () => gut(req('/api/admin', null, true)), stand = async () => { const { rows, cfg, abo } = await verwaltung(); return { rows, cfg, abo }; }, lage = async () => (await req('/api/version')).j.kundendaten;
 const dateien = () => readdirSync(daten, { recursive: true, withFileTypes: true }).filter(x => x.isFile()).map(x => join(x.parentPath, x.name));
 const mitDb = f => { for (const n of dateien().filter(x => x.endsWith('.sqlite'))) { const db = new DatabaseSync(n, { timeout: 5000 }); try { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'termine'").get()) return f(db); } finally { db.close(); } } throw new Error('Datenbank nicht gefunden'); };
-const alles = () => mitDb(db => JSON.stringify(['termine', 'wieder', 'ausgang', 'beiseite'].map(t => db.prepare(`SELECT * FROM ${t}`).all()).concat(db.prepare("SELECT * FROM werte WHERE k IN ('cfg', 'abo', 'schluesselProbe', 'beiseite')").all())));
+const alles = () => mitDb(db => JSON.stringify(['termine', 'wieder', 'gewohnt', 'ausgang', 'beiseite'].map(t => db.prepare(`SELECT * FROM ${t}`).all()).concat(db.prepare("SELECT * FROM werte WHERE k IN ('cfg', 'abo', 'schluesselProbe', 'beiseite')").all())));
 
 try {
   const A = neuerSchluessel(), B = neuerSchluessel(), G = 'Geheimname', mail = 'geheimpost@test.at';
@@ -63,7 +63,7 @@ try {
 
   // Umstellung: alles noch da, nichts mehr lesbar
   await hoch(A); a.equal(await lage(), 'ok'); a.deepEqual(await stand(), vorher, 'nach der Umstellung ist alles da'); a.equal((await req('/api/t/' + token)).s, 200, 'verschickte Links gelten weiter'); a.match((await req(new URL(vorher.abo).pathname)).j, /Geheimname Eins/);
-  a.deepEqual((await gut(op('kundeSuche', { email: mail }))).erinnerungen.map(w => [w.id, w.email, w.d]), [['w1', mail, d]]); await runter(); const neu = alles(); a(!offen.test(neu), 'nach der Umstellung ist nichts mehr lesbar');
+  a.deepEqual((await gut(op('kundeSuche', { email: mail }))).erinnerungen.map(w => [w.id, w.email, w.d]), [['w1', mail, d]]); await runter(); const ueblich = { wer: 'y', aus: 'z', svc: 'bart', zeiten: [[1, 1080], [2, 720]] }; mitDb(db => db.prepare('INSERT INTO gewohnt VALUES (?, ?, ?)').run('g1', T.add(d, 90), JSON.stringify(tresor(A).zu('gewohnt:g1', ueblich)))); const neu = alles(); a(!offen.test(neu), 'nach der Umstellung ist nichts mehr lesbar');
   await hoch('kurz'); await zu('ungueltig', neu); await hoch(''); await zu('fehlt', neu); await hoch(B); await zu('falsch', neu);
 
   // Alter Schlüssel verloren: beiseitelegen und mit B weiterarbeiten
@@ -77,11 +77,11 @@ try {
   // Alter Schlüssel wieder da: beide Bestände zusammen, alles mit B verschlüsselt
   const z = await gut(op('alteDaten', { schluessel: A })); a.deepEqual([z.anzahl, z.doppelt], [vorher.rows.length, [{ d, s: zeit, name: G + ' Eins' }]]); v = await verwaltung(); a.deepEqual(v.beiseite, []);
   for (const b of vorher.rows) a.deepEqual(v.rows.find(x => x.id === b.id), b); a(v.rows.some(b => b.name === 'Neuer Kunde')); a(!v.rows.some(b => b.statt && b.st === 'ok')); a.deepEqual(v.cfg.sperrliste.map(x => x.phone), ['+436769998887', '+436764443331']); a.equal(v.cfg.concierge.phone, '0664 7776665'); a.equal((await req('/api/t/' + token)).s, 200, 'alte Links gelten wieder'); a.equal((await gut(op('kundeSuche', { email: mail }))).erinnerungen.length, 1);
-  await runter(); a(!offen.test(alles())); a(!alles().includes(A)); await hoch(A); a.equal(await lage(), 'falsch', 'jetzt gilt nur noch B');
+  await runter(); a(!offen.test(alles())); a(!alles().includes(A)); mitDb(db => a.deepEqual(db.prepare('SELECT * FROM gewohnt').all().map(r => [r.id, r.bis, tresor(B).auf('gewohnt:g1', JSON.parse(r.data))]), [['g1', T.add(d, 90), ueblich]], 'übliche Zeiten sind wieder da')); await hoch(A); a.equal(await lage(), 'falsch', 'jetzt gilt nur noch B');
 
   // Endgültig löschen, und Fristen für Beiseitegelegtes
   await gut(weiter({ schluessel: A })); { const x = (await verwaltung()).beiseite; a.equal(x.length, 1); a.equal((await op('alteDatenWeg', { satz: x[0].satz, wort: 'x' })).s, 400); await gut(op('testTag', { d: T.add(d, 31) })); }
-  await runter(); mitDb(db => a.deepEqual(db.prepare('SELECT DISTINCT art FROM beiseite ORDER BY art').all().map(x => x.art), ['cfg', 'wieder'], 'Termine nach 30 Tagen weg')); await hoch(A); await gut(op('testTag', { d: T.add(d, 200) })); a.deepEqual((await verwaltung()).beiseite, []);
+  await runter(); mitDb(db => a.deepEqual(db.prepare('SELECT DISTINCT art FROM beiseite ORDER BY art').all().map(x => x.art), ['cfg', 'gewohnt', 'wieder'], 'Termine nach 30 Tagen weg')); await hoch(A); await gut(op('testTag', { d: T.add(d, 200) })); a.deepEqual((await verwaltung()).beiseite, []);
   await gut(op('add', { d, s: zeit + 300, svc: 'bart', name: 'Wird gelöscht' })); await runter(); await hoch(B); await gut(weiter({ alt: 'loeschen', wort: 'LÖSCHEN' })); v = await verwaltung(); a.deepEqual([v.beiseite, v.rows.map(b => [b.s, b.src])], [[], [[zeit + 300, 'priv']]]);
   await runter(); mitDb(db => a.equal(db.prepare('SELECT COUNT(*) n FROM beiseite').get().n, 0));
   console.log('Schlüsseltests ok');

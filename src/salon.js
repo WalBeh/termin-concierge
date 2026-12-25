@@ -132,10 +132,10 @@ export class Salon extends DurableObject {
         if (['ok', 'req', 'vor'].includes(r.st) && T.toMs(r.d, r.s) + (dur || 60) * MIN > jetzt) belegt.push({ id: 'b' + K.random(9), d: r.d, s: r.s, dur: dur || 60, plan, name: 'Alter Termin, Name nicht lesbar', svc: null, sname: 'Privat', phone: '', src: 'priv', st: 'ok', created: jetzt, msg: {}, statt: r.id });
       }
       for (const r of this.sql.exec('SELECT * FROM wieder').toArray()) lege('wieder', r.id, heute, '', null, JSON.stringify(r));
+      for (const r of this.sql.exec('SELECT * FROM gewohnt').toArray()) lege('gewohnt', r.id, heute, '', null, JSON.stringify(r));
       const c = this.get('cfg', {}); for (const k of CFG_ZU) if (istZu(c[k])) { lege('cfg', k, heute, '', null, JSON.stringify(c[k])); delete c[k]; }
       this.set('cfg', c); this.del('abo'); // der Abo-Link war mit dem alten Schlüssel verschlüsselt und wird neu erzeugt
-      this.sql.exec("DELETE FROM termine"); this.sql.exec('DELETE FROM wieder'); this.sql.exec('DELETE FROM gewohnt'); // übliche Zeiten sind nur eine Hilfe, sie sammeln sich neu
-      this.sql.exec("DELETE FROM ausgang WHERE art <> 'refund'");
+      this.sql.exec("DELETE FROM termine"); this.sql.exec('DELETE FROM wieder'); this.sql.exec('DELETE FROM gewohnt'); this.sql.exec("DELETE FROM ausgang WHERE art <> 'refund'");
       // Die Kunden kommen trotzdem. Deshalb bleiben ihre Zeiten belegt, auch wenn niemand mehr lesen kann, wer es ist.
       for (const b of belegt) this.save(b);
       if (!weg) this.set('beiseite', [...this.get('beiseite', []), { satz, am: jetzt, probe, termine }]);
@@ -153,6 +153,7 @@ export class Salon extends DurableObject {
       for (const b of this.rows("st = 'ok'")) if (b.src === 'priv' && ids.has(b.statt)) this.drop(b.id); // die Platzhalter
       for (const b of neu) this.save(b);
       for (const [, r] of teile('wieder')) this.merke(this.wiederZeile(r, alt));
+      for (const [, r] of teile('gewohnt')) { const g = this.gewohntZeile(r, alt), da = this.gewohntVon(g.wer, g.svc); this.legeGewohnt(da ? { ...da, bis: da.bis > g.bis ? da.bis : g.bis, zeiten: [...da.zeiten, ...g.zeiten] } : g); }
       const c = this.cfg(), cfg = Object.fromEntries(teile('cfg').map(([k, v]) => [k, alt.auf('cfg:' + k, v)])), da = new Set(c.sperrliste.map(x => x.phone));
       this.setCfg({ ...c, sperrliste: [...c.sperrliste, ...(cfg.sperrliste || []).filter(x => !da.has(x.phone))], concierge: cfg.concierge && !c.concierge.phone ? cfg.concierge : c.concierge });
       this.beiseiteWeg(satz.satz);
@@ -616,12 +617,15 @@ export class Salon extends DurableObject {
   async wer(phone) { return phone ? (await K.hmac(this.env.APP_SECRET, 'wieder:' + T.phoneKey(phone))).slice(0, 32) : ''; }
   async abmeldung(email) { return (await K.hmac(this.env.APP_SECRET, 'aus:' + email)).slice(0, 32); }
   // Übliche Zeiten, nur mit Häkchen: Wochentag und Minute der letzten fünf Besuche, ohne Datum, Name, Nummer oder Adresse. wer und aus sind Kennungen wie oben.
-  gewohnte() { return this.sql.exec('SELECT * FROM gewohnt').toArray().map(r => ({ ...this.tresor.auf('gewohnt:' + r.id, JSON.parse(r.data)), id: r.id, bis: r.bis })); }
+  gewohnte() { return this.sql.exec('SELECT * FROM gewohnt').toArray().map(r => this.gewohntZeile(r)); }
+  gewohntZeile(r, t = this.tresor) { return { ...t.auf('gewohnt:' + r.id, JSON.parse(r.data)), id: r.id, bis: r.bis }; }
+  // Je Kunde und Angebot gibt es einen Eintrag
+  legeGewohnt({ id, bis, ...data }) { this.sql.exec('INSERT INTO gewohnt (id, bis, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET bis = excluded.bis, data = excluded.data', id, bis, JSON.stringify(this.tresor.zu('gewohnt:' + id, { ...data, zeiten: data.zeiten.slice(0, 5) }))); }
   gewohntVon(wer, svc) { return this.gewohnte().find(g => g.wer === wer && g.svc === svc); }
   // bis: so lange nach dem passenden Tag wie der Rhythmus selbst, mindestens 30 und höchstens 180 Tage
   gewoehne(b, wer, aus, r) {
-    const alt = this.gewohntVon(wer, b.svc), id = alt?.id || 'g' + K.random(9), ziel = T.wiederAm(b.d, r), bis = T.add(ziel, Math.max(30, Math.min(180, T.diff(b.d, ziel))));
-    this.sql.exec('INSERT INTO gewohnt (id, bis, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET bis = excluded.bis, data = excluded.data', id, bis, JSON.stringify(this.tresor.zu('gewohnt:' + id, { wer, aus, svc: b.svc, zeiten: [[T.wd(b.d), b.s], ...(alt?.zeiten || [])].slice(0, 5) })));
+    const alt = this.gewohntVon(wer, b.svc), ziel = T.wiederAm(b.d, r), bis = T.add(ziel, Math.max(30, Math.min(180, T.diff(b.d, ziel))));
+    this.legeGewohnt({ id: alt?.id || 'g' + K.random(9), bis, wer, aus, svc: b.svc, zeiten: [[T.wd(b.d), b.s], ...(alt?.zeiten || [])] });
   }
   ungewohnt(id) { this.sql.exec('DELETE FROM gewohnt WHERE id = ?', id); }
   // Abmelden gilt für die Adresse, also für alle Angebote. Ob es sie gab, erfährt niemand.
