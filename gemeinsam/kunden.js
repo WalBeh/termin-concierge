@@ -4,6 +4,9 @@ import './suche.js';
 (root => {
   const T = root.Termin, S = root.Suche, worte = s => T.fold(s || '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const vorbei = (b, n) => b.d < n.d || (b.d === n.d && b.s <= n.m);
+  // Ein Besuch zählt, wenn er abgehakt ist oder wenn sein Ende vorbei ist und niemand „Nicht gekommen“ vermerkt hat. Viele Betriebe haken nicht ab.
+  // Laufende, kommende, abgesagte und nicht wahrgenommene Termine zählen nie.
+  const besucht = (b, n) => b.st === 'done' || (b.st === 'ok' && vorbei({ d: b.d, s: b.s + b.dur }, n));
   const benannt = b => !!b.name && b.name !== 'Telefonkunde';
   // Derselbe Name, egal wie geschrieben: „Yıldız Mehmet“ und „mehmet yildiz“
   const kennung = s => worte(s).sort().join(' ') || (s || '').trim().toLowerCase();
@@ -30,7 +33,7 @@ import './suche.js';
     };
     for (const b of da) {
       const k = person(b); k.lang = b.lang; if (!k.vage) { k.svc = b.svc || k.svc; if (b.ort === 'kunde' && b.adr) k.adr = b.adr; } if (b.email && !k.email.includes(b.email)) k.email.push(b.email); if (b.notiz) k.notiz = b.notiz;
-      if (b.st === 'no') k.gefehlt++; if (['ok', 'done'].includes(b.st) && vorbei(b, n)) k.war = b; if (!k.kommt && T.active(b) && b.st !== 'done' && !vorbei(b, n)) k.kommt = b; k.termine.push(b);
+      if (b.st === 'no') k.gefehlt++; if (besucht(b, n)) k.war = b; else if (!k.kommt && T.active(b) && !vorbei({ d: b.d, s: b.s + b.dur }, n)) k.kommt = b; k.termine.push(b);
     }
     for (const s of stamm) { const k = person(s); k.lang ||= s.lang; k.stamm = s; k.war ||= s.war || undefined; k.svc ||= s.war?.svc; }
     for (const s of sperren) { const l = m.get(s.phone); if (l) for (const k of l) k.gesperrt = s; else m.set(s.phone, [{ id: s.phone + '|', name: s.name || '', phone: s.phone, email: [], adr: '', gefehlt: 0, termine: [], gesperrt: s }]); }
@@ -54,13 +57,45 @@ import './suche.js';
     return { treffer: l.map(x => x[1]), sicher, unklar: !sicher && (teil ? gut.length > 0 || (l.length > 0 && !T.phoneOk(nummer)) : gut.length > 0) };
   }
   // Wochentag und Uhrzeit der letzten fünf Besuche, neueste zuerst. Gemerkte kommen erst dazu, wenn der Termin selbst gelöscht ist, deshalb zählt keiner doppelt.
-  const zeiten = (k, n) => k.vage ? [] : [...k.termine.filter(b => ['ok', 'done'].includes(b.st) && vorbei(b, n)).reverse().map(b => [T.wd(b.d), b.s]), ...(k.stamm?.zeiten || [])].slice(0, 5);
+  // svc: nur Besuche mit diesem Angebot, wenn es welche gibt. Früher Gemerktes ohne Angebot zählt für alle.
+  function zeiten(k, n, svc) {
+    if (k.vage) return []; const l = [...k.termine.filter(b => besucht(b, n)).reverse().map(b => [T.wd(b.d), b.s, b.svc]), ...(k.stamm?.zeiten || [])], nur = svc ? l.filter(z => !z[2] || z[2] === svc) : l;
+    return (nur.length ? nur : l).slice(0, 5).map(z => z.slice(0, 2));
+  }
+  /* Rhythmus: Der vereinbarte des Kunden geht vor dem des Angebots. Gerechnet wird ab dem letzten Besuch mit diesem Angebot. */
+  const zuletzt = (k, svc, n) => k.termine.filter(b => b.svc === svc && besucht(b, n)).at(-1) || (k.stamm?.je?.[svc]?.d ? k.stamm.je[svc] : k.war?.svc === svc ? k.war : null);
+  const rhythmus = (k, s) => { const eigen = k?.stamm?.je?.[s.id]?.takt; return eigen ? { takt: eigen, eigen: true } : s.rhythmus ? { takt: s.rhythmus, eigen: false } : null; };
+  function faellig(k, s, n) { const r = !k || k.vage ? null : rhythmus(k, s), war = r && zuletzt(k, s.id, n); if (!war) return null; const am = T.wiederAm(war.d, r.takt); return { am, war: war.d, ...r, vorbei: am < n.d }; }
+  // Wie oft jemand wirklich kommt. Erst ab drei Besuchen in ähnlichem Abstand, vorher wäre es geraten. Nur zum Anzeigen.
+  function abstand(k, svc, n) {
+    if (k.vage) return null; const d = [...new Set([k.stamm?.je?.[svc]?.d, ...k.termine.filter(b => b.svc === svc && besucht(b, n)).map(b => b.d)].filter(Boolean))].sort(), l = d.slice(1).map((x, i) => T.diff(d[i], x)); if (l.length < 2) return null;
+    const mitte = l.reduce((a, b) => a + b) / l.length, w = Math.round(mitte / 7); return l.some(x => Math.abs(x - mitte) > mitte / 4) ? null : w && Math.abs(mitte - w * 7) <= 2 ? { n: w, e: 'w' } : { n: Math.round(mitte), e: 't' };
+  }
+  /* Gemerkte Kunden pflegen. v: 2 heißt, der Kunde hat auch dem Rhythmus und der längeren Frist zugestimmt. Ohne das bleibt alles wie bisher. */
+  // Ein Termin, der gleich gelöscht wird, hinterlässt nur Wochentag, Uhrzeit und den letzten Tag, bei v 2 je Angebot
+  function dazu(k, b) {
+    const neuer = x => !x?.d || b.d >= x.d, v2 = k.v === 2, alt = k.je?.[b.svc];
+    return { ...k, lang: b.lang, war: neuer(k.war) ? { d: b.d, s: b.s, svc: b.svc, sname: b.sname } : k.war, zeiten: [[T.wd(b.d), b.s, ...(v2 ? [b.svc] : [])], ...k.zeiten], ...(v2 && neuer(alt) ? { je: { ...k.je, [b.svc]: { ...alt, d: b.d, s: b.s } } } : {}) };
+  }
+  // Was darf bleiben? Zwölf Monate nach dem letzten Besuch, bei v 2 und langem Rhythmus bis drei Monate nach dem passenden Tag, also höchstens 27 Monate.
+  // hat: noch gespeicherte Termine dieses Kunden. Ein kommender Termin hält das Gemerkte, ein abgesagter verlängert nichts. takt: Rhythmus eines Angebots. null heißt löschen.
+  const JAHR = { n: 12, e: 'm' }, DANACH = { n: 3, e: 'm' };
+  function behalten(k, hat, n, takt) {
+    const zaehlt = hat.filter(b => besucht(b, n) || (T.active(b) && !vorbei({ d: b.d, s: b.s + b.dur }, n))), da = zaehlt.length > 0 || (!k.war && hat.length > 0);
+    const frist = (d, t) => { const jahr = T.wiederAm(d, JAHR), lang = t ? T.wiederAm(T.wiederAm(d, t), DANACH) : ''; return lang > jahr ? lang : jahr; };
+    if (k.v !== 2) return da || (k.war && n.d <= frist(k.war.d)) ? k : null;
+    const je = Object.fromEntries(Object.entries(k.je || {}).filter(([svc, x]) => zaehlt.some(b => b.svc === svc) || !x.d || n.d <= frist(x.d, x.takt || takt(svc)))), rest = Object.entries(je).filter(([, x]) => x.d).sort((a, b) => a[1].d < b[1].d ? 1 : -1);
+    if (!da && !rest.length) return null;
+    const war = !k.war || je[k.war.svc] ? k.war : rest.length ? { d: rest[0][1].d, s: rest[0][1].s, svc: rest[0][0] } : null;
+    return { ...k, war, je, zeiten: k.zeiten.filter(z => !z[2] || je[z[2]]) };
+  }
   const tageszeit = s => s < 660 ? 'vormittag' : s < 840 ? 'mittag' : s < 1020 ? 'nachmittag' : 'abend';
   // Was sich wiederholt, in Worten: Montagabend, Mittwochmittag. Ein einzelner Besuch ist noch keine Gewohnheit.
   const muster = z => [...new Set(T.gewohnheit(z).filter(g => g.n > 1).map(g => T.DAYS[g.wd] + tageszeit(g.s)))];
   // Zeiten zum Vorschlagen: zuerst die üblichen, dann andere Tage zur selben Uhrzeit. ziel: der Tag, um den es geht
   function passend(rows, s, dur, z, ziel, ms, regel, n = 6) {
-    if (!z.length) return []; const jetzt = T.wien(ms), l = T.gewohnt(rows, s, dur, z, ziel, jetzt).map(x => ({ ...x, warum: x.oft ? 'wie meistens' : 'wie zuletzt' }));
+    if (!z.length) return []; if (T.diff(T.wien(ms).d, ziel) > T.HORIZON - 7) ms = T.toMs(T.add(ziel, -14), 600); // lange Rhythmen liegen hinter dem, was Kunden online buchen können
+    const jetzt = T.wien(ms), l = T.gewohnt(rows, s, dur, z, ziel, jetzt).map(x => ({ ...x, warum: x.oft ? 'wie meistens' : 'wie zuletzt' }));
     for (const x of T.folge(rows, { d: T.add(ziel, -4), s: T.gewohnheit(z)[0].s }, dur, ms, null, n, undefined, regel)) if (l.length < n && !l.some(y => y.d === x.d)) l.push(x);
     return l;
   }
@@ -76,5 +111,5 @@ import './suche.js';
     const t = TEILE.find(x => x[0] === teil), w = {}; if (t) { if (t[2]) w.from = t[2]; if (t[3]) w.to = t[3]; }
     if (tage.length || ab) w.days = Array.from({ length: T.HORIZON }, (_, i) => T.add(ab, i)).filter(d => !tage.length || tage.includes(T.wd(d))); return w;
   }
-  root.Kunden = { kennung, stammVon, kunden, istNummer, finden, zeiten, muster, passend, naechste, wunsch, TEILE };
+  root.Kunden = { besucht, zuletzt, rhythmus, faellig, abstand, dazu, behalten, kennung, stammVon, kunden, istNummer, finden, zeiten, muster, passend, naechste, wunsch, TEILE };
 })(globalThis);

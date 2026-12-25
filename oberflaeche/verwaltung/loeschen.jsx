@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Feld, Haken } from '@/components/feld';
-import { K, T, useApp, wann } from './kern.js';
+import { K, T, alleN, useApp, wann } from './kern.js';
 import { Form, Speichern } from './teile.jsx';
 
 const STAND = { req: 'Anfrage', verify: 'noch nicht bestätigt', pay: 'zahlt gerade', vor: 'Vorschlag offen', done: 'erledigt', no: 'nicht gekommen', off: 'abgesagt' };
@@ -31,7 +31,7 @@ export function KundeLoeschen({ b, wer = { id: b.id }, name = b?.name, onZu, onZ
   return <div className="grid gap-5">
     {da.termine.length > 0 && <div className="grid gap-3"><p>{termine(da.termine.length)} gefunden, mit Namen, Kontakt, Antworten und Notizen.{namen && ' Es kommen verschiedene Namen vor, vielleicht eine Familie. Das Häkchen ist nur bei dieser Person gesetzt. Setz es auch dort, wo es dieselbe ist.'}</p>
       {da.termine.map(t => <Haken key={t.id} checked={!aus.includes(t.id)} onChange={v => setAus(v ? aus.filter(x => x !== t.id) : [...aus, t.id])}><b className="font-medium">{t.name}</b>, {wann(t)}<span className="block text-sm break-words text-muted-foreground">{[t.sname, STAND[t.st], t.phone, t.email].filter(Boolean).join(', ')}</span></Haken>)}</div>}
-    {da.erinnerungen.length > 0 && <div className="grid gap-3"><p>Für später gemerkt:</p>{da.erinnerungen.map(w => <Haken key={w.id} checked={!aus.includes(w.id)} onChange={v => setAus(v ? aus.filter(x => x !== w.id) : [...aus, w.id])}><span className="break-words">{w.email || (w.stamm ? `${w.name}, Zeiten gemerkt mit Zustimmung` : 'Übliche Zeiten')}</span><span className="block text-sm text-muted-foreground">{[w.sname, w.d && `zuletzt am ${T.dateText(w.d)}`, w.zeiten?.map(([t, s]) => `${T.DAYS[t]} ${T.hm(s)}`).join(', ')].filter(Boolean).join(', ')}</span></Haken>)}</div>}
+    {da.erinnerungen.length > 0 && <div className="grid gap-3"><p>Für später gemerkt:</p>{da.erinnerungen.map(w => <Haken key={w.id} checked={!aus.includes(w.id)} onChange={v => setAus(v ? aus.filter(x => x !== w.id) : [...aus, w.id])}><span className="break-words">{w.email || (w.stamm ? `${w.name}, Zeiten gemerkt mit Zustimmung` : 'Übliche Zeiten')}</span><span className="block text-sm text-muted-foreground">{[w.sname, w.d && `zuletzt am ${T.dateText(w.d)}`, w.zeiten?.map(([t, s]) => `${T.DAYS[t]} ${T.hm(s)}`).join(', '), w.je?.map(x => `${x.sname}${x.d ? ` zuletzt am ${T.dateText(x.d)}` : ''}${x.takt ? ` ${alleN(x.takt)}` : ''}`).join(', ')].filter(Boolean).join(', ')}</span></Haken>)}</div>}
     {da.sperren.length > 0 && <Haken checked={entsperren} onChange={setEnt}>Auch die Sperre aufheben<span className="block text-sm text-muted-foreground">Sonst bleibt nur die gesperrte Nummer gespeichert, ohne Name und Grund.</span></Haken>}
     {geld ? <Alert variant="warnung"><AlertDescription>{geld.geld === 'zahlt' ? `${geld.name} ist gerade bei der Zahlung. Versuch es in einer halben Stunde noch einmal.` : `Für den Termin ${wann(geld)} gibt es eine Anzahlung. Sag ihn zuerst ab, dann kannst du löschen.`}</AlertDescription></Alert>
       : kommend.length > 0 && <Alert variant="warnung"><AlertDescription><b>{kommend.length === 1 ? 'Ein Termin kommt' : `${kommend.length} Termine kommen`} noch.</b> Mit dem Löschen {kommend.length === 1 ? 'fällt er' : 'fallen sie'} aus, und die Zeit wird wieder frei. Der Kunde bekommt keine Nachricht.</AlertDescription></Alert>}

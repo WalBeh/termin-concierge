@@ -18,7 +18,7 @@ import { Einrichtung } from './einrichtung.jsx';
 import { Einstellungen } from './einstellungen.jsx';
 import { Eintragen } from './eintragen.jsx';
 import { Erledigen } from './erledigen.jsx';
-import { Kontext, N, T, aufgaben, fehlend, now, rhythmus } from './kern.js';
+import { Kontext, N, T, aufgaben, fehlend, now } from './kern.js';
 import { Angehalten } from './schluessel.jsx';
 import { Tag, Uebersicht } from './tag.jsx';
 import { TerminBlatt } from './termin.jsx';
@@ -85,7 +85,7 @@ function App() {
         {tab === 'tag' && <div className="px-4 pt-3"><Button size="lg" className="w-full" onClick={() => eintragen()}><Plus />Termin eintragen</Button></div>}
         <nav className="grid grid-cols-3">{TABS.map(([k, l, I]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => geheTab(k)} className={cn('relative grid min-h-15 content-center justify-items-center gap-0.5 text-sm font-medium outline-none focus-visible:bg-accent', tab === k ? 'text-primary' : 'text-muted-foreground')}><span className="relative"><I className="size-6" />{k === 'tun' && zahl > 0 && <Zahl n={zahl} className="absolute -top-1.5 left-4" />}</span>{l}</button>)}</nav></div>}
       <Sheet open={!!eintrag} onOpenChange={v => !v && setEintrag(null)}><SheetContent title="Termin eintragen">{eintrag && <Eintragen start={eintrag} tag={tag} onFertig={fertig} />}</SheetContent></Sheet>
-      {offenId && <TerminBlatt key={offenId} id={offenId} onZu={() => setOffen(null)} setTag={setTag} onWieder={b => { setTab('tag'); eintragen({ von: b.id, svc: b.svc, wieder: rhythmus(b.svc) }); }} />}
+      {offenId && <TerminBlatt key={offenId} id={offenId} onZu={() => setOffen(null)} setTag={setTag} onWieder={(b, takt) => { setTab('tag'); eintragen({ von: b.id, svc: b.svc, kasse: { svc: b.svc, d: b.d, takt } }); }} />}
       <Verlassen auf={!!frage} onBleiben={() => setFrage(null)} onWeg={() => { offen.verwerfen(); setFrage(null); frage(); }} />
       <Toaster />
     </Kontext.Provider>

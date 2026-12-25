@@ -168,6 +168,7 @@ async function fuellen(z, g) {
       await op('testBesuch', { name, phone: '+49 ' + nummer, d: heute, s: 0, svc, st: 'off' }); await op('merken', { id: (await ruf('/api/admin')).rows.find(b => b.name === name).id });
     }
     await op('testTag', { d: heute, nurLoeschen: true });
+    const rosa = (await ruf('/api/admin')).stamm.find(k => k.name === 'Rosa Gemerkt'); await op('stammTakt', { stamm: rosa.id, svc: 'farbe', takt: { n: 7, e: 'w' } }); // ab 2.26: eigener Rhythmus, geht vor dem des Angebots
   });
   // Viele Kunden für die unscharfe Suche: ähnlich klingende Namen, andere Schreibweisen, verschiedene Nummern. Dazu Wochentag, Uhrzeit, Zahl der Besuche und Angebot.
   // Auch diese Nummern stehen auf der Liste der Bundesnetzagentur für Medienproduktionen.
