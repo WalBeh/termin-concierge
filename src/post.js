@@ -35,9 +35,9 @@ export function strecke({ d, ziel, svc, sname, lang }, { tx, farbe }) {
     + tabelle('', '', `<tr>${ende(tx['nachricht.wieder.zuletzt'], d)}${ende(tx['nachricht.wieder.ziel'], ziel, true)}</tr>`)));
 }
 // Freie Zeiten zum Antippen, die ganze Zeile ist der Knopf. liste: [{ d, s, url }]
-export function zeitenBox(liste, { tx, lang, farbe }) {
+export function zeitenBox(liste, { titel, tx, lang, farbe }) {
   const zeile = x => `<tr><td style="padding:0 0 10px"><a class="rand" href="${html(x.url)}" style="display:block;border:2px solid ${farbe};border-radius:10px;padding:12px 18px;text-decoration:none"><span class="text" style="font-size:22px;line-height:28px;font-weight:bold;color:${HELL.text}">${html(S.fuelle(tx['zeit.uhr'], { zeit: T.hm(x.s) }))}</span><br><span class="leise" style="font-size:16px;line-height:23px;color:${HELL.leise}">${html(`${T.dayName(x.d, { d: '2000-01-01' }, lang)}, ${T.dateText(x.d, lang)}`)}</span></a></td></tr>`;
-  return `<p class="text" style="margin:0 0 12px;font-size:16px;line-height:25px;font-weight:bold;color:${HELL.text}">${html(tx['nachricht.wieder.zeiten'])}</p>${tabelle('', 'margin:0 0 12px', liste.map(zeile).join(''))}`;
+  return `<p class="text" style="margin:0 0 12px;font-size:16px;line-height:25px;font-weight:bold;color:${HELL.text}">${html(titel)}</p>${tabelle('', 'margin:0 0 12px', liste.map(zeile).join(''))}`;
 }
 
 // Wie in einem Brief: die Anrede steht in einer eigenen Zeile

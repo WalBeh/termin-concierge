@@ -309,6 +309,24 @@
     return { list: out, exact };
   }
 
+  // Übliche Zeiten eines Kunden. zeiten: [[Wochentag, Minute], …], neueste zuerst. Ähnliche Zeiten am selben Wochentag zählen zusammen, das Häufigste kommt zuerst.
+  const NAHE = 90;
+  function gewohnheit(zeiten) {
+    const l = [];
+    for (const [w, s] of zeiten) { const g = l.find(g => g.wd === w && Math.abs(g.s - s) <= NAHE); if (g) g.n++; else l.push({ wd: w, s, n: 1 }); }
+    return l.sort((a, b) => b.n - a.n); // bei Gleichstand bleibt das Neuere vorne
+  }
+  // Freie Zeiten, die dazu passen: je Gewohnheit eine, so nah wie möglich am passenden Tag. oft: Der Kunde war dort schon mindestens zweimal.
+  function gewohnt(bs, svc, dur, zeiten, ziel, now, ok = () => true, tage = 7) {
+    const r = [];
+    for (const g of gewohnheit(zeiten)) {
+      const l = []; for (let i = -tage; i <= tage; i++) { const d = add(ziel, i); if (d >= now.d && wd(d) === g.wd && buchbar(svc, d, now)) l.push(...daySlots(bs, d, dur, now, WEB_LEAD).filter(x => Math.abs(x.s - g.s) <= NAHE && ok(x))); }
+      const neat = l.filter(x => !waste(bs, x.d, x.s, dur).bad), fern = x => Math.abs(diff(ziel, x.d)) * 200 + Math.abs(x.s - g.s), x = (neat.length ? neat : l).sort((a, b) => fern(a) - fern(b))[0];
+      if (x && r.length < 3) r.push({ d: x.d, s: x.s, oft: g.n > 1 });
+    }
+    return r;
+  }
+
   // Wiederkommen im Rhythmus der Leistung, möglichst zur gewohnten Zeit. Ohne Rhythmus vier bis fünf Wochen nach dem letzten Termin.
   function rhythm(bs, last, dur, now, ok = () => true, takt) {
     const ziel = takt ? wiederAm(last.d, takt) : add(last.d, 35), late = ziel < now.d, from = late ? now.d : add(ziel, takt ? -Math.min(7, vorlauf(last.d, takt)) : -7), to = late ? add(now.d, 14) : ziel, r = [];
@@ -389,5 +407,5 @@
   const mobil = p => { const k = phoneKey(p || ''); return phoneOk(p || '') && (!/^\+(43|49|41)/.test(k) || /^\+(436|491[567]|417[4-9])/.test(k)); };
 
   configure(DEFAULTS);
-  root.Termin = { RHYTHMUS, rhythmusOk, wiederAm, vorlauf, passt, spanne, buchbar, angeboten, zeitraum, frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
+  root.Termin = { RHYTHMUS, rhythmusOk, wiederAm, vorlauf, gewohnheit, gewohnt, passt, spanne, buchbar, angeboten, zeitraum, frist, folge, mobil, span, planen, dehnen, busy, streifen, versteht, wunsch, fromEnglish, LOC, calendarLinks, hours, awayOn, holiday, MITTAG, PROFILE, ausnahme, profil, zahlHaelfte, haelften, erlaubt, online, onlineCount, phoneKey, phoneOk, wien, toMs, weekOf, configure, cfg, DEFAULTS, dayShort, month, fromTurkish, OPEN, STEP, HORIZON, WEB_LEAD, SERVICES, DAYS, MONTHS, svc, add, wd, diff, hm, dayName, dateText, toDate, active, isFree, daySlots, waste, load, parse, matches, suggest, rhythm, quick, fold };
 })(globalThis);

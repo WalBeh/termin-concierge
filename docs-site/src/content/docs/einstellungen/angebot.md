@@ -91,6 +91,7 @@ Mit dem Schalter „Erinnerung per E-Mail anbieten“ können Kunden beim Buchen
 
 - Es kommt genau eine E-Mail, mit bis zu drei freien Zeiten zum Antippen. Eine angetippte Zeit ist sofort 10 Minuten reserviert.
 - Sie kommt 3 bis 14 Tage vor dem passenden Tag, je nach Rhythmus. Bei 10 Tagen sind es 3 Tage, bei 5 Wochen 7 Tage, bei 6 Monaten 14 Tage.
+- Die Vorschläge richten sich nach den üblichen Zeiten des Kunden. Kommt er meist Montagabend oder Dienstagmittag, schlägt die App das vor, wenn dort frei ist.
 - Wer über WhatsApp bucht, gibt die E-Mail-Adresse nur für diese Erinnerung an. Alles andere kommt weiter über WhatsApp.
 - Abmelden geht über den Link in der E-Mail oder schon vorher auf der Seite des Termins.
 
@@ -100,9 +101,12 @@ Mit dem Schalter „Erinnerung per E-Mail anbieten“ können Kunden beim Buchen
 | Er war inzwischen wieder für dasselbe Angebot da | Der Rhythmus zählt ab dem letzten Besuch. |
 | Er ist nicht gekommen oder hat abgesagt | Es kommt keine E-Mail. Markier „Nicht gekommen“ bald nach dem Termin. |
 | Am passenden Tag ist zu, frei oder alles voll | Die App nimmt die nächsten freien Zeiten. Ist gar nichts frei, versucht sie es täglich weiter, bis 14 Tage nach dem passenden Tag. |
+| Der Kunde war erst einmal da | Die App schlägt denselben Wochentag und eine ähnliche Uhrzeit vor. |
+| An seinen üblichen Zeiten ist alles voll | Die App nimmt die nächsten freien Zeiten, möglichst zur selben Uhrzeit. |
+| Er kommt jedes Mal zu einer anderen Zeit | Es zählen die letzten fünf Besuche mit Häkchen, die neuesten zuerst. |
 | Du änderst den Rhythmus | Das gilt auch für schon vorgemerkte Erinnerungen. |
 | Du schaltest die Erinnerung, E-Mail oder die Online-Buchung aus | Es geht nichts raus. Schaltest du rechtzeitig wieder ein, geht es weiter. |
-| Du löschst das Angebot oder den Rhythmus | Die vorgemerkten Erinnerungen dafür werden gelöscht. |
+| Du löschst das Angebot oder den Rhythmus | Die vorgemerkten Erinnerungen und üblichen Zeiten dafür werden gelöscht. |
 | Du trägst einen Termin selbst ein | Keine Erinnerung, denn der Kunde hat nichts angekreuzt. |
 
 ## Fragen beim Buchen
