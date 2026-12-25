@@ -109,6 +109,12 @@ async function fuellen(z, g) {
   const fest = async (...a) => { const { token } = await buche(...a), b = (await ruf('/api/admin')).rows.find(x => x.token === token); if (b.st === 'req') await op('confirm', { id: b.id }); return b; };
   // Zuerst eine Erinnerung an den nächsten Termin (ab 2.15) ins Postfach legen: Die App glaubt dafür kurz, es wäre später
   await versuch(async () => { const b = await fest(11, 'Anna Beispiel', tage[0], 540, 'bart', { wieder: true, wmail: 'anna@vorschau.test' }); if (b.wieder) for (const n of [1, 10]) await op('testTag', { d: T.add(b.d, n), nurFolge: true }); });
+  // Ein Stammkunde, zweimal am selben Wochentag um 16 Uhr: Ab 2.19 schlägt die Erinnerung zuerst diese Zeit vor
+  await versuch(async () => {
+    let d = tage[3]; while (![0, 7, 14].every(n => T.hours(T.add(d, n)))) d = T.add(d, 1);
+    const x = { wieder: true, wmail: 'emil@vorschau.test' }; await fest(16, 'Emil Stammkunde', d, 960, 'bart', x); const b = await fest(16, 'Emil Stammkunde', T.add(d, 7), 960, 'bart', x);
+    if (b.wieder) for (const n of [1, 7]) await op('testTag', { d: T.add(b.d, n), nurFolge: true });
+  });
   await versuch(() => fest(12, 'Bernd Muster', tage[0], 660, 'herren'));
   await versuch(() => buche(13, 'Clara Probe', tage[1], 600, 'damen'));
   await versuch(() => buche(14, 'David Test', tage[2], 840, 'kinder'));
