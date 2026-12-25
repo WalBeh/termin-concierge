@@ -513,7 +513,15 @@ try {
       await gut(op('kundeLoeschen', { ...t.wer, ids: [l.id], gesehen: [l.id] })); a.deepEqual(await stamm(), []); }
     // Widerruf, zwölf Monate nach dem letzten Besuch, und ohne je da gewesen zu sein
     await war('Cora Stamm', 3, 600); const c = (await zeile('Cora Stamm')).id; await gut(op('merken', { id: c })); await gut(op('merkenWeg', { stamm: (await stamm())[0].id })); a.deepEqual(await stamm(), []); await gut(op('merken', { id: c })); const ende = T.wiederAm(T.add(heute, -3), { n: 12, e: 'm' }); await weg(ende); a.equal((await stamm()).length, 1); await weg(T.add(ende, 1)); a.deepEqual(await stamm(), []);
-    await war('Dora Stamm', 2, 600, { st: 'no' }); await gut(op('merken', { id: (await zeile('Dora Stamm')).id })); await weg(T.add(heute, 28)); a.equal((await stamm()).length, 1); await weg(T.add(heute, 29)); a.deepEqual(await stamm(), [], 'nie da gewesen'); }
+    await war('Dora Stamm', 2, 600, { st: 'no' }); await gut(op('merken', { id: (await zeile('Dora Stamm')).id })); await weg(T.add(heute, 28)); a.equal((await stamm()).length, 1); await weg(T.add(heute, 29)); a.deepEqual(await stamm(), [], 'nie da gewesen');
+    // Familie mit einer Nummer: Zustimmung, Widerruf und Löschen gelten nur für die eine Person
+    { const namen = async () => (await stamm()).map(k => k.name).sort(), merken = async name => gut(op('merken', { id: (await zeile(name)).id })); await war('Eva Huber', 12, 1080); await war('Eva Huber-Mayer', 11, 720); await war('Eva', 10, 600); await war('Fritz Huber', 9, 540);
+      await merken('Eva Huber'); a.deepEqual(await namen(), ['Eva Huber']); await merken('Eva Huber-Mayer'); await merken('Fritz Huber'); a.deepEqual(await namen(), ['Eva Huber', 'Eva Huber-Mayer', 'Fritz Huber'], 'jede für sich');
+      await gut(op('merkenWeg', { stamm: (await stamm()).find(k => k.name === 'Eva Huber-Mayer').id })); a.deepEqual(await namen(), ['Eva Huber', 'Fritz Huber']);
+      const eva = (await zeile('Eva Huber')).id, f = await gut(op('kundeSuche', { id: eva })), alle = [...f.termine, ...f.erinnerungen].map(x => x.id), merk = f.erinnerungen.find(w => w.name === 'Eva Huber').id; a.equal(alle.length, 6, 'die Vorschau zeigt die ganze Familie');
+      await war('Fritz Huber', 8, 540); a.equal((await op('kundeLoeschen', { id: eva, ids: [eva, merk], gesehen: alle })).s, 409, 'veraltete Vorschau'); a.deepEqual(await namen(), ['Eva Huber', 'Fritz Huber']);
+      const neu = await gut(op('kundeSuche', { id: eva })); await gut(op('kundeLoeschen', { id: eva, ids: [eva, merk], gesehen: [...neu.termine, ...neu.erinnerungen].map(x => x.id) })); a.deepEqual(await namen(), ['Fritz Huber']); a.deepEqual((await verwaltung()).rows.filter(b => b.phone === H).map(b => b.name).sort(), ['Eva', 'Eva Huber-Mayer', 'Fritz Huber', 'Fritz Huber']);
+      await weg(T.add(heute, 60)); a.deepEqual((await stamm()).map(k => [k.name, k.zeiten]), [['Fritz Huber', [[T.wd(T.add(heute, -8)), 540], [T.wd(T.add(heute, -9)), 540]]]], 'nur die eigenen Besuche'); } }
   console.log('Servertests ok');
 } finally { await runter().catch(() => {}); mock.close(); rmSync(daten, { recursive: true, force: true }); }
 
