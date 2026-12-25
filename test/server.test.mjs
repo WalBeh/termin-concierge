@@ -162,10 +162,15 @@ try {
   // Sprachpakete
   const sp = async (c, h) => (await fetch(`${U}/api/sprache/${c}`, { headers: h || {} })).json();
   a.equal((await sp('auto', { 'Accept-Language': 'tr-TR,tr;q=0.9' })).code, 'tr'); a.equal((await sp('auto', { 'Accept-Language': 'fr' })).code, 'de'); a.equal((await sp('tr')).texte['inhalt.leistung.bart'], 'Sakal');
-  const it = (await gut(req('/api/admin/sprache/de', null, { admin: true }))).md.replace('code: de', 'code: it').replace('name: Deutsch', 'name: Italiano').replace('flagge: at', 'flagge: it').replace('- app.weiter: Weiter', '- app.weiter: Avanti').replace('- app.leeren: Leeren\n', '').replace('Termin bei {betrieb}\n', 'Appuntamento\n');
-  const pr = await gut(op('sprache', { md: 'Gerne!\n```markdown\n' + it + '\n- quatsch.x: y\n```', probe: true })); a.deepEqual([pr.code, pr.fehlt, pr.unbekannt, pr.falsch, pr.da], ['it', ['app.leeren'], ['quatsch.x'], ['start.titel'], false]);
-  a.equal((await op('sprache', { md: 'Hallo' })).s, 400); await gut(op('sprache', { md: it })); await gut(op('cfg', { set: { sprachen: { std: 'de', an: ['tr', 'it'] } } }));
-  let ital = await sp('it'); a.equal(ital.texte['app.weiter'], 'Avanti'); a.equal(ital.texte['app.leeren'], 'Leeren'); a.equal((await op('spracheText', { code: 'it', key: 'start.titel', text: 'Ciao' })).s, 400); a.equal((await op('spracheWeg', { code: 'it' })).s, 400);
+  const pl = (await gut(req('/api/admin/sprache/de', null, { admin: true }))).md.replace('code: de', 'code: pl').replace('name: Deutsch', 'name: Polski').replace('flagge: at', 'flagge: pl').replace('- app.weiter: Weiter', '- app.weiter: Dalej').replace('- app.leeren: Leeren\n', '').replace('Termin bei {betrieb}\n', 'Wizyta\n');
+  const pr = await gut(op('sprache', { md: 'Gerne!\n```markdown\n' + pl + '\n- quatsch.x: y\n```', probe: true })); a.deepEqual([pr.code, pr.fehlt, pr.unbekannt, pr.falsch, pr.da], ['pl', ['app.leeren'], ['quatsch.x'], ['start.titel'], false]);
+  a.equal((await op('sprache', { md: 'Hallo' })).s, 400); await gut(op('sprache', { md: pl })); await gut(op('cfg', { set: { sprachen: { std: 'de', an: ['tr', 'pl'] } } }));
+  let poln = await sp('pl'); a.equal(poln.texte['app.weiter'], 'Dalej'); a.equal(poln.texte['app.leeren'], 'Leeren'); a.equal((await op('spracheText', { code: 'pl', key: 'start.titel', text: 'Cześć' })).s, 400); a.equal((await op('spracheWeg', { code: 'pl' })).s, 400);
+  // Alle mitgelieferten Sprachen sind vollständig, mit denselben Platzhaltern. Kroatisch und Serbisch bekommen das gemeinsame Paket.
+  const pakete = ['en', 'tr', 'es', 'fr', 'bs', 'ro', 'hu', 'it'], zuvor = (await verwaltung()).cfg.sprachen;
+  for (const code of pakete) { const md = (await gut(req('/api/admin/sprache/' + code, null, { admin: true }))).md, q = await gut(op('sprache', { md, probe: true })); a.deepEqual([q.code, q.fehlt, q.unbekannt, q.falsch, q.da], [code, [], [], [], true]); }
+  await gut(op('cfg', { set: { sprachen: { std: 'de', an: pakete } } })); for (const [h, code] of [['hr-HR,hr;q=0.9', 'bs'], ['sr-Latn-RS', 'bs'], ['bs', 'bs'], ['fr-CH', 'fr'], ['pl', 'de'], ['de-AT,hr;q=0.5', 'de']]) a.equal((await sp('auto', { 'Accept-Language': h })).code, code, h);
+  a.equal((await sp('hu')).texte['app.weiter'], 'Tovább'); await gut(op('cfg', { set: { sprachen: zuvor } }));
   // Umbenannte Leistung: alte Übersetzung gilt nicht mehr
   const cf = (await verwaltung()).cfg; await gut(op('cfg', { set: { services: cf.services.map(x => x.id === 'bart' ? { ...x, name: 'Bart deluxe' } : x) } })); a.equal((await sp('tr')).texte['inhalt.leistung.bart'], 'Bart deluxe');
 

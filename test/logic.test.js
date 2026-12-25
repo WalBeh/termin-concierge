@@ -60,7 +60,7 @@ T.configure({...o,plaetze:2});a(T.isFree(x,D,480,120,now));a(!T.isFree([...x,b(D
 T.configure({...T.DEFAULTS,land:'DE'});a.equal(T.holiday('2027-03-26'),'Karfreitag');a(!T.holiday('2027-05-27'));a.equal(T.phoneKey('0151 23456789'),'+4915123456789');
 T.configure(T.DEFAULTS);const e=(s,o)=>eq(T.wunsch(s,now,'en'),s+' > '+T.fromEnglish(s),o);
 e('friday after 3pm',{days:['2027-01-15'],from:900});e('tomorrow morning',{days:['2027-01-13'],from:480});e('January 20 at 10',{days:['2027-01-20'],at:600});e('next week',{});
-a.equal(T.dayName('2027-01-12',now,'fr'),'Aujourd’hui');a.equal(T.dateText('2027-01-14','de-sie'),'14. Jänner');a.equal(T.dayName('2027-01-14',now,'tr'),'Perşembe');console.log('Sprachen ok');
+a.equal(T.dayName('2027-01-12',now,'fr'),'Aujourd’hui');a.equal(T.dateText('2027-01-14','de-sie'),'14. Jänner');a.equal(T.dayName('2027-01-14',now,'tr'),'Perşembe');a.equal(T.dayName('2027-01-14',now,'bs'),'Četvrtak');a.equal(T.dateText('2027-01-14','bs'),'14. januar');console.log('Sprachen ok');
 
 // Slotlänge und Sicherheit
 {const S=[{id:'k',name:'Kontrolle',dur:null}],o={...T.DEFAULTS,services:S,slot:15,open:{3:[480,540]}};const n=x=>{T.configure({...o,sicher:x});let bs=[],r=[];for(;;){const z=T.daySlots(bs,D,T.SERVICES[0].plan,now)[0];if(!z)return r;r.push(z.s-480);bs.push(b(D,z.s,{id:'q'+z.s,dur:15,plan:T.SERVICES[0].plan}));}};

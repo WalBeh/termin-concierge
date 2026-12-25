@@ -1,0 +1,364 @@
+---
+code: hu
+name: Magyar
+flagge: hu
+---
+
+## Allgemein
+
+- app.sprache: Nyelv kiválasztása
+- app.thema: Világos vagy sötét
+- app.geraet: Mint az eszközön
+- app.hell: Világos
+- app.dunkel: Sötét
+- app.start: A kezdőlapra
+- app.schliessen: Bezárás
+- app.zurueck: Vissza
+- app.leeren: Törlés
+- app.nochmal: Újrapróbálás
+- app.moment: Egy pillanat …
+- app.impressum: Impresszum
+- app.datenschutz: Adatvédelem
+- app.aendern: Módosítás
+- app.weiter: Tovább
+- zeit.uhr: {zeit}
+- zeit.minuten: {n} perc
+- zeit.stunden: {n} óra
+- zeit.in.tagen: {n} nap
+- zeit.in.woche: egy hét
+- zeit.in.wochen: {n} hét
+- zeit.in.monat: egy hónap
+- zeit.in.monaten: {n} hónap
+- preis.ab: min. {preis}
+- preis.offen: a munkától függően
+- preis.frei: ingyenes
+
+## Startseite
+
+- start.titel: Időpontfoglalás: {betrieb}
+- start.gruss.morgen: Jó reggelt!
+- start.gruss.tag: Jó napot, üdvözöljük!
+- start.gruss.abend: Jó estét!
+- start.text: Írja meg röviden, miben segíthetünk. A többit mi intézzük.
+- start.aus: Online jelenleg nem fogadunk foglalást.
+- start.anrufen: Hívjon minket, szívesen segítünk:
+- start.spaeter: Kérjük, nézzen vissza hamarosan.
+- start.neu: Itt hamarosan időpontot lehet foglalni.
+- start.offline: Az oldal most nem töltődik be.
+- mein.titel: Az Ön időpontja
+- mein.titel.mehr: Az Ön időpontjai
+- mein.bestaetigt: Visszaigazolva
+- mein.angefragt: Elküldve, még nincs visszaigazolva
+- mein.offen: Még nincs megerősítve, koppintson ide
+- mein.vorschlag: Új időpontot javasoltunk, kérjük, válaszoljon
+- mein.gemerkt: Megjegyzett időpont
+- mein.statt: Az Ön időpontja sajnos elmarad: {alt}.
+- mein.link: Az üzenetben kapott linken látja, hogy vissza van-e már igazolva. Utána itt is megjelenik.
+- mein.ansehen: Megtekintés vagy módosítás
+- mein.antworten: Válasz most
+- mein.hinweis: Csak ez a böngésző mutatja az időpontjait.
+- wieder.war: Örülünk, hogy újra itt van!
+- wieder.kommt: Lefoglalja már a következő időpontot?
+- wieder.war.text: Legutóbbi időpontja: {tag}, {leistung}. Ezek az időpontok illenek hozzá:
+- wieder.kommt.text: A következő időpontja után ({tag}) ezek jól illenek:
+- wieder.hinweis: Ezt csak ez a böngésző tudja.
+- wieder.vergessen: Elfelejtés
+- wieder.geloescht: Törölve. Ez a böngésző már semmit sem tud az időpontjairól.
+
+## Auswahl
+
+- wahl.leistung: Miben segíthetünk?
+- wahl.wann: Mikor felel meg Önnek?
+- wahl.tipp: A mi javaslatunk
+- wahl.tipp.ja: Megfelel, kérem
+- wahl.tipp.sonst: Vagy válasszon nyugodtan:
+- wahl.vorschlaege: Javaslatok
+- wahl.anderertag: Másik nap
+- wahl.kalender: Naptár
+- wahl.wunsch: Kívánt időpont saját szavaival
+- wahl.beispiel: pl. péntek munka után
+- wahl.bald: Mindegy, hamar
+- wahl.vormittag: Délelőtt
+- wahl.nachmittag: Délután
+- wahl.abend: Késő délután
+- wahl.woche: Jövő hét
+- wahl.nichts: A következő nyolc hétben sajnos nincs szabad időpont. Hívjon minket, talán mégis találunk valamit.
+- wahl.nichts.zeitraum: Ebben az időszakban sajnos már nincs szabad időpont. Hívjon minket, talán mégis találunk valamit.
+- wahl.zeitraum: Csak ebben az időszakban foglalható: {tage}
+- wahl.ab: Újra foglalható, első nap: {tag}
+- wahl.unklar: Ezt nem egészen értettük. Próbálja például így: „holnap 15 óra után” vagy „péntek délelőtt”.
+- wahl.nah: Pont akkor sajnos nincs szabad időpont. Ezek vannak a legközelebb:
+- wahl.vergeben: Ez szoros volt! Valaki egy pillanattal gyorsabb volt. Ezek vannak a legközelebb:
+- wahl.nurvormittag: Online jelenleg csak délelőttre lehet foglalni.
+- wahl.nurnachmittag: Online jelenleg csak délutánra lehet foglalni.
+- ort.hier: nálunk
+- ort.kunde: Mi megyünk Önhöz
+- ort.online: online
+- ort.spaeter: A pontos cím itt jelenik meg, amint az időpont vissza van igazolva.
+- grund.frueh: Legkorábbi szabad időpont
+- grund.bald: Hamarosan szabad
+- grund.nah: Legközelebb a kívánságához
+- grund.genau: Pontosan, ahogy szeretné
+- grund.rhythmus: A megszokott ritmusa
+- grund.luecke: Jól illik a napba
+- grund.ruhig: Nyugodt nap
+- grund.auch: Ez is szabad
+- grund.vier: Pontosan 4 héttel később
+- grund.fuenf: Pontosan 5 héttel később
+- grund.gutvier: Bő 4 héttel később
+- grund.wieder: Ismét itt az ideje
+- grund.danach: Az azt követő első szabad időpont
+
+## Kalender
+
+- kalender.viel: sok szabad
+- kalender.wenig: kevés szabad
+- kalender.voll: betelt
+- kalender.zu: zárva
+- kalender.zeiten: {n} szabad időpont
+- kalender.keine: nincs szabad időpont
+- kalender.vor: Előző hónap
+- kalender.nach: Következő hónap
+- kalender.balken: A sáv a napot mutatja reggeltől estig. A színes rész szabad.
+- kalender.waehlen: Válasszon egy napot, és látja a szabad időpontokat.
+- tageszeit.vormittag: Délelőtt
+- tageszeit.nachmittag: Délután
+- tageszeit.abend: Este
+
+## Kontakt
+
+- kontakt.frage: Egyik sem felel meg?
+- kontakt.text: Írjon nekünk, találunk megoldást.
+- kontakt.knopf: Írjon nekünk
+- kontakt.titel: Miben segíthetünk?
+- kontakt.hinweis: Megnyílik a WhatsApp vagy a levelezőprogramja a kész szöveggel. Önnek csak a Küldés gombra kell koppintania.
+- kontakt.anliegen: Az Ön kérése
+- kontakt.beispiel: pl. Csak szombaton érek rá. Megoldható?
+- kontakt.anrufen: Vagy hívjon minket:
+- kontakt.gruss: Jó napot, {betrieb}, {name} vagyok.
+- kontakt.leistung: Erről van szó: {leistung}
+- kontakt.betreff: Megkeresés, {name}
+
+## Buchung
+
+- buchung.titel: Remek választás!
+- buchung.text: Már csak néhány adatra van szükségünk.
+- buchung.andere: Másik időpont
+- buchung.reserviert: Az időpontot fenntartjuk Önnek, hátravan
+- buchung.abgelaufen: Letelt a 10 perc, ezért az időpont újra szabad. Semmi gond, válasszon újra.
+- buchung.name: Név
+- buchung.telefon: Mobilszám
+- buchung.telefon.hinweis: Külföldről országhívóval, például {vorwahl}.
+- buchung.email: E-mail
+- buchung.adresse: Cím
+- buchung.adresse.hinweis: Ide megyünk. Kérjük, adja meg az utcát, a házszámot és a települést.
+- buchung.freiwillig: nem kötelező
+- buchung.waehlen: Kérjük, válasszon
+- buchung.produkte: Előkészíthetünk Önnek valamit?
+- buchung.produkte.hinweis: Fizetni csak a helyszínen kell.
+- buchung.weniger: Eggyel kevesebb
+- buchung.mehr: Eggyel több
+- buchung.via: Visszaigazolás és emlékeztető
+- buchung.whatsapp: Hozzájárulok, hogy {betrieb} WhatsAppon vagy SMS-ben visszaigazolást, emlékeztetőt és módosítást küldjön az időpontjaimról.
+- buchung.frueher: Szóljanak, ha korábban felszabadul valami.
+- buchung.merken: Időpontjaim megjegyzése ezen az eszközön. Így itt bármikor látja, hogy vissza vannak-e igazolva, és hozzáillő javaslatokat kap.
+- buchung.wieder: Emlékeztessenek egyszer e-mailben, amikor itt az ideje a következő időpontnak, körülbelül {dauer} múlva. Ehhez megjegyezhetik a legutóbbi látogatásaim napját és óráját.
+- buchung.wieder.mail: E-mail az emlékeztetőhöz
+- buchung.preis: Ár
+- buchung.summe: Összesen
+- buchung.dauer: Időtartam
+- buchung.anzahlen: Most fizetendő előleg
+- buchung.angezahlt: Befizetett előleg
+- buchung.rest: A többi a helyszínen
+- buchung.anzahlung: Előleg
+- buchung.karte: Kártya
+- buchung.gutschein: Utalvány
+- buchung.code: Utalványkód
+- buchung.regeln: Legkésőbb {stunden} órával előtte ingyen lemondhatja, és utalványt vagy pénzvisszatérítést kap. Ezután, vagy ha nem jön el, az előleg a szolgáltatónál marad ({betrieb}), kivéve, ha elállási jog érvényes.
+- buchung.ok.regeln: Elolvastam és elfogadom a lemondásról és a 14 napos elállási jogról szóló tájékoztatást.
+- buchung.ok.frist: Az időpontot akkor is kérem, ha a 14 nap még nem telt le.
+- buchung.anfragen: Időpont kérése
+- buchung.buchen: Időpont foglalása
+- buchung.zahlen: Foglalás fizetési kötelezettséggel, {preis}
+- buchung.einloesen: Foglalás utalvánnyal
+- buchung.daten: Az adatait csak ehhez az időponthoz használjuk.
+- buchung.daten.wieder: Az adatait csak ehhez az időponthoz használjuk, és ha bejelöli, a következőre való emlékeztetéshez.
+
+## Mein Termin
+
+- termin.steht: Viszontlátásra, {name}!
+- termin.steht.text: Minden rendben, várjuk szeretettel.
+- termin.anfrage: Köszönjük, megkaptuk a kérését
+- termin.anfrage.text: Az időpont akkor végleges, ha {betrieb} visszaigazolja.
+- termin.anfrage.mehr: Nincs más teendője, WhatsAppon vagy SMS-ben jelentkezünk.
+- termin.anfrage.bis: Az időpontot eddig tartjuk fenn: {bis}. Ha addig nem jelentkezünk, válasszon új időpontot, vagy hívjon minket.
+- termin.offen: Még egy koppintás, és megvan az időpontja
+- termin.bestaetigen: Időpont megerősítése
+- termin.fast: Mindjárt kész!
+- termin.fast.mail: Most nézze meg az e-mailjeit
+- termin.fast.wa: Most nézze meg a WhatsAppját
+- termin.fast.text: Ott vár egy link, feladó: {betrieb}. Koppintson rá, és megvan az időpontja. Az időpontot 30 percig fenntartjuk Önnek.
+- termin.spam: Nem jött semmi? Nézze meg a spam mappát is.
+- termin.zahlung: Az előleg még hiányzik
+- termin.zahlen: Tovább a fizetéshez, {preis}
+- termin.vorbei: Köszönjük a látogatását!
+- termin.abgesagt: Időpont lemondva
+- termin.verfallen: A kérés lejárt
+- termin.verfallen.text: {betrieb} sajnos nem tudott időben válaszolni a kérésére. Az időpont tehát nincs visszaigazolva, és újra szabad. Válasszon másikat, vagy hívjon minket.
+- termin.fehlt: Az időpont nem található
+- termin.neu: Új időpont foglalása
+- termin.frei: Köszönjük, hogy szólt. Az időpont újra szabad, Önt pedig bármikor szívesen látjuk.
+- termin.vonuns: Sajnáljuk, {betrieb} lemondta az időpontot. Kérjük, válasszon újat.
+- termin.gutschein: Az Ön utalványa, értéke {preis}: {code}. Nem jár le, a következő előleg helyett használható, és továbbadható.
+- termin.zurueck: A visszatérítés összege {preis}, ugyanazon az úton kapja meg, ahogyan fizetett.
+- termin.behalten: Az időpont újra szabad. Az előleg a szolgáltatónál marad ({betrieb}), kivéve, ha elállási jog érvényes.
+- termin.kalender: A naptáramba
+- termin.kalender.ein: Hozzáadás: {name} naptár
+- termin.kalender.andere: Másik naptár:
+- termin.verschieben: Áthelyezés
+- termin.spaet: Az időpontig kevesebb mint {stunden} óra van hátra. Áthelyezéshez forduljon közvetlenül hozzánk: {betrieb}.
+- termin.absagen: Lemondás
+- termin.absagen.frage: Lemondja az időpontot?
+- termin.absagen.spaet: Ilyen késői lemondásnál az előleg a szolgáltatónál marad ({betrieb}), kivéve, ha elállási jog érvényes.
+- termin.absagen.ja: Igen, lemondom
+- termin.absagen.nein: Megtartom az időpontot
+- termin.absagen.geld: {preis} vissza a számlámra
+- termin.absagen.gutschein: Utalvány, {preis}
+- termin.widerruf: Elállás a szerződéstől
+- termin.widerruf.text: Ön eláll a szerződéstől. Az időpont felszabadul, és visszakapja az előleget vagy az utalványt.
+- termin.widerruf.ja: Elállás megerősítése
+- termin.wieder: Újra 5 hét múlva?
+- termin.wieder.in: Újra {dauer} múlva?
+- termin.erinnern: Egyszer emlékeztetjük e-mailben, amikor itt az ideje a következő időpontnak.
+- termin.erinnern.aus: Ne emlékeztessenek
+- termin.erinnern.weg: Rendben, nem emlékeztetjük.
+- termin.neuezeit: Új időpont választása
+- termin.bisher: Eddig: {wann}
+- termin.verschoben: Új időpont: {wann}
+- termin.verschoben.text: Kérjük, írja be az új időpontot a naptárába is.
+- termin.name: Időpont: {betrieb}
+- termin.vorschlag: Megfelel Önnek ez az új időpont?
+- termin.vorschlag.text: Sajnáljuk, az Ön időpontja elmarad: {alt}. Helyette ezt az időpontot tartjuk fenn, eddig: {bis}.
+- termin.vorschlag.ja: Igen, megfelel
+- termin.vorschlag.andere: Másik időpont választása
+- termin.vorschlag.nein: Nem kérek új időpontot
+- termin.vorschlag.nein.frage: Biztosan nem kér új időpontot?
+- termin.vorschlag.alt: A régi időpont még benne van a naptárában? Kérjük, ott törölje.
+- abmelden.titel: Ne küldjünk több emlékeztetőt?
+- abmelden.text: Nem küldünk több e-mailt, amikor itt az ideje a következő időpontnak. A lefoglalt időpontok változatlanok maradnak.
+- abmelden.ja: Leiratkozás
+- abmelden.fertig: Leiratkozott
+- abmelden.fertig.text: Töröltük az e-mail-címét és a szokásos időpontjait. Bármikor szívesen látjuk.
+
+## Hinweise bei Fehlern
+
+- fehler.allgemein: Ez sajnos nem sikerült. Kérjük, próbálja újra.
+- fehler.netz: Nincs kapcsolat. Ellenőrizze az internetet, és próbálja újra.
+- fehler.name: Kérjük, adja meg a nevét.
+- fehler.anliegen: Kérjük, írja meg röviden, miről van szó.
+- fehler.telefon: Kérjük, ellenőrizze a mobilszámát.
+- fehler.email: Kérjük, ellenőrizze az e-mail-címét.
+- fehler.adresse: Kérjük, adja meg a címet, ahová mennünk kell.
+- fehler.feld: Kérjük, töltse ki ezt a mezőt.
+- fehler.whatsapp: Kérjük, engedélyezze az üzeneteket, különben nem tudunk válaszolni.
+- fehler.whatsapp.mail: Kérjük, engedélyezze az üzeneteket, vagy válassza az e-mailt.
+- fehler.hinweise: Kérjük, erősítse meg mindkét pontot.
+- fehler.code: Ez a kód érvénytelen, vagy már felhasználták.
+- fehler.vergeben: Ezt az időpontot épp most foglalták le.
+- fehler.leistung: Ez most nem foglalható online. Kérjük, válasszon mást.
+- fehler.zuviele: Ezzel a számmal vagy e-mail-címmel már {n} nyitott időpont van. Továbbiakért hívjon minket.
+- fehler.andrang: Jelenleg sok foglalás vár megerősítésre. Próbálja később, vagy hívjon minket.
+- fehler.versuche: Túl sok próbálkozás. Kérjük, várjon egy órát.
+- fehler.aus: Az online foglalás jelenleg ki van kapcsolva.
+- fehler.gesperrt: Online ez most nem lehetséges.
+- fehler.roboter: A robotok elleni védelem nem sikerült. Kérjük, próbálja újra.
+- fehler.weg: Ez az időpont már nem létezik. Lehet, hogy lejárt a megerősítés határideje.
+- fehler.vorbei: Ez az időpont már elmúlt.
+- fehler.geaendert: Ennél az időpontnál ez már nem lehetséges. Kérjük, töltse újra az oldalt.
+- fehler.vorschlag: A javaslat épp most változott. Kérjük, nézze meg még egyszer.
+- fehler.zahlung: A fizetés még folyamatban van. Kérjük, várjon egy pillanatot.
+
+## Nachrichten per E-Mail, WhatsApp und SMS
+
+- nachricht.bestaetigen.betreff: Kérjük, erősítse meg az időpontját: {betrieb}
+- nachricht.bestaetigen.text: Jó napot, {name}! Mindjárt kész. Kérjük, erősítse meg az időpontját ({betrieb}): {wann}, {leistung}. Az időpontot 30 percig fenntartjuk Önnek.
+- nachricht.bestaetigen.knopf: Időpont megerősítése
+- nachricht.kontakt.text: Jó napot, {name}! Itt {betrieb}. Az időpontja miatt írunk: {wann}.
+- nachricht.steht.betreff: Időpontja visszaigazolva: {betrieb}
+- nachricht.steht.text: Jó napot, {name}! Minden rendben. Az Ön időpontja ({betrieb}): {wann}, {leistung}. Várjuk szeretettel!
+- nachricht.steht.knopf: Megnézés, módosítás
+- nachricht.erinnerung.betreff: Emlékeztető az időpontjára: {betrieb}
+- nachricht.erinnerung.text: Jó napot, {name}! Emlékeztetjük az időpontjára ({betrieb}): {wann}, {leistung}. Viszontlátásra!
+- nachricht.erinnerung.knopf: Megnézés vagy lemondás
+- nachricht.wieder.betreff: Itt az ideje a következő időpontnak? {betrieb}
+- nachricht.wieder.text: Jó napot! Örültünk, hogy nálunk járt. Körülbelül {dauer} elteltével ismét itt az ideje. Válassza ki nyugodtan, ami megfelel Önnek.
+- nachricht.wieder.knopf: Másik időpont választása
+- nachricht.wieder.zeiten: Ezek az időpontok most szabadok:
+- nachricht.wieder.gewohnt: Ezek az időpontok most szabadok, a szokásos is:
+- nachricht.wieder.zuletzt: Legutóbb
+- nachricht.wieder.ziel: Ismét esedékes
+- nachricht.wieder.grund: Ezt az e-mailt egyszer kapja meg, mert foglaláskor bejelölte.
+- nachricht.wieder.aus: Ne emlékeztessenek többet
+- nachricht.verschoben.betreff: Időpontja megváltozott: {betrieb}
+- nachricht.verschoben.text: Jó napot, {name}! Az időpontja megváltozott ({betrieb}). Új időpont: {wann}, {leistung}. Kérjük, írja be a naptárába is.
+- nachricht.verschoben.knopf: Megnézés, módosítás
+- nachricht.laenger.betreff: Időpontja más hosszúságú lesz: {betrieb}
+- nachricht.laenger.text: Jó napot, {name}! Az időpontja ({betrieb}) mostantól {dauer} hosszú, eddig {bisher} volt. Vége: {ende}. A kezdés nem változik: {wann}, {leistung}. Ha ez nem felel meg Önnek, kérjük, szóljon.
+- nachricht.laenger.knopf: Megnézés, módosítás
+- nachricht.vorschlag.betreff: Át kell helyeznünk az időpontját: {betrieb}
+- nachricht.vorschlag.text: Jó napot, {name}! Sajnáljuk, az Ön időpontja ({betrieb}) elmarad: {alt}, {leistung}. Helyette ezt az időpontot tartjuk fenn: {wann}. Eddig érvényes: {bis}. Megfelel Önnek? Fogadja el, vagy válasszon másik időpontot.
+- nachricht.vorschlag.knopf: Elfogadás, módosítás
+- nachricht.absage.betreff: Az időpontja sajnos elmarad: {betrieb}
+- nachricht.absage.text: Jó napot, {name}! Sajnos le kell mondanunk az Ön időpontját ({betrieb}): {wann}, {leistung}. Nagyon sajnáljuk. Válasszon bármikor új időpontot, várjuk szeretettel!
+- nachricht.absage.knopf: Új időpont választása
+- nachricht.abgelehnt.betreff: Az Ön kérése: {betrieb}
+- nachricht.abgelehnt.text: Jó napot, {name}! Köszönjük a kérését ({betrieb}). Ez az időpont sajnos mégsem lehetséges: {wann}, {leistung}. Válasszon másikat, várjuk szeretettel!
+- nachricht.abgelehnt.knopf: Másik időpont választása
+- nachricht.abgesagt.betreff: Időpontja lemondva: {betrieb}
+- nachricht.abgesagt.text: Jó napot, {name}! Köszönjük, hogy szólt. Az időpontját töröltük ({betrieb}): {wann}, {leistung}. Bármikor szívesen látjuk!
+- nachricht.abgesagt.knopf: Új időpont foglalása
+- nachricht.frueher.betreff: Jönne korábban? {betrieb}
+- nachricht.frueher.text: Jó napot, {name}! Felszabadult egy időpont ({betrieb}): {wann}. Szeretne korábban jönni? Itt rögtön áthelyezheti az időpontját.
+- nachricht.frueher.knopf: Időpont áthelyezése
+- nachricht.gruss: Üdvözlettel
+- nachricht.gutschein: Az utalványkódja: {code} ({preis}). Nem jár le.
+- nachricht.geld: Az előlegét ({preis}) ugyanazon az úton küldjük vissza, ahogyan fizetett.
+
+## Namen aus den Vorlagen
+
+- inhalt.leistung.herren: Férfi hajvágás
+- inhalt.leistung.bartschnitt: Hajvágás és szakáll
+- inhalt.leistung.bart: Szakáll
+- inhalt.leistung.kinder: Gyerek hajvágás
+- inhalt.leistung.damen: Női hajvágás
+- inhalt.leistung.farbe: Festés és vágás
+- inhalt.produkt.shampoo: Sampon
+- inhalt.produkt.bartoel: Szakállolaj
+- inhalt.leistung.erstgespraech: Első konzultáció
+- inhalt.leistung.kontrolle: Kontroll
+- inhalt.leistung.befund: Leletmegbeszélés
+- inhalt.leistung.impfung: Védőoltás
+- inhalt.leistung.video: Videókonzultáció
+- inhalt.feld.neu: Először jár nálunk?
+- inhalt.feld.neu.1: Igen
+- inhalt.feld.neu.2: Nem
+- inhalt.leistung.service: Szerviz
+- inhalt.leistung.reifen: Gumicsere
+- inhalt.leistung.pickerl: Műszaki vizsga (§57a)
+- inhalt.leistung.bremsen: Fékellenőrzés
+- inhalt.leistung.diagnose: Hibakeresés
+- inhalt.feld.kennzeichen: Rendszám
+- inhalt.feld.fahrzeug: Márka és modell
+- inhalt.feld.problem: Mit kell megcsinálni?
+- inhalt.produkt.wischer: Ablaktörlő
+- inhalt.produkt.frostschutz: Fagyálló 5 l
+- inhalt.leistung.stoerung: Hibaelhárítás
+- inhalt.leistung.montage: Szerelés
+- inhalt.leistung.pruefung: Berendezés ellenőrzése
+- inhalt.leistung.angebot: Felmérés árajánlathoz
+- inhalt.feld.anliegen: Miről van szó?
+- inhalt.leistung.kennenlernen: Ismerkedő beszélgetés
+- inhalt.leistung.gespraech: Tanácsadás
+- inhalt.leistung.workshop: Workshop
+- inhalt.feld.thema: Miről van szó?
+- inhalt.leistung.termin: Időpont

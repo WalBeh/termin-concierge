@@ -1,0 +1,364 @@
+---
+code: ro
+name: Română
+flagge: ro
+---
+
+## Allgemein
+
+- app.sprache: Alegeți limba
+- app.thema: Luminos sau întunecat
+- app.geraet: Ca dispozitivul
+- app.hell: Luminos
+- app.dunkel: Întunecat
+- app.start: La pagina de start
+- app.schliessen: Închide
+- app.zurueck: Înapoi
+- app.leeren: Golește
+- app.nochmal: Încercați din nou
+- app.moment: Un moment …
+- app.impressum: Informații legale
+- app.datenschutz: Protecția datelor
+- app.aendern: Modifică
+- app.weiter: Continuă
+- zeit.uhr: ora {zeit}
+- zeit.minuten: {n} min
+- zeit.stunden: {n} h
+- zeit.in.tagen: {n} zile
+- zeit.in.woche: o săptămână
+- zeit.in.wochen: {n} săptămâni
+- zeit.in.monat: o lună
+- zeit.in.monaten: {n} luni
+- preis.ab: de la {preis}
+- preis.offen: în funcție de lucrare
+- preis.frei: gratuit
+
+## Startseite
+
+- start.titel: Programare la {betrieb}
+- start.gruss.morgen: Bună dimineața!
+- start.gruss.tag: Bună ziua și bine ați venit!
+- start.gruss.abend: Bună seara!
+- start.text: Spuneți-ne pe scurt ce doriți. De rest ne ocupăm noi.
+- start.aus: Momentan nu primim programări online.
+- start.anrufen: Sunați-ne, vă ajutăm cu plăcere:
+- start.spaeter: Reveniți în curând.
+- start.neu: Aici pregătim o pagină de programări.
+- start.offline: Pagina nu se încarcă momentan.
+- mein.titel: Programarea dvs.
+- mein.titel.mehr: Programările dvs.
+- mein.bestaetigt: Confirmată
+- mein.angefragt: Solicitată, încă neconfirmată
+- mein.offen: Încă neconfirmată, atingeți aici
+- mein.vorschlag: Oră nouă propusă, vă rugăm să răspundeți
+- mein.gemerkt: Programare reținută
+- mein.statt: Din păcate, programarea dvs. nu mai poate avea loc: {alt}.
+- mein.link: Deschideți linkul din mesaj ca să vedeți dacă este deja confirmată. După aceea apare și aici.
+- mein.ansehen: Vedeți sau modificați
+- mein.antworten: Răspundeți acum
+- mein.hinweis: Doar acest browser vă arată programările.
+- wieder.war: Ne bucurăm să vă revedem!
+- wieder.kommt: Rezervați deja următoarea programare?
+- wieder.war.text: Ultima dvs. programare: {tag}, {leistung}. Se potrivesc aceste ore:
+- wieder.kommt.text: După programarea dvs. ({tag}) se potrivesc bine aceste ore:
+- wieder.hinweis: Doar acest browser știe asta.
+- wieder.vergessen: Uită
+- wieder.geloescht: Șters. Acest browser nu mai știe nimic despre programările dvs.
+
+## Auswahl
+
+- wahl.leistung: Ce putem face pentru dvs.?
+- wahl.wann: Când vi se potrivește?
+- wahl.tipp: Propunerea noastră pentru dvs.
+- wahl.tipp.ja: Mi se potrivește
+- wahl.tipp.sonst: Sau alegeți în liniște:
+- wahl.vorschlaege: Propuneri
+- wahl.anderertag: Altă zi
+- wahl.kalender: Calendar
+- wahl.wunsch: Ora dorită, cu cuvintele dvs.
+- wahl.beispiel: de ex. vineri după serviciu
+- wahl.bald: Oricând, curând
+- wahl.vormittag: Dimineața
+- wahl.nachmittag: După-amiaza
+- wahl.abend: Spre seară
+- wahl.woche: Săptămâna viitoare
+- wahl.nichts: Din păcate nu mai este nimic liber în următoarele opt săptămâni. Sunați-ne, poate găsim totuși ceva.
+- wahl.nichts.zeitraum: Din păcate nu mai este nimic liber în această perioadă. Sunați-ne, poate găsim totuși ceva.
+- wahl.zeitraum: Disponibil doar în perioada: {tage}
+- wahl.ab: Disponibil din nou din {tag}
+- wahl.unklar: Nu am înțeles exact. Încercați de exemplu „mâine după ora 15” sau „vineri dimineața”.
+- wahl.nah: Din păcate exact atunci nu este liber. Acestea sunt cele mai apropiate ore:
+- wahl.vergeben: La limită! Cineva a fost puțin mai rapid. Acestea sunt cele mai apropiate ore:
+- wahl.nurvormittag: Momentan, online se pot rezerva doar diminețile.
+- wahl.nurnachmittag: Momentan, online se pot rezerva doar după-amiezile.
+- ort.hier: la noi
+- ort.kunde: Venim noi la dvs.
+- ort.online: online
+- ort.spaeter: Adresa exactă apare aici imediat ce programarea este confirmată.
+- grund.frueh: Prima oră liberă
+- grund.bald: Liber în curând
+- grund.nah: Cel mai aproape de dorința dvs.
+- grund.genau: Exact ce ați dorit
+- grund.rhythmus: Ritmul dvs. obișnuit
+- grund.luecke: Se potrivește bine în program
+- grund.ruhig: Zi liniștită
+- grund.auch: Tot liber
+- grund.vier: Exact 4 săptămâni mai târziu
+- grund.fuenf: Exact 5 săptămâni mai târziu
+- grund.gutvier: Puțin peste 4 săptămâni mai târziu
+- grund.wieder: E din nou timpul pentru o programare
+- grund.danach: Următoarea oră liberă după aceea
+
+## Kalender
+
+- kalender.viel: multe locuri
+- kalender.wenig: puține locuri
+- kalender.voll: complet
+- kalender.zu: închis
+- kalender.zeiten: ore libere: {n}
+- kalender.keine: nicio oră liberă
+- kalender.vor: Luna precedentă
+- kalender.nach: Luna următoare
+- kalender.balken: Bara arată ziua de dimineața până seara. Partea colorată este liberă.
+- kalender.waehlen: Alegeți o zi ca să vedeți orele libere.
+- tageszeit.vormittag: Dimineața
+- tageszeit.nachmittag: După-amiaza
+- tageszeit.abend: Seara
+
+## Kontakt
+
+- kontakt.frage: Nu găsiți nimic potrivit?
+- kontakt.text: Scrieți-ne și găsim o soluție.
+- kontakt.knopf: Scrieți-ne
+- kontakt.titel: Cum vă putem ajuta?
+- kontakt.hinweis: Se deschide WhatsApp sau programul de e-mail cu textul gata scris. Mai trebuie doar să atingeți Trimite.
+- kontakt.anliegen: Solicitarea dvs.
+- kontakt.beispiel: de ex. Aș putea doar sâmbătă. Se poate?
+- kontakt.anrufen: Sau sunați-ne:
+- kontakt.gruss: Bună ziua, {betrieb}, sunt {name}.
+- kontakt.leistung: Este vorba despre: {leistung}
+- kontakt.betreff: Solicitare de la {name}
+
+## Buchung
+
+- buchung.titel: Bună alegere!
+- buchung.text: Mai avem nevoie doar de câteva date.
+- buchung.andere: Altă oră
+- buchung.reserviert: Vă păstrăm ora încă
+- buchung.abgelaufen: Cele 10 minute au trecut, așa că ora este din nou liberă. Nicio problemă, alegeți din nou.
+- buchung.name: Nume
+- buchung.telefon: Număr de mobil
+- buchung.telefon.hinweis: Din străinătate cu prefixul țării, de exemplu {vorwahl}.
+- buchung.email: E-mail
+- buchung.adresse: Adresă
+- buchung.adresse.hinweis: Aici venim noi. Vă rugăm să scrieți strada, numărul și localitatea.
+- buchung.freiwillig: opțional
+- buchung.waehlen: Vă rugăm să alegeți
+- buchung.produkte: Să vă pregătim ceva?
+- buchung.produkte.hinweis: Plătiți abia la fața locului.
+- buchung.weniger: Unul mai puțin
+- buchung.mehr: Unul în plus
+- buchung.via: Confirmare și memento prin
+- buchung.whatsapp: {betrieb} îmi poate trimite confirmări, mementouri și modificări ale programărilor mele prin WhatsApp sau SMS.
+- buchung.frueher: Anunțați-mă dacă se eliberează ceva mai devreme.
+- buchung.merken: Reține programările mele pe acest dispozitiv. Astfel vedeți oricând aici dacă sunt confirmate și primiți propuneri potrivite.
+- buchung.wieder: Amintiți-mi o dată prin e-mail când este timpul pentru următoarea programare, peste circa {dauer}. Pentru asta puteți reține ziua săptămânii și ora ultimelor mele vizite.
+- buchung.wieder.mail: E-mail pentru memento
+- buchung.preis: Preț
+- buchung.summe: Total
+- buchung.dauer: Durată
+- buchung.anzahlen: Avans de plătit acum
+- buchung.angezahlt: Avans plătit
+- buchung.rest: Restul la fața locului
+- buchung.anzahlung: Avans
+- buchung.karte: Card
+- buchung.gutschein: Voucher
+- buchung.code: Cod voucher
+- buchung.regeln: Puteți anula gratuit cu cel puțin {stunden} h înainte și primiți un voucher sau banii înapoi. După aceea, sau dacă nu veniți, avansul rămâne la {betrieb}, dacă nu se aplică un drept de retragere.
+- buchung.ok.regeln: Am citit și accept informațiile despre anulare și despre dreptul de retragere de 14 zile.
+- buchung.ok.frist: Programarea trebuie să aibă loc chiar dacă cele 14 zile nu au trecut încă.
+- buchung.anfragen: Solicitați programarea
+- buchung.buchen: Rezervați programarea
+- buchung.zahlen: Rezervare cu obligație de plată, {preis}
+- buchung.einloesen: Rezervați cu voucher
+- buchung.daten: Folosim datele dvs. doar pentru această programare.
+- buchung.daten.wieder: Folosim datele dvs. doar pentru această programare și, dacă bifați, pentru a vă aminti de următoarea.
+
+## Mein Termin
+
+- termin.steht: Pe curând, {name}!
+- termin.steht.text: Totul este gata, vă așteptăm cu drag.
+- termin.anfrage: Vă mulțumim, am primit solicitarea dvs.
+- termin.anfrage.text: Programarea este stabilită imediat ce {betrieb} o confirmă.
+- termin.anfrage.mehr: Nu mai trebuie să faceți nimic, vă scriem prin WhatsApp sau SMS.
+- termin.anfrage.bis: Vă păstrăm ora până la: {bis}. Dacă nu aveți vești până atunci, alegeți o altă oră sau sunați-ne.
+- termin.offen: Încă o atingere și programarea este stabilită
+- termin.bestaetigen: Confirmați programarea
+- termin.fast: Aproape gata!
+- termin.fast.mail: Verificați acum e-mailul
+- termin.fast.wa: Verificați acum WhatsApp
+- termin.fast.text: Acolo găsiți un link de la {betrieb}. Atingeți-l și programarea este stabilită. Ora vă este rezervată 30 de minute.
+- termin.spam: Nu a venit nimic? Verificați și în spam.
+- termin.zahlung: Mai lipsește avansul
+- termin.zahlen: La plată, {preis}
+- termin.vorbei: Vă mulțumim pentru vizită!
+- termin.abgesagt: Programare anulată
+- termin.verfallen: Solicitare expirată
+- termin.verfallen.text: Din păcate {betrieb} nu a putut răspunde la timp solicitării dvs. Programarea nu este deci confirmată, iar ora este din nou liberă. Alegeți alta sau sunați-ne.
+- termin.fehlt: Programarea nu a fost găsită
+- termin.neu: Faceți o programare nouă
+- termin.frei: Vă mulțumim că ne-ați anunțat. Ora este din nou liberă și vă așteptăm oricând.
+- termin.vonuns: Ne pare rău, {betrieb} a trebuit să anuleze. Vă rugăm să alegeți o altă oră.
+- termin.gutschein: Voucherul dvs. de {preis}: {code}. Nu expiră, înlocuiește următorul avans și poate fi dat mai departe.
+- termin.zurueck: Primiți {preis} înapoi pe aceeași cale pe care ați plătit.
+- termin.behalten: Ora este din nou liberă. Avansul rămâne la {betrieb}, dacă nu se aplică un drept de retragere.
+- termin.kalender: În calendarul meu
+- termin.kalender.ein: Adăugați în calendarul {name}
+- termin.kalender.andere: Alt calendar:
+- termin.verschieben: Mutați
+- termin.spaet: Mai sunt mai puțin de {stunden} h până la programare. Pentru a o muta, contactați direct {betrieb}.
+- termin.absagen: Anulați
+- termin.absagen.frage: Anulați programarea?
+- termin.absagen.spaet: La o anulare atât de târzie, avansul rămâne la {betrieb}, dacă nu se aplică un drept de retragere.
+- termin.absagen.ja: Da, anulez
+- termin.absagen.nein: Păstrez programarea
+- termin.absagen.geld: {preis} înapoi în cont
+- termin.absagen.gutschein: Voucher de {preis}
+- termin.widerruf: Retragere din contract
+- termin.widerruf.text: Vă retrageți din contract. Ora se eliberează și primiți înapoi avansul sau voucherul.
+- termin.widerruf.ja: Confirmați retragerea
+- termin.wieder: Din nou peste 5 săptămâni?
+- termin.wieder.in: Din nou peste {dauer}?
+- termin.erinnern: Vă amintim o dată prin e-mail când este timpul pentru următoarea programare.
+- termin.erinnern.aus: Nu îmi amintiți
+- termin.erinnern.weg: În regulă, nu vă amintim.
+- termin.neuezeit: Alegeți o altă oră
+- termin.bisher: Până acum: {wann}
+- termin.verschoben: Ora nouă: {wann}
+- termin.verschoben.text: Treceți ora nouă și în calendarul dvs.
+- termin.name: Programare la {betrieb}
+- termin.vorschlag: Vi se potrivește această oră nouă?
+- termin.vorschlag.text: Ne pare rău, programarea dvs. nu mai poate avea loc: {alt}. În schimb vă păstrăm această oră până la: {bis}.
+- termin.vorschlag.ja: Da, se potrivește
+- termin.vorschlag.andere: Alegeți altă oră
+- termin.vorschlag.nein: Fără programare nouă
+- termin.vorschlag.nein.frage: Sigur nu doriți o programare nouă?
+- termin.vorschlag.alt: Programarea veche mai este în calendarul dvs.? Vă rugăm să o ștergeți de acolo.
+- abmelden.titel: Fără alte mementouri?
+- abmelden.text: Nu vă mai trimitem e-mailuri când este timpul pentru următoarea programare. Programările făcute rămân așa cum sunt.
+- abmelden.ja: Dezabonare
+- abmelden.fertig: V-ați dezabonat
+- abmelden.fertig.text: Am șters adresa dvs. de e-mail și orele obișnuite. Vă așteptăm oricând.
+
+## Hinweise bei Fehlern
+
+- fehler.allgemein: Din păcate nu a mers. Vă rugăm să încercați din nou.
+- fehler.netz: Nu există conexiune. Verificați internetul și încercați din nou.
+- fehler.name: Vă rugăm să introduceți numele.
+- fehler.anliegen: Scrieți pe scurt despre ce este vorba.
+- fehler.telefon: Vă rugăm să verificați numărul de mobil.
+- fehler.email: Vă rugăm să verificați adresa de e-mail.
+- fehler.adresse: Vă rugăm să introduceți adresa la care să venim.
+- fehler.feld: Vă rugăm să completați acest câmp.
+- fehler.whatsapp: Vă rugăm să permiteți mesajele, altfel nu vă putem răspunde.
+- fehler.whatsapp.mail: Vă rugăm să permiteți mesajele sau să alegeți e-mail.
+- fehler.hinweise: Vă rugăm să confirmați ambele puncte.
+- fehler.code: Acest cod nu este valabil sau a fost deja folosit.
+- fehler.vergeben: Această oră tocmai a fost ocupată.
+- fehler.leistung: Momentan nu se poate rezerva online. Vă rugăm să alegeți altceva.
+- fehler.zuviele: Cu acest număr sau e-mail există deja programări deschise: {n}. Pentru altele, sunați-ne.
+- fehler.andrang: Momentan multe rezervări așteaptă confirmarea. Încercați mai târziu sau sunați-ne.
+- fehler.versuche: Prea multe încercări. Vă rugăm să așteptați o oră.
+- fehler.aus: Rezervarea online este momentan oprită.
+- fehler.gesperrt: Momentan nu se poate online.
+- fehler.roboter: Protecția împotriva roboților nu a funcționat. Încercați din nou.
+- fehler.weg: Această programare nu mai există. Poate a expirat termenul de confirmare.
+- fehler.vorbei: Această programare a trecut deja.
+- fehler.geaendert: Nu mai este posibil pentru această programare. Reîncărcați pagina.
+- fehler.vorschlag: Propunerea tocmai s-a schimbat. Vă rugăm să o priviți din nou.
+- fehler.zahlung: Plata dvs. este încă în curs. Vă rugăm să așteptați un moment.
+
+## Nachrichten per E-Mail, WhatsApp und SMS
+
+- nachricht.bestaetigen.betreff: Confirmați programarea la {betrieb}
+- nachricht.bestaetigen.text: Bună ziua, {name}, aproape gata! Vă rugăm să confirmați programarea la {betrieb}: {wann}, {leistung}. Ora vă este rezervată 30 de minute.
+- nachricht.bestaetigen.knopf: Confirmați programarea
+- nachricht.kontakt.text: Bună ziua, {name}, suntem {betrieb}. Vă scriem despre programare: {wann}.
+- nachricht.steht.betreff: Programarea dvs. la {betrieb} este confirmată
+- nachricht.steht.text: Bună ziua, {name}, totul este gata. Programarea dvs. la {betrieb}: {wann}, {leistung}. Vă așteptăm cu drag!
+- nachricht.steht.knopf: Vedeți, mutați, anulați
+- nachricht.erinnerung.betreff: Memento: programarea dvs. la {betrieb}
+- nachricht.erinnerung.text: Bună ziua, {name}, vă amintim de programarea dvs. la {betrieb}: {wann}, {leistung}. Pe curând!
+- nachricht.erinnerung.knopf: Vedeți sau anulați
+- nachricht.wieder.betreff: E timpul pentru următoarea programare la {betrieb}?
+- nachricht.wieder.text: Bună ziua, ne-am bucurat să vă avem la noi! După circa {dauer} este din nou timpul. Alegeți în liniște ce vi se potrivește.
+- nachricht.wieder.knopf: Alegeți altă oră
+- nachricht.wieder.zeiten: Aceste ore sunt libere acum:
+- nachricht.wieder.gewohnt: Aceste ore sunt libere acum, inclusiv cea obișnuită:
+- nachricht.wieder.zuletzt: Ultima dată
+- nachricht.wieder.ziel: Din nou timpul
+- nachricht.wieder.grund: Primiți acest e-mail o singură dată, pentru că ați bifat asta la rezervare.
+- nachricht.wieder.aus: Nu îmi mai amintiți
+- nachricht.verschoben.betreff: Programarea dvs. la {betrieb} a fost mutată
+- nachricht.verschoben.text: Bună ziua, {name}, programarea dvs. la {betrieb} a fost mutată. Ora nouă: {wann}, {leistung}. Vă rugăm să o treceți și în calendarul dvs.
+- nachricht.verschoben.knopf: Vedeți, mutați, anulați
+- nachricht.laenger.betreff: Durată nouă pentru programarea dvs. la {betrieb}
+- nachricht.laenger.text: Bună ziua, {name}, programarea dvs. la {betrieb} durează acum {dauer} în loc de {bisher}, până la {ende}. Începutul rămâne la fel: {wann}, {leistung}. Dacă nu vi se potrivește, vă rugăm să ne anunțați.
+- nachricht.laenger.knopf: Vedeți, mutați, anulați
+- nachricht.vorschlag.betreff: {betrieb} trebuie să vă mute programarea
+- nachricht.vorschlag.text: Bună ziua, {name}, ne pare rău: programarea dvs. la {betrieb} nu mai poate avea loc ({alt}, {leistung}). În schimb vă păstrăm această oră: {wann}. Este valabilă până la: {bis}. Vi se potrivește? Acceptați sau alegeți altă oră.
+- nachricht.vorschlag.knopf: Acceptați sau schimbați
+- nachricht.absage.betreff: Din păcate, programarea dvs. la {betrieb} se anulează
+- nachricht.absage.text: Bună ziua, {name}, din păcate trebuie să anulăm programarea dvs. la {betrieb}: {wann}, {leistung}. Ne pare foarte rău. Alegeți oricând o altă oră, vă așteptăm cu drag!
+- nachricht.absage.knopf: Alegeți o altă oră
+- nachricht.abgelehnt.betreff: Solicitarea dvs. la {betrieb}
+- nachricht.abgelehnt.text: Bună ziua, {name}, vă mulțumim pentru solicitarea la {betrieb}! Din păcate această oră nu este totuși posibilă: {wann}, {leistung}. Alegeți alta, vă așteptăm cu drag!
+- nachricht.abgelehnt.knopf: Alegeți altă oră
+- nachricht.abgesagt.betreff: Programarea dvs. la {betrieb} este anulată
+- nachricht.abgesagt.text: Bună ziua, {name}, vă mulțumim că ne-ați anunțat. Programarea dvs. la {betrieb} este anulată: {wann}, {leistung}. Vă așteptăm oricând!
+- nachricht.abgesagt.knopf: Programare nouă
+- nachricht.frueher.betreff: Mai devreme la {betrieb}?
+- nachricht.frueher.text: Bună ziua, {name}, la {betrieb} s-a eliberat o oră: {wann}. Doriți să veniți mai devreme? Mutați programarea chiar aici.
+- nachricht.frueher.knopf: Mutați programarea
+- nachricht.gruss: Cu stimă
+- nachricht.gutschein: Codul voucherului dvs.: {code} ({preis}). Nu expiră.
+- nachricht.geld: Avansul dvs. de {preis} vă este returnat pe aceeași cale.
+
+## Namen aus den Vorlagen
+
+- inhalt.leistung.herren: Tuns bărbați
+- inhalt.leistung.bartschnitt: Tuns și barbă
+- inhalt.leistung.bart: Barbă
+- inhalt.leistung.kinder: Tuns copii
+- inhalt.leistung.damen: Tuns femei
+- inhalt.leistung.farbe: Vopsit și tuns
+- inhalt.produkt.shampoo: Șampon
+- inhalt.produkt.bartoel: Ulei de barbă
+- inhalt.leistung.erstgespraech: Prima consultație
+- inhalt.leistung.kontrolle: Control
+- inhalt.leistung.befund: Discutarea rezultatelor
+- inhalt.leistung.impfung: Vaccinare
+- inhalt.leistung.video: Consultație video
+- inhalt.feld.neu: Sunteți pentru prima dată la noi?
+- inhalt.feld.neu.1: Da
+- inhalt.feld.neu.2: Nu
+- inhalt.leistung.service: Revizie
+- inhalt.leistung.reifen: Schimb de anvelope
+- inhalt.leistung.pickerl: Inspecție tehnică (§57a)
+- inhalt.leistung.bremsen: Verificare frâne
+- inhalt.leistung.diagnose: Diagnosticare defecțiuni
+- inhalt.feld.kennzeichen: Număr de înmatriculare
+- inhalt.feld.fahrzeug: Marcă și model
+- inhalt.feld.problem: Ce este de făcut?
+- inhalt.produkt.wischer: Ștergătoare de parbriz
+- inhalt.produkt.frostschutz: Antigel 5 l
+- inhalt.leistung.stoerung: Remedierea unei defecțiuni
+- inhalt.leistung.montage: Montaj
+- inhalt.leistung.pruefung: Verificarea instalației
+- inhalt.leistung.angebot: Vizită pentru ofertă
+- inhalt.feld.anliegen: Despre ce este vorba?
+- inhalt.leistung.kennenlernen: Discuție de cunoaștere
+- inhalt.leistung.gespraech: Consultanță
+- inhalt.leistung.workshop: Atelier
+- inhalt.feld.thema: Despre ce este vorba?
+- inhalt.leistung.termin: Programare

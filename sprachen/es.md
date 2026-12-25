@@ -1,0 +1,364 @@
+---
+code: es
+name: Español
+flagge: es
+---
+
+## Allgemein
+
+- app.sprache: Elegir idioma
+- app.thema: Claro u oscuro
+- app.geraet: Como el dispositivo
+- app.hell: Claro
+- app.dunkel: Oscuro
+- app.start: Ir a la página de inicio
+- app.schliessen: Cerrar
+- app.zurueck: Atrás
+- app.leeren: Vaciar
+- app.nochmal: Intentar de nuevo
+- app.moment: Un momento …
+- app.impressum: Aviso legal
+- app.datenschutz: Privacidad
+- app.aendern: Cambiar
+- app.weiter: Continuar
+- zeit.uhr: {zeit} h
+- zeit.minuten: {n} min
+- zeit.stunden: {n} h
+- zeit.in.tagen: {n} días
+- zeit.in.woche: una semana
+- zeit.in.wochen: {n} semanas
+- zeit.in.monat: un mes
+- zeit.in.monaten: {n} meses
+- preis.ab: desde {preis}
+- preis.offen: según el trabajo
+- preis.frei: gratis
+
+## Startseite
+
+- start.titel: Tu cita en {betrieb}
+- start.gruss.morgen: ¡Buenos días!
+- start.gruss.tag: ¡Hola, te damos la bienvenida!
+- start.gruss.abend: ¡Buenas tardes!
+- start.text: Cuéntanos qué necesitas. Del resto nos encargamos nosotros.
+- start.aus: Ahora mismo no aceptamos citas por internet.
+- start.anrufen: Llámanos, te ayudamos con gusto:
+- start.spaeter: Vuelve a visitarnos pronto.
+- start.neu: Aquí estamos preparando la reserva de citas.
+- start.offline: La página no carga en este momento.
+- mein.titel: Tu cita
+- mein.titel.mehr: Tus citas
+- mein.bestaetigt: Confirmada
+- mein.angefragt: Solicitada, aún sin confirmar
+- mein.offen: Aún sin confirmar, toca aquí
+- mein.vorschlag: Nueva hora propuesta, responde por favor
+- mein.gemerkt: Cita guardada
+- mein.statt: Lo sentimos, tu cita no puede tener lugar: {alt}.
+- mein.link: Abre el enlace de tu mensaje para ver si ya está confirmada. Después lo verás también aquí.
+- mein.ansehen: Ver o cambiar
+- mein.antworten: Responder ahora
+- mein.hinweis: Solo este navegador te muestra tus citas.
+- wieder.war: ¡Qué bien verte de nuevo!
+- wieder.kommt: ¿Reservas ya la próxima cita?
+- wieder.war.text: Tu última cita: {tag}, {leistung}. Estas horas encajan:
+- wieder.kommt.text: Después de tu cita ({tag}) encajan bien estas horas:
+- wieder.hinweis: Esto solo lo sabe este navegador.
+- wieder.vergessen: Olvidar
+- wieder.geloescht: Borrado. Este navegador ya no sabe nada de tus citas.
+
+## Auswahl
+
+- wahl.leistung: ¿Qué podemos hacer por ti?
+- wahl.wann: ¿Cuándo te viene bien?
+- wahl.tipp: Nuestra propuesta para ti
+- wahl.tipp.ja: Me va bien
+- wahl.tipp.sonst: O elige con calma:
+- wahl.vorschlaege: Propuestas
+- wahl.anderertag: Otro día
+- wahl.kalender: Calendario
+- wahl.wunsch: La hora que prefieres, con tus palabras
+- wahl.beispiel: p. ej. el viernes después del trabajo
+- wahl.bald: Me da igual, pronto
+- wahl.vormittag: Mañana
+- wahl.nachmittag: Tarde
+- wahl.abend: Última hora de la tarde
+- wahl.woche: Próxima semana
+- wahl.nichts: Lo sentimos, no hay nada libre en las próximas ocho semanas. Llámanos, quizá encontremos algo.
+- wahl.nichts.zeitraum: Lo sentimos, ya no queda nada libre en este periodo. Llámanos, quizá encontremos algo.
+- wahl.zeitraum: Solo se puede reservar en estas fechas: {tage}
+- wahl.ab: Disponible de nuevo a partir del {tag}
+- wahl.unklar: No lo hemos entendido bien. Prueba con «mañana a partir de las 15» o «el viernes por la mañana».
+- wahl.nah: Lo sentimos, justo a esa hora no hay nada libre. Esto es lo más cercano:
+- wahl.vergeben: ¡Por poco! Alguien ha sido más rápido. Estas horas son las más cercanas:
+- wahl.nurvormittag: Por ahora, en línea solo se puede reservar por la mañana.
+- wahl.nurnachmittag: Por ahora, en línea solo se puede reservar por la tarde.
+- ort.hier: en nuestro local
+- ort.kunde: Vamos a tu casa
+- ort.online: en línea
+- ort.spaeter: Verás aquí la dirección exacta en cuanto la cita esté confirmada.
+- grund.frueh: Primera hora libre
+- grund.bald: Libre pronto
+- grund.nah: Lo más cercano a lo que pides
+- grund.genau: Justo lo que pides
+- grund.rhythmus: Tu ritmo habitual
+- grund.luecke: Encaja bien en el día
+- grund.ruhig: Día tranquilo
+- grund.auch: También libre
+- grund.vier: Exactamente 4 semanas después
+- grund.fuenf: Exactamente 5 semanas después
+- grund.gutvier: Algo más de 4 semanas después
+- grund.wieder: Ya toca otra cita
+- grund.danach: Siguiente hora libre después
+
+## Kalender
+
+- kalender.viel: muchas libres
+- kalender.wenig: pocas libres
+- kalender.voll: completo
+- kalender.zu: cerrado
+- kalender.zeiten: horas libres: {n}
+- kalender.keine: sin horas libres
+- kalender.vor: Mes anterior
+- kalender.nach: Mes siguiente
+- kalender.balken: La barra muestra el día de la mañana a la noche. En color, lo que está libre.
+- kalender.waehlen: Elige un día para ver las horas libres.
+- tageszeit.vormittag: Mañana
+- tageszeit.nachmittag: Tarde
+- tageszeit.abend: Noche
+
+## Kontakt
+
+- kontakt.frage: ¿No encuentras nada que te vaya bien?
+- kontakt.text: Escríbenos y buscamos una solución.
+- kontakt.knopf: Escríbenos
+- kontakt.titel: ¿Cómo podemos ayudarte?
+- kontakt.hinweis: Se abre WhatsApp o tu programa de correo con el texto listo. Solo tienes que tocar Enviar.
+- kontakt.anliegen: Tu consulta
+- kontakt.beispiel: p. ej. Solo puedo el sábado. ¿Sería posible?
+- kontakt.anrufen: O llámanos:
+- kontakt.gruss: Hola, {betrieb}, soy {name}.
+- kontakt.leistung: Se trata de: {leistung}
+- kontakt.betreff: Consulta de {name}
+
+## Buchung
+
+- buchung.titel: ¡Buena elección!
+- buchung.text: Ahora solo necesitamos algunos datos.
+- buchung.andere: Otra hora
+- buchung.reserviert: Te guardamos la hora, quedan
+- buchung.abgelaufen: Han pasado los 10 minutos y la hora vuelve a estar libre. No pasa nada, elige otra vez.
+- buchung.name: Nombre
+- buchung.telefon: Número de móvil
+- buchung.telefon.hinweis: Desde el extranjero con prefijo del país, por ejemplo {vorwahl}.
+- buchung.email: Correo electrónico
+- buchung.adresse: Dirección
+- buchung.adresse.hinweis: Iremos a esta dirección. Indica calle, número y localidad.
+- buchung.freiwillig: opcional
+- buchung.waehlen: Elige una opción
+- buchung.produkte: ¿Quieres que te preparemos algo?
+- buchung.produkte.hinweis: Se paga en persona, el día de la cita.
+- buchung.weniger: Uno menos
+- buchung.mehr: Uno más
+- buchung.via: Confirmación y recordatorio por
+- buchung.whatsapp: {betrieb} puede enviarme confirmaciones, recordatorios y cambios de mis citas por WhatsApp o SMS.
+- buchung.frueher: Avisadme si queda algo libre antes.
+- buchung.merken: Recordar mis citas en este dispositivo. Así ves aquí en todo momento si están confirmadas y recibes propuestas adecuadas.
+- buchung.wieder: Recordadme una vez por correo cuando toque la próxima cita, en aproximadamente {dauer}. Para ello podéis guardar el día de la semana y la hora de mis últimas visitas.
+- buchung.wieder.mail: Correo para el recordatorio
+- buchung.preis: Precio
+- buchung.summe: Total
+- buchung.dauer: Duración
+- buchung.anzahlen: Señal a pagar ahora
+- buchung.angezahlt: Señal pagada
+- buchung.rest: Resto en persona
+- buchung.anzahlung: Señal
+- buchung.karte: Tarjeta
+- buchung.gutschein: Vale
+- buchung.code: Código del vale
+- buchung.regeln: Puedes cancelar gratis hasta {stunden} horas antes y recibes un vale o tu dinero. Después, o si no vienes, {betrieb} se queda la señal, salvo que se aplique un derecho de desistimiento.
+- buchung.ok.regeln: He leído y acepto la información sobre la cancelación y el derecho de desistimiento de 14 días.
+- buchung.ok.frist: La cita debe tener lugar aunque aún no hayan pasado los 14 días.
+- buchung.anfragen: Solicitar cita
+- buchung.buchen: Reservar cita
+- buchung.zahlen: Reservar con obligación de pago, {preis}
+- buchung.einloesen: Reservar con vale
+- buchung.daten: Usamos tus datos solo para esta cita.
+- buchung.daten.wieder: Usamos tus datos solo para esta cita y, si marcas la casilla, para recordarte la próxima.
+
+## Mein Termin
+
+- termin.steht: ¡Hasta pronto, {name}!
+- termin.steht.text: Todo listo, te esperamos.
+- termin.anfrage: Gracias, hemos recibido tu solicitud
+- termin.anfrage.text: La cita queda fijada en cuanto {betrieb} la confirme.
+- termin.anfrage.mehr: No tienes que hacer nada más, te escribimos por WhatsApp o SMS.
+- termin.anfrage.bis: Te guardamos la hora hasta: {bis}. Si para entonces no sabes nada de nosotros, elige otra hora o llámanos.
+- termin.offen: Un toque más y tu cita queda fijada
+- termin.bestaetigen: Confirmar cita
+- termin.fast: ¡Ya casi está!
+- termin.fast.mail: Mira ahora tu correo
+- termin.fast.wa: Mira ahora tu WhatsApp
+- termin.fast.text: Allí tienes un enlace de {betrieb}. Tócalo y tu cita queda fijada. Te guardamos la hora durante 30 minutos.
+- termin.spam: ¿No hay nada? Mira también en la carpeta de spam.
+- termin.zahlung: Falta la señal
+- termin.zahlen: Ir al pago, {preis}
+- termin.vorbei: ¡Gracias por tu visita!
+- termin.abgesagt: Cita cancelada
+- termin.verfallen: Solicitud caducada
+- termin.verfallen.text: Lo sentimos, {betrieb} no ha podido responder a tiempo a tu solicitud. La cita no está confirmada y la hora vuelve a estar libre. Elige otra o llámanos.
+- termin.fehlt: Cita no encontrada
+- termin.neu: Reservar otra cita
+- termin.frei: Gracias por avisar. La hora vuelve a estar libre y puedes volver cuando quieras.
+- termin.vonuns: Lo sentimos, {betrieb} ha tenido que cancelar. Elige otra hora cuando quieras.
+- termin.gutschein: Tu vale de {preis}: {code}. No caduca, sustituye a la próxima señal y se puede regalar.
+- termin.zurueck: Recibirás {preis} por el mismo medio con el que pagaste.
+- termin.behalten: La hora vuelve a estar libre. {betrieb} se queda la señal, salvo que se aplique un derecho de desistimiento.
+- termin.kalender: Añadir a mi calendario
+- termin.kalender.ein: Añadir al calendario de {name}
+- termin.kalender.andere: Otro calendario:
+- termin.verschieben: Cambiar hora
+- termin.spaet: Faltan menos de {stunden} horas para la cita. Para cambiarla, contacta directamente con {betrieb}.
+- termin.absagen: Cancelar cita
+- termin.absagen.frage: ¿Cancelar la cita?
+- termin.absagen.spaet: Con tan poca antelación, {betrieb} se queda la señal, salvo que se aplique un derecho de desistimiento.
+- termin.absagen.ja: Sí, cancelar
+- termin.absagen.nein: Mantener cita
+- termin.absagen.geld: Devolución de {preis}
+- termin.absagen.gutschein: Vale de {preis}
+- termin.widerruf: Desistir del contrato
+- termin.widerruf.text: Desistes del contrato. La hora queda libre y recuperas tu señal o tu vale.
+- termin.widerruf.ja: Confirmar desistimiento
+- termin.wieder: ¿Otra vez en 5 semanas?
+- termin.wieder.in: ¿Otra vez en {dauer}?
+- termin.erinnern: Te lo recordaremos una vez por correo cuando toque la próxima cita.
+- termin.erinnern.aus: No recordármelo
+- termin.erinnern.weg: De acuerdo, no te lo recordaremos.
+- termin.neuezeit: Elegir otra hora
+- termin.bisher: Hasta ahora: {wann}
+- termin.verschoben: Nueva hora: {wann}
+- termin.verschoben.text: Apunta la nueva hora también en tu calendario.
+- termin.name: Cita en {betrieb}
+- termin.vorschlag: ¿Te va bien esta nueva hora?
+- termin.vorschlag.text: Lo sentimos, tu cita no puede tener lugar: {alt}. En su lugar te guardamos esta hora hasta: {bis}.
+- termin.vorschlag.ja: Sí, me va bien
+- termin.vorschlag.andere: Elegir otra hora
+- termin.vorschlag.nein: No quiero otra cita
+- termin.vorschlag.nein.frage: ¿Seguro que no quieres otra cita?
+- termin.vorschlag.alt: ¿La cita anterior sigue en tu calendario? Bórrala allí, por favor.
+- abmelden.titel: ¿Sin más recordatorios?
+- abmelden.text: No te enviaremos más correos cuando toque la próxima cita. Las citas reservadas se quedan como están.
+- abmelden.ja: Darme de baja
+- abmelden.fertig: Te has dado de baja
+- abmelden.fertig.text: Hemos borrado tu correo y tus horas habituales. Puedes volver cuando quieras.
+
+## Hinweise bei Fehlern
+
+- fehler.allgemein: Lo sentimos, no ha funcionado. Inténtalo de nuevo.
+- fehler.netz: Sin conexión. Comprueba tu internet e inténtalo de nuevo.
+- fehler.name: Escribe tu nombre.
+- fehler.anliegen: Cuéntanos brevemente de qué se trata.
+- fehler.telefon: Comprueba tu número de móvil.
+- fehler.email: Comprueba tu correo electrónico.
+- fehler.adresse: Escribe la dirección a la que debemos ir.
+- fehler.feld: Rellena este campo.
+- fehler.whatsapp: Permite los mensajes, si no, no podemos responderte.
+- fehler.whatsapp.mail: Permite los mensajes o elige correo electrónico.
+- fehler.hinweise: Confirma también los dos puntos.
+- fehler.code: Este código no es válido o ya se ha usado.
+- fehler.vergeben: Esta hora se acaba de ocupar.
+- fehler.leistung: Ahora mismo no se puede reservar en línea. Elige otra cosa.
+- fehler.zuviele: Con este número o correo ya hay citas pendientes: {n}. Para más, llámanos.
+- fehler.andrang: Ahora mismo hay muchas reservas esperando confirmación. Inténtalo más tarde o llámanos.
+- fehler.versuche: Demasiados intentos. Espera una hora.
+- fehler.aus: La reserva en línea está desactivada ahora mismo.
+- fehler.gesperrt: Ahora mismo no es posible en línea.
+- fehler.roboter: La protección contra robots no ha funcionado. Inténtalo de nuevo.
+- fehler.weg: Esta cita ya no existe. Quizá se acabó el plazo para confirmarla.
+- fehler.vorbei: Esta cita ya ha pasado.
+- fehler.geaendert: Ya no es posible con esta cita. Vuelve a cargar la página.
+- fehler.vorschlag: La propuesta acaba de cambiar. Échale otro vistazo.
+- fehler.zahlung: Tu pago aún está en curso. Espera un momento.
+
+## Nachrichten per E-Mail, WhatsApp und SMS
+
+- nachricht.bestaetigen.betreff: Confirma tu cita en {betrieb}
+- nachricht.bestaetigen.text: Hola, {name}, ¡ya casi está! Confirma tu cita en {betrieb}: {wann}, {leistung}. Te guardamos la hora durante 30 minutos.
+- nachricht.bestaetigen.knopf: Confirmar cita
+- nachricht.kontakt.text: Hola, {name}, somos {betrieb}. Te escribimos por tu cita: {wann}.
+- nachricht.steht.betreff: Tu cita en {betrieb} está confirmada
+- nachricht.steht.text: Hola, {name}, todo listo. Tu cita en {betrieb}: {wann}, {leistung}. ¡Te esperamos!
+- nachricht.steht.knopf: Ver, cambiar o cancelar
+- nachricht.erinnerung.betreff: Recordatorio: tu cita en {betrieb}
+- nachricht.erinnerung.text: Hola, {name}, te recordamos tu cita en {betrieb}: {wann}, {leistung}. ¡Hasta pronto!
+- nachricht.erinnerung.knopf: Ver o cancelar
+- nachricht.wieder.betreff: ¿Toca ya la próxima cita en {betrieb}?
+- nachricht.wieder.text: Hola, ¡qué bien que vinieras! Tras aproximadamente {dauer}, ya toca otra vez. Elige con calma lo que te vaya bien.
+- nachricht.wieder.knopf: Elegir otra hora
+- nachricht.wieder.zeiten: Estas horas están libres ahora mismo:
+- nachricht.wieder.gewohnt: Estas horas están libres ahora mismo, también la habitual tuya:
+- nachricht.wieder.zuletzt: Última vez
+- nachricht.wieder.ziel: Toca de nuevo
+- nachricht.wieder.grund: Recibes este correo una sola vez porque marcaste la casilla al reservar.
+- nachricht.wieder.aus: No recordármelo más
+- nachricht.verschoben.betreff: Tu cita en {betrieb} ha cambiado de hora
+- nachricht.verschoben.text: Hola, {name}, tu cita en {betrieb} ha cambiado. Nueva hora: {wann}, {leistung}. Apúntala también en tu calendario.
+- nachricht.verschoben.knopf: Ver, cambiar o cancelar
+- nachricht.laenger.betreff: Nueva duración de tu cita en {betrieb}
+- nachricht.laenger.text: Hola, {name}, tu cita en {betrieb} dura ahora {dauer} en lugar de {bisher}, hasta las {ende}. El inicio no cambia: {wann}, {leistung}. Si no te va bien, avísanos.
+- nachricht.laenger.knopf: Ver, cambiar o cancelar
+- nachricht.vorschlag.betreff: {betrieb} tiene que cambiar tu cita
+- nachricht.vorschlag.text: Hola, {name}, lo sentimos: tu cita en {betrieb} no puede tener lugar ({alt}, {leistung}). En su lugar te guardamos esta hora: {wann}. Es válida hasta: {bis}. ¿Te va bien? Acéptala o elige otra hora.
+- nachricht.vorschlag.knopf: Aceptar o cambiar
+- nachricht.absage.betreff: Lo sentimos, tu cita en {betrieb} se cancela
+- nachricht.absage.text: Hola, {name}, por desgracia tenemos que cancelar tu cita en {betrieb}: {wann}, {leistung}. Lo sentimos mucho. Elige otra hora cuando quieras, ¡te esperamos!
+- nachricht.absage.knopf: Elegir otra hora
+- nachricht.abgelehnt.betreff: Tu solicitud a {betrieb}
+- nachricht.abgelehnt.text: Hola, {name}, ¡gracias por tu solicitud a {betrieb}! Por desgracia, esta hora al final no es posible: {wann}, {leistung}. Elige otra, ¡te esperamos!
+- nachricht.abgelehnt.knopf: Elegir otra hora
+- nachricht.abgesagt.betreff: Tu cita en {betrieb} está cancelada
+- nachricht.abgesagt.text: Hola, {name}, gracias por avisar. Tu cita en {betrieb} está cancelada: {wann}, {leistung}. ¡Vuelve cuando quieras!
+- nachricht.abgesagt.knopf: Reservar otra cita
+- nachricht.frueher.betreff: ¿Antes en {betrieb}?
+- nachricht.frueher.text: Hola, {name}, en {betrieb} ha quedado una hora libre: {wann}. ¿Quieres venir antes? Cambia tu cita directamente aquí.
+- nachricht.frueher.knopf: Cambiar cita
+- nachricht.gruss: Un cordial saludo
+- nachricht.gutschein: El código de tu vale: {code} ({preis}). No caduca.
+- nachricht.geld: Te devolvemos la señal de {preis} por el mismo medio de pago.
+
+## Namen aus den Vorlagen
+
+- inhalt.leistung.herren: Corte de hombre
+- inhalt.leistung.bartschnitt: Corte y barba
+- inhalt.leistung.bart: Barba
+- inhalt.leistung.kinder: Corte infantil
+- inhalt.leistung.damen: Corte de mujer
+- inhalt.leistung.farbe: Color y corte
+- inhalt.produkt.shampoo: Champú
+- inhalt.produkt.bartoel: Aceite para barba
+- inhalt.leistung.erstgespraech: Primera consulta
+- inhalt.leistung.kontrolle: Revisión
+- inhalt.leistung.befund: Consulta de resultados
+- inhalt.leistung.impfung: Vacunación
+- inhalt.leistung.video: Videoconsulta
+- inhalt.feld.neu: ¿Es tu primera vez con nosotros?
+- inhalt.feld.neu.1: Sí
+- inhalt.feld.neu.2: No
+- inhalt.leistung.service: Mantenimiento
+- inhalt.leistung.reifen: Cambio de neumáticos
+- inhalt.leistung.pickerl: Inspección técnica (§57a)
+- inhalt.leistung.bremsen: Revisión de frenos
+- inhalt.leistung.diagnose: Diagnóstico de averías
+- inhalt.feld.kennzeichen: Matrícula
+- inhalt.feld.fahrzeug: Marca y modelo
+- inhalt.feld.problem: ¿Qué hay que hacer?
+- inhalt.produkt.wischer: Limpiaparabrisas
+- inhalt.produkt.frostschutz: Anticongelante 5 l
+- inhalt.leistung.stoerung: Reparar una avería
+- inhalt.leistung.montage: Montaje
+- inhalt.leistung.pruefung: Revisar la instalación
+- inhalt.leistung.angebot: Visita para presupuesto
+- inhalt.feld.anliegen: ¿De qué se trata?
+- inhalt.leistung.kennenlernen: Primer encuentro
+- inhalt.leistung.gespraech: Asesoramiento
+- inhalt.leistung.workshop: Taller
+- inhalt.feld.thema: ¿De qué se trata?
+- inhalt.leistung.termin: Cita

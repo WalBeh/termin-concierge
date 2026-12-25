@@ -99,14 +99,14 @@ Die Einstellungen haben fünf Gruppen: Termine und Zeiten, Angebot und Buchung, 
 - **Diskret:** Unter „Online-Buchung“ die Adresse erst zeigen, wenn der Termin steht. Unter „Apple-Kalender“ neutrale Einträge ohne Namen.
 - **Buchen in Schritten:** Am Handy zeigt die Kundenseite nacheinander Angebot, Tag und Uhrzeit, am Computer alles auf einer Seite. Die Zurück-Taste führt einen Schritt zurück und gibt eine reservierte Zeit gleich frei.
 - **Kommende Termine auf der Kundenseite:** Kreuzt ein Kunde beim Buchen „Meine Termine auf diesem Gerät merken“ an, zeigt die Startseite in diesem Browser seine nächsten Termine (bis zu fünf) mit Status: angefragt, bestätigt, neue Zeit vorgeschlagen, abgesagt. Vergangene verschwinden von selbst.
-- **Sprachen:** Standardsprache wählen, weitere einschalten, Texte ändern. Neue Sprache: Auftrag kopieren, in eine beliebige KI einfügen, Antwort zurückkopieren. Die App selbst braucht keinen KI-Schlüssel.
+- **Sprachen:** Dabei sind Deutsch (Du und Sie), Englisch, Türkisch, Italienisch, Spanisch, Französisch, Bosnisch/Kroatisch/Serbisch, Rumänisch und Ungarisch. Standardsprache wählen, weitere einschalten, Texte ändern. Neue Sprache: Auftrag kopieren, in eine beliebige KI einfügen, Antwort zurückkopieren. Die App selbst braucht keinen KI-Schlüssel.
 
 - **E-Mail:** braucht ein Resend-Konto und eine eigene, bei Resend bestätigte Domain. Resend zeigt dafür DNS-Einträge an, die **zusätzlich** eingetragen werden. Hat die Domain schon E-Mail, bestehende MX- und SPF-Einträge nicht ersetzen, sondern bei Resend eine Unterdomain wie `mail.beispiel.at` nehmen.
   Unter „Kam die E-Mail an?“ meldet Resend die Zustellung zurück. Mit einem Schlüssel „Full access“ richtet die App das selbst ein, mit „Sending access“ trägt der Inhaber die Adresse einmal bei Resend ein. „Zugestellt“ heißt nur, dass der Mailserver des Kunden sie angenommen hat.
   Mit dem Schalter „E-Mails an Kunden schicken“ lässt sich E-Mail jederzeit abschalten, Schlüssel und Absender bleiben gespeichert.
 - **WhatsApp:** funktioniert sofort. Die App öffnet WhatsApp mit fertigem Text, man tippt dort nur noch auf Senden. Es ist nichts einzurichten.
 - **Anfangs aus:** Anzahlung über Stripe, automatisches WhatsApp über Meta, Schutz vor Robotern. Stripe und Meta sind vorbereitet, aber noch nie mit echten Konten gelaufen. Erst mit Testschlüsseln ausprobieren.
-- **Impressum und Datenschutz** entstehen aus „Dein Betrieb“ und sind Entwürfe. Vor dem Start prüfen lassen. Englische und türkische Texte sollte jemand mit dieser Muttersprache lesen. Arztpraxen: Schon die Art eines Termins kann ein Gesundheitsdatum sein, das vor dem Start klären lassen.
+- **Impressum und Datenschutz** entstehen aus „Dein Betrieb“ und sind Entwürfe. Vor dem Start prüfen lassen. Texte in anderen Sprachen als Deutsch sollte jemand mit dieser Muttersprache lesen. Arztpraxen: Schon die Art eines Termins kann ein Gesundheitsdatum sein, das vor dem Start klären lassen.
 
 ## Aufbau, falls etwas geändert werden soll
 
