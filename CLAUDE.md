@@ -105,6 +105,7 @@ Die Einstellungen haben fünf Gruppen: Termine und Zeiten, Angebot und Buchung, 
 
 ## Aufbau, falls etwas geändert werden soll
 
+- **Ausrichtung:** kein zentraler Dienst, kein CRM, keine Pflicht zu Kundenkonto, Zahlungs- oder Nachrichtendienst. Neue Funktionen daran messen, siehe `docs-site/src/content/docs/erste-schritte/idee.md`.
 - `oberflaeche/` Oberfläche: React, Tailwind, shadcn/ui. `kunde/` ist die Kundenseite, `verwaltung/` der Bereich unter `/admin` (nur Deutsch).
 - **Neues Design:** eine Datei `oberflaeche/designs/<id>.css` mit Farben, Schrift und Rundung für hell und dunkel, in `stil.css` einbinden, Eintrag in `designs/index.js`. Danach steht es unter „Aussehen“ zur Auswahl. Beim Design GOV.UK nie die Schrift „GDS Transport“, die Krone oder das Logo einbauen, die sind gov.uk vorbehalten.
 - **Neue Sprache fest einbauen:** `sprachen/<code>.md` nach dem Vorbild von `de.md`, Eintrag in `src/pakete.js`. Wörter in `{Klammern}` müssen bleiben. Ton: freundlich und unkompliziert wie ein guter Concierge.
