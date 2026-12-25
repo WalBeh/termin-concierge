@@ -4,8 +4,12 @@ import { defineConfig } from 'astro/config';
 
 const gruppe = (label, ordner, seiten) => ({ label, items: seiten.map(slug => ({ slug: ordner ? `${ordner}/${slug}` : slug })) });
 
+// In der App liegt die Dokumentation unter /docs. Für die öffentliche Seite gibt webseite/bauen.mjs deren Adresse vor.
+const seite = process.env.SEITE_URL && new URL(process.env.SEITE_URL);
+
 export default defineConfig({
-  base: '/docs',
+  ...(seite && { site: seite.origin }),
+  base: (seite ? seite.pathname : '/') + 'docs',
   trailingSlash: 'always',
   output: 'static',
   integrations: [
