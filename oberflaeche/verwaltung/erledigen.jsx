@@ -20,7 +20,7 @@ const Anruf = ({ b, children = 'Anrufen', ...p }) => b.phone ? <Button variant="
 function Angaben({ a: { b, art } }) {
   const { rows, cfg, oeffne } = useApp(), anfrage = art === 'anfrage', weg = b.phone && rows.some(x => x.st === 'no' && x.id !== b.id && x.phone && T.phoneKey(x.phone) === T.phoneKey(b.phone));
   return <div className="grid gap-3">
-    <div className="flex items-start justify-between gap-3"><h2 tabIndex={-1} data-slot="wer" className="min-w-0 text-3xl leading-tight font-bold break-words outline-none">{b.name}</h2><Button variant="link" className="shrink-0" onClick={() => oeffne(b.id)}>Details</Button></div>
+    <div className="flex items-start justify-between gap-3"><h2 tabIndex={-1} data-slot="wer" className="min-w-0 text-3xl leading-tight font-bold break-words outline-none">{b.name}</h2><Button variant="link" className="shrink-0 px-0" onClick={() => oeffne(b.id)}>Details</Button></div>
     <div>{b.alt && <p className="text-muted-foreground line-through">{wann(b.alt)}</p>}<p className="text-lg">{tagText(b.d)}</p><p className="font-display text-3xl leading-tight font-bold tabular-nums">{T.hm(b.s)}<span className="font-sans text-lg font-normal text-muted-foreground"> bis {T.hm((b.s + b.dur) % 1440)} Uhr</span></p>
       <p>{[b.sname, dauer(b.dur), preis(b, cfg.land)].filter(Boolean).join(', ')}</p></div>
     {anfrage && <ul className="grid gap-0.5 text-muted-foreground">{umfeld(rows, b).map(t => <li key={t}>{t}</li>)}</ul>}
@@ -44,8 +44,8 @@ function Tun({ a, start }) {
       {auto ? <div className="grid gap-2"><Button size="lg" className="rounded-full" onClick={() => tu('confirm', { id: b.id }, { ok: `${b.name} ist bestätigt.` })}><Check />Bestätigen</Button><p className="text-sm text-muted-foreground">{vorname(b.name)} bekommt die Bestätigung von selbst per {auto}.</p></div>
         : da ? <div className="grid gap-2"><b className="font-semibold">Bestätigen und schreiben per</b><Wege label="Bestätigen und schreiben" b={b} kind="steht" vorher="confirm" {...ohne} /></div>
           : <div className="grid gap-2"><p>An diese Nummer geht keine Nachricht. Ruf an und bestätige danach.</p><div className="grid gap-2 sm:flex"><Anruf b={b} size="lg" variant="default" />{stumm({ size: 'lg', variant: 'outline', className: 'rounded-full' }, 'Am Telefon bestätigt')}</div></div>}
-      <div className="flex flex-wrap gap-2 border-t pt-4">{da && <><Anruf b={b} size="sm" />{stumm({ size: 'sm', variant: 'outline', className: 'rounded-full' }, 'Ohne Nachricht bestätigen')}</>}
-        <Button size="sm" variant="outline" className="rounded-full text-destructive" onClick={() => tu('cancel', { id: b.id }, { ok: 'Abgelehnt. Die Zeit ist wieder frei.' })}><X />Ablehnen</Button></div></>;
+      <div className="flex flex-wrap gap-2 border-t pt-4">{da && <Anruf b={b} size="sm" />}<Button size="sm" variant="outline" className="rounded-full text-destructive" onClick={() => tu('cancel', { id: b.id }, { ok: 'Abgelehnt. Die Zeit ist wieder frei.' })}><X />Ablehnen</Button>
+        {da && stumm({ size: 'sm', variant: 'outline', className: 'rounded-full' }, 'Ohne Nachricht bestätigen')}</div></>;
   }
   return <>
     {da ? <div className="grid gap-2"><b className="font-semibold">{art === 'eilig' ? 'Jetzt mitteilen per' : 'Schreiben per'}</b><Wege label={KIND[kind]} b={b} kind={kind} {...ohne} /></div> : <Anruf b={b} size="lg" variant="default" />}

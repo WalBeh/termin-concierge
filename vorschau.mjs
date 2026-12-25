@@ -106,7 +106,8 @@ async function fuellen(z, g) {
   const versuch = async f => { try { await f(); } catch (e) { sag('  Ein Teil der Testdaten fehlt: ' + e.message); } };
   const tage = []; for (let d = T.add(T.wien(Date.now()).d, 1); tage.length < 4; d = T.add(d, 1)) if (T.hours(d)) tage.push(d);
   const wer = (n, name) => ({ name, phone: '+49 171 39200' + String(n).padStart(2, '0') }), buche = (n, name, d, s, svc, x = {}) => ruf('/api/book', { ...wer(n, name), d, s, svc, via: 'wa', lang: 'de', ...x });
-  const fest = async (...a) => { const { token } = await buche(...a), b = (await ruf('/api/admin')).rows.find(x => x.token === token); if (b.st === 'req') await op('confirm', { id: b.id }); return b; };
+  // ohne: Die Bestätigung gilt als erledigt, damit „Zu erledigen“ übersichtlich bleibt
+  const fest = async (...a) => { const { token } = await buche(...a), b = (await ruf('/api/admin')).rows.find(x => x.token === token); if (b.st === 'req') await op('confirm', { id: b.id, ohne: a[1] !== 'Greta Allewege' }); return b; };
   // Zuerst eine Erinnerung an den nächsten Termin (ab 2.15) ins Postfach legen: Die App glaubt dafür kurz, es wäre später
   await versuch(async () => { const b = await fest(11, 'Anna Beispiel', tage[0], 540, 'bart', { wieder: true, wmail: 'anna@vorschau.test' }); if (b.wieder) for (const n of [1, 10]) await op('testTag', { d: T.add(b.d, n), nurFolge: true }); });
   // Ein Stammkunde, zweimal am selben Wochentag um 16 Uhr: Ab 2.19 schlägt die Erinnerung zuerst diese Zeit vor
@@ -123,9 +124,11 @@ async function fuellen(z, g) {
   await versuch(() => buche(18, 'Hakan Anfrage', tage[2], 900, 'bart'));
   await versuch(async () => {
     await op('cfg', { set: { mail: { aus: true } } });
-    try { await fest(19, 'Greta Allewege', tage[3], 600, 'herren', { email: 'greta@vorschau.test' }); const b = await fest(20, 'Ingo Abgesagt', tage[3], 660, 'herren'); await op('mark', { id: b.id, kind: 'steht', how: 'weg' }); await op('cancel', { id: b.id }); }
+    try { await fest(19, 'Greta Allewege', tage[3], 600, 'herren', { email: 'greta@vorschau.test' }); const b = await fest(20, 'Ingo Abgesagt', tage[3], 660, 'herren'); await op('cancel', { id: b.id }); }
     finally { await op('cfg', { set: { mail: { aus: false } } }); }
   });
+  // Zwei Neuigkeiten: Kunden, die selbst abgesagt haben
+  for (const [n, name, s] of [[21, 'Jana Neuigkeit', 780], [22, 'Karl Neuigkeit', 840]]) await versuch(async () => { const b = await fest(n, name, tage[0], s, 'herren'); await ruf(`/api/t/${b.token}/cancel`, {}); });
   await versuch(() => op('add', { ...wer(15, 'Eva Telefon'), d: tage[1], s: 780, svc: 'farbe', notiz: 'Hat angerufen' }));
   await versuch(() => op('block', { from: tage[2], s: 720, e: 780, titel: 'Mittagessen' }));
 }

@@ -5,7 +5,7 @@ description: Was täglich zu tun ist und was die App von selbst macht.
 
 ## Deine Runde
 
-1. **Zu erledigen öffnen.** Die Zahl zeigt, wie viel wartet. Von oben nach unten abarbeiten.
+1. **Zu erledigen öffnen.** Die Zahl zeigt, wie viel wartet. Die App zeigt dir [eins nach dem anderen](/docs/verwaltung/erledigen/#so-gehst-du-durch).
 2. **Kalender ansehen.** Freie Zeiten sind gestrichelt. Antippen trägt dort einen Termin ein.
 3. **Nach dem Termin** den Eintrag öffnen und „Fertig“ oder „Nicht gekommen“ wählen. Mit „Fertig, wieder in 5 Wochen“ machst du gleich den nächsten aus.
 

@@ -7,9 +7,10 @@ description: Wann ein Termin steht, wer ihn bestätigt und was ohne Bestätigung
 
 Ohne weitere Einrichtung stellt der Kunde eine Anfrage. Sie steht unter „Zu erledigen“.
 
-- **Bestätigen und schreiben:** Der Termin steht, und WhatsApp öffnet sich mit fertigem Text. Dort tippst du noch auf Senden.
-- **Nur bestätigen:** Der Termin steht, die Nachricht bleibt in deiner Liste.
-- **Ablehnen:** Die Zeit wird frei. Die Nachricht an den Kunden steht in deiner Liste.
+- **WhatsApp** oder **SMS:** Der Termin steht, und die App öffnet sich mit fertigem Text. Dort tippst du noch auf Senden.
+- **Ohne Nachricht bestätigen:** Der Termin steht, der Kunde bekommt keine Bestätigung. Gut, wenn ihr schon telefoniert habt.
+- **Ablehnen:** Die Zeit wird frei. Gleich danach schreibst du dem Kunden die Absage.
+- **Überspringen:** Du entscheidest später.
 
 Die Zeit bleibt reserviert, bis du antwortest. Eine Anfrage läuft nicht ab. Der Kunde sieht auf seiner Seite sofort, wenn du bestätigt hast.
 

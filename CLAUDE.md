@@ -84,6 +84,7 @@ Die Einstellungen haben fünf Gruppen: Termine und Zeiten, Angebot und Buchung, 
   - „Am Telefon geklärt“ trägt die neue Zeit sofort fest ein. Bei Festnetznummern und sehr kurzfristigen Terminen ist das der einzige Weg.
   - Eine Anzahlung bleibt bis zur Antwort beim Termin und zieht mit um. Antwortet der Kunde nicht, geht sie zurück.
   - Wer automatisches WhatsApp nutzt, reicht nach dem Update einmal „Nachrichten einreichen“ ein. Bis zur Freigabe stehen nur Absagen und Vorschläge in der Liste zum Selberschicken, alles andere läuft weiter.
+- **Zu erledigen:** Zeigt immer nur eine Sache, das Dringendste zuerst. WhatsApp, SMS oder E-Mail antippen, dort senden, zurück in der App auf „Gesendet, weiter“. „Überspringen“ hebt es für später auf. Bei Anfragen bestätigt der Tipp auch den Termin. E-Mail steht nur da, wenn der Kunde mit E-Mail gebucht hat und die App sie nicht selbst verschickt hat.
 - **Kontakt aufnehmen:** Im Termin per WhatsApp, SMS oder Anruf, auch bei Anfragen. Ohne WhatsApp geht alles auch per SMS.
 - **Kunden sperren:** Im Termin oder unter „Gesperrte Kunden“. Die Nummer kann online nicht mehr buchen oder verschieben.
 - **Kundendaten löschen:** Verlangt ein Kunde die Löschung, im Termin ganz unten oder unter „Einstellungen“, „Kundendaten löschen“ nach Name, Nummer oder E-Mail suchen, auch mit Tippfehlern. Kommende Termine fallen dabei ohne Nachricht aus, bei einer Anzahlung zuerst absagen. Rückgängig machen geht nicht.
