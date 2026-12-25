@@ -13,6 +13,8 @@ export const buttonVariants = cva(
         ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
         link: 'h-auto px-0 text-primary underline underline-offset-4',
         whatsapp: 'bg-[#0f7a45] text-white hover:bg-[#0c6539]',
+        sms: 'bg-[#1d4ed8] text-white hover:bg-[#1e40af]',
+        mail: 'bg-foreground text-background hover:bg-foreground/85',
       },
       size: { default: 'h-11 px-4', sm: 'h-10 px-3 text-[0.95rem]', lg: 'min-h-12 px-5 py-2.5 text-center text-lg leading-snug whitespace-normal', icon: 'size-11' },
     },

@@ -9,15 +9,15 @@ import { Flagge } from '@/components/piktogramm';
 import { geld } from '@/lib/utils';
 import { Absagen } from './absagen.jsx';
 import { ConciergeTermin } from './concierge.jsx';
-import { KIND, N, T, dauer, now, preis, regel, rhythmus, takt, useApp, wann } from './kern.js';
-import { Frueher, KontaktAufnehmen, Sms, WhatsApp } from './nachricht.jsx';
+import { KIND, N, T, dauer, now, preis, regel, rhythmus, takt, useApp, vonSelbst, wann } from './kern.js';
+import { Frueher, KontaktAufnehmen, Wege, wege } from './nachricht.jsx';
 import { Reservieren } from './reservieren.jsx';
 import { KundeLoeschen } from './loeschen.jsx';
 import { SperrKnopf } from './sperre.jsx';
 import { Verlaengern } from './verlaengern.jsx';
 const STAND = { offen: 'noch nicht geschrieben', auf: 'WhatsApp oder SMS geöffnet', auto: 'automatisch verschickt', weg: 'nicht nötig' };
 export function TerminBlatt({ id, onZu, onWieder, setTag }) {
-  const { rows, tu, cfg, sprachen } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [weg, setWeg] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
+  const { rows, tu, cfg, on, sprachen } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [weg, setWeg] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
   if (!b) return null;
   const zu = () => { onZu(); setNeu(false); setText(''); }, mach = async (op, x, o) => { if (await tu(op, { id: b.id, ...x }, o)) zu(); }, priv = b.src === 'priv', begonnen = b.d < n.d || (b.d === n.d && b.s <= n.m);
   const l = neu ? T.quick(rows, T.span(b), n, T.parse(text, n), 7, b.id, regel(b)).list.filter(x => !(x.d === b.d && x.s === b.s)).slice(0, 6) : [], offen = Object.keys(KIND).filter(k => b.msg?.[k] === 'offen');
@@ -39,10 +39,10 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
               {b.felder?.map(f => <div key={f.label}><dt className="text-sm text-muted-foreground">{f.label}</dt><dd className="break-words">{f.wert}</dd></div>)}
               {b.prod && <div className="flex gap-2"><dt><Package className="mt-0.5 size-5 text-muted-foreground" /><span className="sr-only">Artikel zum Mitnehmen</span></dt><dd>{b.prod.map(p => `${p.n} × ${p.name} (${geld(p.n * p.price, cfg.land)})`).join(', ')}</dd></div>}</dl>}
             {b.err && <p className="text-warnung">{b.err}</p>}
-            {b.st === 'req' && <div className="grid gap-2"><WhatsApp b={b} kind="steht" vorher="confirm" size="lg">Bestätigen und schreiben</WhatsApp><Sms b={b} kind="steht" vorher="confirm" variant="outline" size="default">Bestätigen per SMS</Sms><Button variant="outline" onClick={() => mach('cancel', {}, { ok: 'Abgelehnt. Die Zeit ist wieder frei.' })}><XCircle />Ablehnen</Button></div>}
+            {b.st === 'req' && <div className="grid gap-2">{vonSelbst(on, b, 'steht') ? <Button size="lg" onClick={() => mach('confirm', {}, { ok: 'Bestätigt. Die Nachricht geht von selbst raus.' })}><Check />Bestätigen</Button> : wege(b).length > 0 && <><b className="font-medium">Bestätigen und schreiben per</b><Wege label="Bestätigen und schreiben" b={b} kind="steht" vorher="confirm" /></>}<Button variant="outline" onClick={() => mach('confirm', { ohne: true }, { ok: 'Bestätigt.' })}><Check />Ohne Nachricht bestätigen</Button><Button variant="outline" onClick={() => mach('cancel', {}, { ok: 'Abgelehnt. Die Zeit ist wieder frei.' })}><XCircle />Ablehnen</Button></div>}
             {b.st === 'verify' && <p className="text-muted-foreground">Der Kunde muss noch auf den Link in seiner Nachricht tippen. Sonst wird die Zeit nach 30 Minuten wieder frei.</p>}{b.st === 'pay' && <p className="text-muted-foreground">Der Kunde ist gerade bei der Zahlung.</p>}
             {b.phone && Object.keys(b.msg || {}).some(k => KIND[k]) && <dl className="grid gap-1 rounded-lg bg-muted px-4 py-3">{Object.entries(b.msg).filter(([k]) => KIND[k]).map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-3"><dt>{KIND[k]}</dt><dd className={v === 'offen' ? 'font-semibold text-warnung' : 'text-muted-foreground'}>{STAND[v]}</dd></div>)}</dl>}
-            {offen.map(k => <div key={k} className="flex flex-wrap items-center gap-1"><WhatsApp b={b} kind={k}>{KIND[k].endsWith('mitteilen') ? KIND[k] : `${KIND[k]} schreiben`}</WhatsApp><Sms b={b} kind={k} /></div>)}
+            {offen.map(k => wege(b).length > 0 && <div key={k} className="grid gap-2"><b className="font-medium">{KIND[k]} per</b><Wege label={KIND[k]} b={b} kind={k} /></div>)}
             {b.st === 'vor' && <><p className="rounded-lg bg-warnung-flaeche px-4 py-3 text-warnung"><b>{b.msg?.vorschlag === 'offen' ? 'Der Kunde weiß noch nichts.' : 'Wartet auf Antwort.'}</b> Der Termin am {wann(b.alt)} ist abgesagt, diese Zeit ist als Ersatz vorgeschlagen und reserviert{b.msg?.vorschlag === 'offen' ? '.' : ` bis ${N.bis(b.until, { 'zeit.uhr': '{zeit} Uhr' }, 'de')}.`}</p>
               <div className="grid gap-2"><Button variant="outline" onClick={() => mach('move', { d: b.d, s: b.s }, { ok: `${b.name} kommt ${wann(b)}.` })}><Check />Am Telefon zugesagt</Button><Button variant="outline" onClick={() => setAb(true)}><CalendarClock />Vorschlag ändern oder absagen</Button></div></>}
             <ConciergeTermin b={b} />

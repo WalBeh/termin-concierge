@@ -75,6 +75,10 @@ try {
   const h = await gut(req('/api/hold', { d: tag, s: 600, svc: 'herren' }, { from: '10.2.0.1' })); a(h.hid);
   a.equal((await req('/api/book', kunde(30, tag, 615), { from: '10.2.0.2' })).s, 409); a.equal((await req('/api/hold', { d: tag, s: 600, svc: 'herren' }, { from: '10.2.0.2' })).s, 409);
   const t2 = await gut(req('/api/book', { ...kunde(31, tag, 600), hid: h.hid }, { from: '10.2.0.1' }));
+  // Am Telefon geklärt: bestätigt ohne Nachricht, und ein Rückgängig genügt
+  { const hol = async () => (await verwaltung()).rows.find(x => x.token === t2.token), { id } = await hol(), r = await gut(op('confirm', { id, ohne: true })); let x = await hol(); a.deepEqual([x.st, x.msg.steht], ['ok', 'weg']); await gut(op('undo', { undo: r.undo })); x = await hol(); a.deepEqual([x.st, x.msg.steht], ['req', undefined]);
+    // Geöffnet, aber nicht gesendet: Die Nachricht kommt wieder in die Liste, auch nach mehrmaligem Öffnen
+    const r2 = await gut(op('confirm', { id })); for (const how of ['wa', 'sms']) await gut(op('mark', { id, kind: 'steht', how })); a.equal((await hol()).msg.steht, 'auf'); await gut(op('mark', { id, kind: 'steht', how: 'offen' })); a.equal((await hol()).msg.steht, 'offen'); a.equal((await op('mark', { id, kind: 'absage', how: 'offen' })).s, 400); a(r2.undo); }
   // Der Betrieb bestätigt, Nachricht steht in der Liste
   let v = await verwaltung(), b = v.rows.find(x => x.token === t1.token); await gut(op('confirm', { id: b.id }));
   v = await verwaltung(); b = v.rows.find(x => x.id === b.id); a.equal(b.st, 'ok'); a.equal(b.msg.steht, 'offen');

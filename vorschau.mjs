@@ -118,6 +118,14 @@ async function fuellen(z, g) {
   await versuch(() => fest(12, 'Bernd Muster', tage[0], 660, 'herren'));
   await versuch(() => buche(13, 'Clara Probe', tage[1], 600, 'damen'));
   await versuch(() => buche(14, 'David Test', tage[2], 840, 'kinder'));
+  // Für „Zu erledigen“ jeder Weg einmal: nur Anruf (Festnetz, 030 23125 ist ebenfalls für Film reserviert), WhatsApp, SMS und E-Mail, dazu eine Absage, von der der Kunde noch nichts weiß
+  await versuch(() => buche(17, 'Fritz Festnetz', tage[1], 540, 'herren', { phone: '+49 30 23125017' }));
+  await versuch(() => buche(18, 'Hakan Anfrage', tage[2], 900, 'bart'));
+  await versuch(async () => {
+    await op('cfg', { set: { mail: { aus: true } } });
+    try { await fest(19, 'Greta Allewege', tage[3], 600, 'herren', { email: 'greta@vorschau.test' }); const b = await fest(20, 'Ingo Abgesagt', tage[3], 660, 'herren'); await op('mark', { id: b.id, kind: 'steht', how: 'weg' }); await op('cancel', { id: b.id }); }
+    finally { await op('cfg', { set: { mail: { aus: false } } }); }
+  });
   await versuch(() => op('add', { ...wer(15, 'Eva Telefon'), d: tage[1], s: 780, svc: 'farbe', notiz: 'Hat angerufen' }));
   await versuch(() => op('block', { from: tage[2], s: 720, e: 780, titel: 'Mittagessen' }));
 }

@@ -19,8 +19,10 @@
   const plain = m => `${m.text}\n\n${m.button}: ${m.url}`;
   const waLink = (phone, m) => weg.wa(phone, plain(m));
   const smsLink = (phone, m) => weg.sms(phone, plain(m));
+  // Für das eigene Mailprogramm, wenn die App selbst keine E-Mails verschickt oder eine nicht zugestellt wurde
+  const mailLink = (an, m) => `mailto:${encodeURIComponent(an).replace(/%40/g, '@')}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(plain(m).replace(/\n/g, '\r\n'))}`;
   // Erste Zeile, wenn der Betrieb selbst ein Gespräch anfängt. Ohne Angebot, damit nichts Privates auf dem Sperrbildschirm steht.
   const kontakt = (b, { tx, betrieb }) => S.fuelle(tx['nachricht.kontakt.text'], { name: b.name.trim().split(/\s+/)[0], betrieb, wann: when(b, tx) });
   const nummer = p => T.phoneKey(p).replace(/\D/g, ''), weg = { wa: (p, text) => `https://wa.me/${nummer(p)}?text=${encodeURIComponent(text)}`, sms: (p, text) => `sms:${T.phoneKey(p)}?&body=${encodeURIComponent(text)}` };
-  root.Nachricht = { KINDS, message, when, bis, laenge, waLink, smsLink, weg, kontakt, eigen };
+  root.Nachricht = { KINDS, message, when, bis, laenge, waLink, smsLink, mailLink, weg, kontakt, eigen };
 })(globalThis);

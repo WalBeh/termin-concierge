@@ -8,7 +8,7 @@ import { Flagge, Piktogramm } from '@/components/piktogramm';
 import { cn } from '@/lib/utils';
 import { Reservieren } from './reservieren.jsx';
 import { T, dauer, kunden, now, regel, stand, takt, useApp, wann } from './kern.js';
-import { WhatsApp } from './nachricht.jsx';
+import { Wege } from './nachricht.jsx';
 import { DauerWahl } from './verlaengern.jsx';
 const LEER = { text: '', cust: null, svc: null, wieder: null, phone: null, lang: null, dur: null, adr: null };
 export const Chip = ({ an, className, ...p }) => <Button size="sm" variant={an ? 'default' : 'outline'} aria-pressed={!!an} className={className} {...p} />;
@@ -39,7 +39,7 @@ function FuerKunden({ start, onFertig }) {
   const gerade = fertig && rows.find(b => b.id === fertig.id);
   if (gerade?.st === 'ok') return (
     <div className="grid gap-4"><div className="rounded-xl bg-gut-flaeche p-4 text-gut"><b className="font-display text-xl">{gerade.name} steht</b><p>{wann(gerade)}, {gerade.sname}</p></div>
-      {gerade.msg.steht === 'auto' ? <p>Die Bestätigung geht automatisch raus.</p> : gerade.msg.steht === 'offen' && <><WhatsApp b={gerade} kind="steht" size="lg">Bestätigung per WhatsApp</WhatsApp><p className="text-sm text-muted-foreground">Du kannst das auch später machen, es steht in deiner Liste.</p></>}
+      {gerade.msg.steht === 'auto' ? <p>Die Bestätigung geht automatisch raus.</p> : gerade.msg.steht === 'offen' && <><b className="font-medium">Bestätigung schreiben per</b><Wege label="Bestätigung schreiben" b={gerade} kind="steht" /><p className="text-sm text-muted-foreground">Du kannst das auch später machen, es steht in deiner Liste.</p></>}
       <Button variant="secondary" onClick={() => setFertig(null)}>Noch einen eintragen</Button></div>);
   return (
     <div className="grid gap-4">
