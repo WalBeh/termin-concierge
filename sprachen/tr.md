@@ -73,6 +73,7 @@ flagge: tr
 - wahl.tipp.ja: Bana uyar
 - wahl.tipp.sonst: Ya da rahatça kendin seç:
 - wahl.vorschlaege: Öneriler
+- wahl.anderertag: Başka gün
 - wahl.kalender: Takvim
 - wahl.wunsch: İstediğin zamanı kendi sözlerinle yaz
 - wahl.beispiel: örn. cuma iş çıkışı

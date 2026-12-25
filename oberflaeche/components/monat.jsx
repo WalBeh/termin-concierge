@@ -18,7 +18,8 @@ const ART = {
   viel: 'bg-primary/12 text-primary hover:bg-primary/20 dark:bg-primary/20 dark:hover:bg-primary/30', wenig: 'border-dashed border-warnung/60 bg-warnung-flaeche text-warnung hover:border-warnung', voll: 'text-muted-foreground', vorbei: 'text-muted-foreground', zu: 'text-muted-foreground/70',
 };
 // info(d) liefert { art: viel | wenig | voll | zu, zu: belegte Stücke, text: für Vorleseprogramme, zahl: kleine Zahl unter dem Tag, marke: kleines Zeichen in der Ecke }
-export function Monat({ von, bis, tag, onTag, info, lang, heute, immer, vor, nach, className }) {
+// Ohne tag ist noch nichts gewählt, start sagt dann, welcher Monat zuerst zu sehen ist
+export function Monat({ von, bis, tag, start = tag, onTag, info, lang, heute, immer, vor, nach, className }) {
   function Tag({ day, modifiers, className: _, children, ...p }) {
     const d = alsTag(day.date), x = info(d), ref = useRef(null); useEffect(() => { if (modifiers.focused) ref.current?.focus(); }, [modifiers.focused]);
     if (!x) return <span className={cn('grid h-14 content-start justify-center pt-1.5 text-muted-foreground/40', immer ? 'sm:h-16' : 'md:h-12 md:pt-0.5')}>{day.date.getDate()}</span>;
@@ -34,7 +35,7 @@ export function Monat({ von, bis, tag, onTag, info, lang, heute, immer, vor, nac
   // Kunden sehen keine vergangenen Wochen. Ist der Monat fast um, steht der nächste gleich darunter.
   const W = useRef(null); W.current ||= ({ week, ...p }) => week.days.every(x => alsTag(x.date) < von) ? null : <tr {...p} />;
   const knapp = !immer && T.diff(von, von.slice(0, 8) + String(new Date(+von.slice(0, 4), +von.slice(5, 7), 0).getDate())) < 10;
-  return <Calendar mode="single" lang={lang} selected={alsDatum(tag)} onSelect={x => x && onTag(alsTag(x))} required startMonth={alsDatum(von)} endMonth={alsDatum(bis)} defaultMonth={alsDatum(tag)} vor={vor} nach={nach} className={className} components={{ DayButton: C.current, ...(immer ? {} : { Week: W.current }) }} numberOfMonths={knapp ? 2 : 1} />;
+  return <Calendar mode="single" lang={lang} selected={tag ? alsDatum(tag) : undefined} onSelect={x => x && onTag(alsTag(x))} required startMonth={alsDatum(von)} endMonth={alsDatum(bis)} defaultMonth={alsDatum(start)} vor={vor} nach={nach} className={className} components={{ DayButton: C.current, ...(immer ? {} : { Week: W.current }) }} numberOfMonths={knapp ? 2 : 1} />;
 }
 export const Legende = ({ texte }) => (
   <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground" aria-hidden="true">

@@ -88,6 +88,7 @@ Die Einstellungen haben fünf Gruppen: Termine und Zeiten, Angebot und Buchung, 
 - **Kundendaten löschen:** Verlangt ein Kunde die Löschung, im Termin ganz unten oder unter „Einstellungen“, „Kundendaten löschen“ nach Name, Nummer oder E-Mail suchen, auch mit Tippfehlern. Kommende Termine fallen dabei ohne Nachricht aus, bei einer Anzahlung zuerst absagen. Rückgängig machen geht nicht.
 - **Concierge informieren:** Eine Vertrauensperson bekommt zu Beginn und am Ende eine WhatsApp oder SMS. Gesendet wird von Hand, die App schlägt nicht von selbst Alarm.
 - **Diskret:** Unter „Online-Buchung“ die Adresse erst zeigen, wenn der Termin steht. Unter „Apple-Kalender“ neutrale Einträge ohne Namen.
+- **Buchen in Schritten:** Am Handy zeigt die Kundenseite nacheinander Angebot, Tag und Uhrzeit, am Computer alles auf einer Seite. Die Zurück-Taste führt einen Schritt zurück und gibt eine reservierte Zeit gleich frei.
 - **Kommende Termine auf der Kundenseite:** Kreuzt ein Kunde beim Buchen „Meine Termine auf diesem Gerät merken“ an, zeigt die Startseite in diesem Browser seine nächsten Termine (bis zu fünf) mit Status: angefragt, bestätigt, neue Zeit vorgeschlagen, abgesagt. Vergangene verschwinden von selbst.
 - **Sprachen:** Standardsprache wählen, weitere einschalten, Texte ändern. Neue Sprache: Auftrag kopieren, in eine beliebige KI einfügen, Antwort zurückkopieren. Die App selbst braucht keinen KI-Schlüssel.
 

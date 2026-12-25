@@ -73,6 +73,7 @@ flagge: gb
 - wahl.tipp.ja: That works for me
 - wahl.tipp.sonst: Or take your time and choose for yourself:
 - wahl.vorschlaege: Suggestions
+- wahl.anderertag: Different day
 - wahl.kalender: Calendar
 - wahl.wunsch: Your preferred time in your own words
 - wahl.beispiel: e.g. Friday after work

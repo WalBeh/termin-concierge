@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
-import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
+import { RadioCard, RadioGroup, TippCard } from '@/components/ui/radio-group';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Legende, Monat, balken } from '@/components/monat';
 import { Piktogramm } from '@/components/piktogramm';
@@ -18,22 +18,33 @@ const ICON = { check: Check, clock: Clock, zap: Zap, coffee: Coffee, 'rotate-ccw
 export const Ort = ({ c, ort, wo }) => wo ? <span className="inline-flex items-center gap-1"><MapPin className="size-4 shrink-0" />{wo}</span> : ort === 'kunde' ? <span className="inline-flex items-center gap-1"><House className="size-4" />{c.t('ort.kunde')}</span> : ort === 'online' ? <span className="inline-flex items-center gap-1"><Video className="size-4" />{c.t('ort.online')}</span> : null;
 const preisArt = (s, x) => cn('tabular-nums', s.price == null && 'text-sm font-normal text-balance text-muted-foreground', x);
 // Hat mindestens ein Angebot ein Bild, wird die Liste zur Galerie. Angebote ohne Bild zeigen dort ihr Piktogramm in derselben Größe.
-const Galerie = ({ c, s }) => <RadioCard value={s.id} punkt={false} className="group flex-col items-stretch gap-0 overflow-hidden p-0">
+const Galerie = ({ c, s, Karte, karte }) => <Karte {...karte} className="group flex-col items-stretch gap-0 overflow-hidden p-0">
   {s.bild ? <img src={bildUrl(s, true)} alt="" loading="lazy" className="aspect-3/2 w-full object-cover" /> : <span className="grid aspect-3/2 w-full place-items-center bg-primary/10 text-primary"><Piktogramm name={s.icon} className="size-10" /></span>}
   <span className="flex flex-1 flex-col gap-1 p-3"><ItemTitle className="wrap-break-word hyphens-auto">{name(c, s)}</ItemTitle><ItemDescription className="flex flex-wrap gap-x-3"><span>{dauer(c, s.dur)}</span><Ort c={c} ort={s.ort} wo={s.wo} /></ItemDescription>
     {zeitraumText(c, s) && <ItemDescription className="font-medium text-foreground">{zeitraumText(c, s)}</ItemDescription>}{s.info && <ItemDescription className="line-clamp-2 group-data-[state=checked]:line-clamp-none">{c.t(`inhalt.leistung.${s.id}.info`)}</ItemDescription>}
-    {preis(c, s) && <span className={preisArt(s, 'mt-auto pt-1')}>{preis(c, s)}</span>}</span></RadioCard>;
-export function Leistungen({ c, svc, setSvc }) {
+    {preis(c, s) && <span className={preisArt(s, 'mt-auto pt-1')}>{preis(c, s)}</span>}</span></Karte>;
+// tippen: Am Handy führt jede Karte gleich zum nächsten Schritt, vorausgewählt ist dort nichts
+export function Leistungen({ c, svc, setSvc, tippen }) {
   const l = angebot(c.now), galerie = l.some(s => s.bild);
   if (l.length < 2) return galerie && <img src={bildUrl(l[0])} alt={name(c, l[0])} className="aspect-3/2 w-full rounded-xl object-cover sm:max-w-lg" />;
+  const Karte = tippen ? TippCard : RadioCard, karte = s => tippen ? { 'data-angebot': s.id, onClick: () => setSvc(s.id) } : { value: s.id, punkt: false };
+  const Gruppe = tippen ? 'div' : RadioGroup, gruppe = tippen ? { role: 'group' } : { value: svc, onValueChange: setSvc };
   return <section className="grid gap-3">
-    <h2 id="h-svc" className="text-2xl font-bold">{c.t('wahl.leistung')}</h2>
-    <RadioGroup value={svc} onValueChange={setSvc} aria-labelledby="h-svc" className={galerie ? 'grid-cols-2 gap-3 sm:grid-cols-3' : 'sm:grid-cols-2'}>{l.map(s => galerie ? <Galerie key={s.id} c={c} s={s} /> : <RadioCard key={s.id} value={s.id} punkt={false} className="group gap-3.5 p-3">
+    <h2 id="h-svc" tabIndex={-1} className="text-2xl font-bold outline-none">{c.t('wahl.leistung')}</h2>
+    <Gruppe {...gruppe} aria-labelledby="h-svc" className={cn('grid', galerie ? 'grid-cols-2 gap-3 sm:grid-cols-3' : 'gap-2 sm:grid-cols-2')}>{l.map(s => galerie ? <Galerie key={s.id} c={c} s={s} Karte={Karte} karte={karte(s)} /> : <Karte key={s.id} {...karte(s)} className="group gap-3.5 p-3">
       <ItemMedia className="group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground"><Piktogramm name={s.icon} /></ItemMedia>
       <ItemContent><ItemTitle>{name(c, s)}</ItemTitle><ItemDescription className="flex flex-wrap gap-x-3"><span>{dauer(c, s.dur)}</span><Ort c={c} ort={s.ort} wo={s.wo} /></ItemDescription>{zeitraumText(c, s) && <ItemDescription className="font-medium text-foreground">{zeitraumText(c, s)}</ItemDescription>}{s.info && <ItemDescription>{c.t(`inhalt.leistung.${s.id}.info`)}</ItemDescription>}</ItemContent>
-      <span className={preisArt(s, cn('text-right', s.price == null && 'max-w-24'))}>{preis(c, s)}</span></RadioCard>)}</RadioGroup>
+      <span className={preisArt(s, cn('text-right', s.price == null && 'max-w-24'))}>{preis(c, s)}</span></Karte>)}</Gruppe>
   </section>;
 }
+// Das gewählte Angebot als eine Zeile, damit am Handy gleich darunter Tag und Uhrzeit stehen
+export const Gewaehlt = ({ c, s, onAendern }) => (
+  <div data-slot="gewaehlt" className="flex items-center gap-3.5 rounded-xl border bg-card p-3">
+    {s.bild ? <img src={bildUrl(s, true)} alt="" className="size-12 shrink-0 rounded-lg object-cover" /> : <ItemMedia><Piktogramm name={s.icon} /></ItemMedia>}
+    <ItemContent><ItemTitle className="wrap-break-word">{name(c, s)}</ItemTitle><ItemDescription className="flex flex-wrap gap-x-3"><span>{dauer(c, s.dur)}</span>{preis(c, s) && <span className="tabular-nums">{preis(c, s)}</span>}<Ort c={c} ort={s.ort} wo={s.wo} /></ItemDescription></ItemContent>
+    {onAendern && <Button variant="outline" size="sm" onClick={onAendern}>{c.t('app.aendern')}</Button>}
+  </div>
+);
 
 export function ZeitKarte({ x, erste, onPick, c, icon }) {
   const I = ICON[icon || x.icon] || Clock;
@@ -84,13 +95,14 @@ export function webZeiten(c, d, dur, skip) {
   return gut.length ? gut : alle;
 }
 const TEILE = [['tageszeit.vormittag', Sunrise, 0, 720], ['tageszeit.nachmittag', Sun, 720, 1020], ['tageszeit.abend', Sunset, 1020, 1441]];
-// s: Leistung oder Regel mit Zeitraum und Pause. Monat links, Zeiten des gewählten Tages rechts, am Handy darunter. Wird auch beim Verschieben benutzt.
-export function Kalender({ c, s, dur, onPick, skip, eng }) {
-  const { t, lang, now } = c, [wahl, setWahl] = useState(null), unten = useRef(null), [von, bis] = T.spanne(s, now);
+// s: Leistung oder Regel mit Zeitraum und Pause. Monat links, Zeiten des gewählten Tages rechts, bei eng darunter. Wird auch beim Verschieben benutzt.
+// teil: Am Handy ist beim Buchen immer nur eines zu sehen, zuerst 'tage', dann 'zeiten'. tag und onTag kommen dann von außen.
+export function Kalender({ c, s, dur, onPick, skip, eng, teil, tag: fix, onTag }) {
+  const { t, lang, now } = c, [selbst, setSelbst] = useState(null), wahl = onTag ? fix : selbst, setWahl = onTag || setSelbst, unten = useRef(null), [von, bis] = T.spanne(s, now);
   const tage = useMemo(() => { const m = {}; for (let d = von; d <= bis; d = T.add(d, 1)) m[d] = T.passt(s, d) ? webZeiten(c, d, dur, skip) : []; return m; }, [c.bs, s, dur, now.d, Math.floor(now.m / 5), skip]);
-  const tag = wahl && tage[wahl]?.length ? wahl : Object.keys(tage).find(d => tage[d].length);
-  useEffect(() => { if (wahl && unten.current && unten.current.getBoundingClientRect().top > innerHeight * .7) unten.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [wahl]);
-  if (!tag) return <Nichts c={c} s={s} />;
+  const erster = Object.keys(tage).find(d => tage[d].length), gut = wahl && tage[wahl]?.length ? wahl : null, tag = teil === 'zeiten' ? wahl : gut || erster;
+  useEffect(() => { if (wahl && !teil && unten.current && unten.current.getBoundingClientRect().top > innerHeight * .7) unten.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [wahl]);
+  if (!erster) return <Nichts c={c} s={s} />;
   const info = d => {
     if (!tage[d]) return null;
     const n = tage[d].length, x = balken(c.bs, d, now, c.st.halb[d]);
@@ -98,17 +110,19 @@ export function Kalender({ c, s, dur, onPick, skip, eng }) {
     if (!n) return { art: 'voll', zu: [[0, 1]], text: t('kalender.voll') };
     return { art: x.frei >= .4 ? 'viel' : 'wenig', zu: x.zu, text: t('kalender.zeiten', { n }) };
   };
+  const zeiten = tage[tag] || [];
   return (
-    <div className={cn('grid grid-cols-1 gap-5', !eng && 'md:grid-cols-[20rem_minmax(0,1fr)] md:gap-8')}>
-      <div className="grid min-w-0 content-start gap-3">
-        <Monat key={von} von={von} bis={bis} heute={now.d} tag={tag} onTag={setWahl} info={info} lang={T.LOC(lang)} vor={t('kalender.vor')} nach={t('kalender.nach')} />
+    <div className={cn('grid grid-cols-1 gap-5', !eng && !teil && 'md:grid-cols-[20rem_minmax(0,1fr)] md:gap-8')}>
+      {teil !== 'zeiten' && <div className="grid min-w-0 content-start gap-3">
+        {teil && <p>{t('kalender.waehlen')}</p>}
+        <Monat key={von} von={von} bis={bis} heute={now.d} tag={teil ? gut : tag} start={tag} onTag={setWahl} info={info} lang={T.LOC(lang)} vor={t('kalender.vor')} nach={t('kalender.nach')} />
         <Legende texte={{ viel: t('kalender.viel'), wenig: t('kalender.wenig'), voll: t('kalender.voll'), zu: t('kalender.zu') }} />
         <p className="text-sm text-muted-foreground">{t('kalender.balken')}</p>
-      </div>
-      <div ref={unten} className={cn('grid min-w-0 content-start gap-4 border-t pt-5', !eng && 'md:border-t-0 md:border-l md:pt-0 md:pl-8')} aria-live="polite">
-        <div><h3 className="text-xl font-bold">{tagText({ d: tag }, now, lang)}</h3><p className="text-muted-foreground">{t('kalender.zeiten', { n: tage[tag].length })}</p></div>
-        {TEILE.map(([k, I, a, b]) => { const l = tage[tag].filter(x => x.s >= a && x.s < b); return l.length > 0 && <div key={k} className="grid gap-2"><h4 className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><I className="size-4.5" />{t(k)}</h4><div className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-2">{l.map(x => <Button key={x.s} variant="outline" className="px-2 tabular-nums" data-zeit={`${x.d}|${x.s}`} onClick={() => onPick(x)}>{T.hm(x.s)}</Button>)}</div></div>; })}
-      </div>
+      </div>}
+      {teil !== 'tage' && <div ref={unten} className={cn('grid min-w-0 content-start gap-4', !teil && 'border-t pt-5', !eng && !teil && 'md:border-t-0 md:border-l md:pt-0 md:pl-8')} aria-live="polite">
+        <div><h3 id={teil && 'h-zeit'} tabIndex={-1} className="text-xl font-bold outline-none">{tagText({ d: tag }, now, lang)}</h3><p className="text-muted-foreground">{zeiten.length ? t('kalender.zeiten', { n: zeiten.length }) : t('kalender.keine')}</p></div>
+        {TEILE.map(([k, I, a, b]) => { const l = zeiten.filter(x => x.s >= a && x.s < b); return l.length > 0 && <div key={k} className="grid gap-2"><h4 className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><I className="size-4.5" />{t(k)}</h4><div className={cn('grid gap-2', teil ? 'grid-cols-3' : 'grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]')}>{l.map(x => <Button key={x.s} variant="outline" className={cn('px-2 tabular-nums', teil && 'h-13 text-lg')} data-zeit={`${x.d}|${x.s}`} onClick={() => onPick(x)}>{T.hm(x.s)}</Button>)}</div></div>; })}
+      </div>}
     </div>
   );
 }
@@ -120,18 +134,18 @@ function Tipp({ c, s, dur, onPick }) {
     <p className="grid flex-1 leading-snug"><span className="text-sm text-muted-foreground">{t('wahl.tipp')}</span><b className="text-lg">{tagText(x, c.now, c.lang)}, {t('zeit.uhr', { zeit: T.hm(x.s) })}</b></p><Button className="max-sm:w-full" onClick={() => onPick(x)}><Check />{t('wahl.tipp.ja')}</Button></div><p className="text-muted-foreground">{t('wahl.tipp.sonst')}</p></div>;
 }
 
-export function Wann({ c, s, dur, wunsch, setWunsch, um, knapp, seite, setSeite, onPick }) {
+export function Wann({ c, s, dur, wunsch, setWunsch, um, knapp, seite, setSeite, onPick, tag, onTag, teil }) {
   const { t } = c, nur = zeitraumText(c, s);
   return (
     <section className="grid grid-cols-1 gap-3" id="wann">
-      <h2 className="text-2xl font-bold">{t('wahl.wann')}</h2>
+      <h2 id="h-wann" tabIndex={-1} className="text-2xl font-bold outline-none">{t('wahl.wann')}</h2>
       {knapp && <Alert variant="warnung"><AlertDescription>{t('wahl.vergeben')}</AlertDescription></Alert>}
       {nur && <p className="flex items-center gap-2 font-medium"><CalendarDays className="size-5 shrink-0 text-primary" />{nur}</p>}
       {c.st.part !== 'all' && <p className="text-muted-foreground">{t(c.st.part === 'am' ? 'wahl.nurvormittag' : 'wahl.nurnachmittag')}</p>}
       {!knapp && !um && seite === 'kalender' && <Tipp c={c} s={s} dur={dur} onPick={onPick} />}
       <Card className="p-3 sm:p-5"><Tabs value={seite} onValueChange={setSeite}>
         <TabsList><TabsTrigger value="kalender"><CalendarDays />{t('wahl.kalender')}</TabsTrigger><TabsTrigger value="schnell"><Sparkles />{t('wahl.vorschlaege')}</TabsTrigger></TabsList>
-        <TabsContent value="kalender"><Kalender c={c} s={s} dur={dur} onPick={onPick} /></TabsContent>
+        <TabsContent value="kalender"><Kalender c={c} s={s} dur={dur} onPick={onPick} tag={tag} onTag={onTag} teil={teil} /></TabsContent>
         <TabsContent value="schnell"><Vorschlaege c={c} s={s} dur={dur} wunsch={wunsch} setWunsch={setWunsch} um={um} onPick={onPick} /></TabsContent>
       </Tabs></Card>
     </section>
