@@ -10,7 +10,7 @@ const kennung = (x, p) => (/^[a-z][a-z0-9_-]{0,30}$/.test(x || '') ? x : p + K.c
   symbol = x => (/^[a-z][a-z0-9-]{1,40}$/.test(x || '') ? x : 'calendar-days'),
   einmal = l => must(new Set(l.map(x => x.id)).size === l.length, 'Ungültig.'),
   geld = (x, t) => {
-    const p = Number(x);
+    const p = x == null || x === '' || typeof x === 'boolean' ? NaN : Number(x);
     must(Number.isFinite(p) && p >= 0 && p <= 20000, t);
     return Math.round(p * 100) / 100;
   },

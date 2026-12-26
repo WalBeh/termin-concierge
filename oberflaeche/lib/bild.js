@@ -58,6 +58,16 @@ export function rechneBild({ i, pos }) {
 
 // Titelbild und Porträt des Betriebs. Das Titelbild bleibt im eigenen Format, welcher Teil zu sehen ist, sagt look.titelPos. Das Porträt wird quadratisch.
 export const fotoUrl = (look, art) => (look[art] ? `/api/foto/${art}?v=${look[art]}` : null);
+export async function rechneLogo(datei) {
+  const { url, i } = await oeffneBild(datei);
+  URL.revokeObjectURL(url);
+  const m = Math.min(1, 480 / Math.max(i.naturalWidth || 480, i.naturalHeight || 480)),
+    c = document.createElement('canvas');
+  c.width = Math.round((i.naturalWidth || 480) * m);
+  c.height = Math.round((i.naturalHeight || 480) * m);
+  c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+  return c.toDataURL('image/png');
+}
 export async function rechneFoto(datei, art) {
   const { url, i } = await oeffneBild(datei),
     w = i.naturalWidth,
