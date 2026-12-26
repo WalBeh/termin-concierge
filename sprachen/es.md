@@ -113,7 +113,7 @@ flagge: es
 - kalender.zu: cerrado
 - kalender.zeiten: horas libres: {n}
 - kalender.keine: sin horas libres
-- kalender.tag.noch: {n} libres
+- kalender.tag.noch: solo {n}
 - kalender.tag.voll: lleno
 - kalender.vor: Mes anterior
 - kalender.nach: Mes siguiente

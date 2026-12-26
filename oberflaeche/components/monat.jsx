@@ -22,7 +22,7 @@ const ART = {
 // Ein Tag für Kunden: getönt und antippbar oder blass. Was sonst wichtig ist, steht als Wort darunter (x.kurz), das braucht keine Legende. oben: Wochentag in der Wochenleiste
 export const TagKnopf = ({ d, x, an, heute, oben, className, ...p }) => (
   <button {...p} type="button" data-tag={d} data-art={x.art} aria-pressed={an} disabled={x.art !== 'frei'}
-    className={cn('grid w-full place-content-center justify-items-center gap-0.5 rounded-lg text-lg leading-tight tabular-nums transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-base', an ? 'bg-primary font-semibold text-primary-foreground' : x.art === 'frei' ? cn(ART.frei, 'font-semibold') : 'text-muted-foreground/70', className)}>
+    className={cn('grid w-full place-content-center justify-items-center gap-0.5 rounded-lg text-lg leading-tight tabular-nums transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-base', an ? 'bg-primary font-semibold text-primary-foreground' : x.art === 'frei' ? cn(ART.frei, 'font-semibold') : x.art === 'voll' ? 'text-muted-foreground' : 'text-muted-foreground/70', className)}>
     {oben && <span className={cn('text-xs font-medium', !an && 'text-muted-foreground')}>{oben}</span>}<span className={cn(!an && x.art === 'frei' && 'text-foreground', heute && 'underline decoration-2 underline-offset-4')}>{+d.slice(8)}</span>
     {x.kurz && <span className="text-[.6875rem] leading-none font-medium whitespace-nowrap">{x.kurz}</span>}
   </button>

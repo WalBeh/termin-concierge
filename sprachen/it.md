@@ -113,7 +113,7 @@ flagge: it
 - kalender.zu: chiuso
 - kalender.zeiten: orari liberi: {n}
 - kalender.keine: nessun orario libero
-- kalender.tag.noch: ancora {n}
+- kalender.tag.noch: solo {n}
 - kalender.tag.voll: pieno
 - kalender.vor: Mese precedente
 - kalender.nach: Mese successivo
