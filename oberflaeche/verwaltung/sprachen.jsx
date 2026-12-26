@@ -25,7 +25,7 @@ function laden(md) {
   a.href = url;
   a.download = md.meta.code + '.md';
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 async function kopiere(text) {
   try {

@@ -13,7 +13,7 @@ import { Form, Speichern } from './teile.jsx';
 export function Produkte() {
   const { cfg, tu } = useApp(),
     naechsterKey = useRef(0),
-    neuKey = () => `k${++naechsterKey.current}`,
+    neuKey = () => `_neu_${++naechsterKey.current}`,
     [l, set] = useState(() => cfg.produkte.liste.map(p => ({ ...p, _k: p.id || neuKey(), price: preisText(p.price) }))),
     an = (k, y) => set(l.map(p => (p._k === k ? { ...p, ...y } : p))),
     gesichert = useOffen(l);

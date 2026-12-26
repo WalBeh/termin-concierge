@@ -250,7 +250,10 @@ export function Aussehen({ knopf, danach }) {
               role="radio"
               aria-checked={l.farbe === f}
               aria-label={f}
-              onClick={() => setze({ farbe: f })}
+              onClick={() => {
+                clearTimeout(farbzeit.current);
+                setze({ farbe: f });
+              }}
               style={{ background: f }}
               className={cn(
                 'size-10 rounded-full ring-offset-2 ring-offset-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60',
