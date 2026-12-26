@@ -2,6 +2,8 @@
 import { PAKETE, vorlage } from '../../pakete.js';
 import { S } from '../gemeinsam.js';
 import { HOUR, json, must, str, str2 } from '../hilfen.js';
+import { alleSprachen, eigenesPaket, kiGemerkt, kiTexte } from '../sprachen.js';
+import { kiZiele } from '../uebersetzung.js';
 
 export const aktionen = {
   // Sprachpaket einlesen. Mit probe wird nur geprüft und berichtet.
@@ -19,18 +21,18 @@ export const aktionen = {
       code,
       name: p.meta.name,
       flagge: p.meta.flagge,
-      da: !!(PAKETE[code] || salon.eigen(code)),
+      da: !!(PAKETE[code] || eigenesPaket(salon, code)),
       anzahl: Object.keys(gut).length,
       fehlt: q.fehlt,
       unbekannt: q.unbekannt,
       falsch: q.falsch,
     };
     if (x.probe) return json({ ok: true, ...out });
-    must(salon.eigen(code) || salon.sprachen(c).length < 40, 'Mehr als 40 Sprachen gehen nicht.');
+    must(eigenesPaket(salon, code) || alleSprachen(salon, c).length < 40, 'Mehr als 40 Sprachen gehen nicht.');
     const alt = { ...PAKETE[code]?.texte },
       neu = PAKETE[code] ? Object.fromEntries(Object.entries(gut).filter(([k, v]) => alt[k] !== v)) : gut;
-    const e = salon.eigen(code)?.texte || {},
-      ki = salon.kiTexte(code, c);
+    const e = eigenesPaket(salon, code)?.texte || {},
+      ki = kiTexte(salon, code, c);
     for (const k in neu) if (!(k in e) && ki[k] === neu[k]) delete neu[k]; // was die KI geschrieben hat, wird durch Herunterladen und Einfügen nicht zu einem eigenen Text
     salon.speicher.set('sprache:' + code, {
       meta: { code, name: str(p.meta.name, 40), flagge: p.meta.flagge },
@@ -42,9 +44,9 @@ export const aktionen = {
   spracheText(salon, x, { c }) {
     // einzelnen Text ändern, leer = zurück zum mitgelieferten
     const v = vorlage(c),
-      m = salon.sprachen(c).find(s => s.code === x.code);
+      m = alleSprachen(salon, c).find(s => s.code === x.code);
     must(m && x.key in v, 'Diesen Text gibt es nicht.');
-    const e = salon.eigen(x.code) || {
+    const e = eigenesPaket(salon, x.code) || {
         meta: { code: m.code, name: m.name, ...(/^de/.test(m.code) ? {} : { flagge: m.flagge }) },
         texte: {},
       },
@@ -68,8 +70,11 @@ export const aktionen = {
       429,
     );
     salon.speicher.del('kiStand');
-    for (const code of salon.kiZiele(c))
-      salon.speicher.set('ki:' + code, Object.fromEntries(Object.entries(salon.ki(code)).filter(([, v]) => v.text)));
+    for (const code of kiZiele(c))
+      salon.speicher.set(
+        'ki:' + code,
+        Object.fromEntries(Object.entries(kiGemerkt(salon, code)).filter(([, v]) => v.text)),
+      );
     salon.speicher.texteNeu();
   },
   spracheWeg(salon, x, { c }) {

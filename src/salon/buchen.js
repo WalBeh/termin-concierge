@@ -7,14 +7,16 @@ import { DAY, HOUR, isMail, kunde, must, str } from './hilfen.js';
 import { depOn, mailOn, waOn } from './kanaele.js';
 import { ansicht } from './mein-termin.js';
 import { melde } from './nachrichten.js';
+import { texteIn, waehleSprache } from './sprachen.js';
 import { anfrageBis, ausAngebot, gesperrt, pruefeZeit } from './termin.js';
 import { HOLD, MAX_HOLDS, MAX_OPEN, MAX_REQ, MAX_VERIFY, VERIFY } from './vorgaben.js';
 import { kannErinnern } from './wiederkommen.js';
+import { absender, sitzungVon } from './zugang.js';
 
 export async function reserviere(salon, x, req) {
   const probe = await istProbe(salon, x, req),
     c = salon.speicher.cfg(),
-    ip = await salon.who(req);
+    ip = await absender(salon, req);
   kunde(c.web || probe, 'fehler.aus', 403);
   gibFrei(salon, x.hid);
   const now = salon.speicher.now(),
@@ -60,8 +62,8 @@ export function gibFrei(salon, hid) {
 export async function buche(salon, x, req) {
   const probe = await istProbe(salon, x, req);
   let c = salon.speicher.cfg();
-  const ip = await salon.who(req),
-    lang = salon.waehle(String(x.lang), req, c);
+  const ip = await absender(salon, req),
+    lang = waehleSprache(String(x.lang), req, c);
   kunde(c.web || probe, 'fehler.aus', 403);
   const name = str(x.name, 60),
     phone = str(x.phone, 30),
@@ -173,7 +175,7 @@ export async function buche(salon, x, req) {
   if (st === 'ok') melde(salon, b, 'steht');
   if (st === 'pay') {
     try {
-      const tx = salon.texte(lang, c),
+      const tx = texteIn(salon, lang, c),
         back = `${c.base || new URL(req.url).origin}/#t=${b.token}`;
       const s = await D.stripe(
         salon.env,
@@ -223,7 +225,7 @@ export async function buche(salon, x, req) {
 
 // Probebuchung des Betriebs: prüft alles wie bei einem Kunden, trägt aber nichts ein und schickt nichts. Geht nur angemeldet, auch bei ausgeschalteter Online-Buchung.
 export async function istProbe(salon, x, req) {
-  return x.probe === true && !must(await salon.session(req), 'login', 401);
+  return x.probe === true && !must(await sitzungVon(salon, req), 'login', 401);
 }
 
 // Eigene Felder, Adresse und Produkte des Betriebs prüfen

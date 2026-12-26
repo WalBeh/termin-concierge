@@ -1,6 +1,7 @@
 // Welche Wege gerade offen sind: E-Mail, automatisches WhatsApp, Anzahlung.
 import { fremd } from '../pakete.js';
 import { N, S } from './gemeinsam.js';
+import { texteIn } from './sprachen.js';
 import { FELDER, WA_EXTRA, WA_KINDS } from './vorgaben.js';
 
 // aus: vom Betrieb abgeschaltet, Schlüssel und Absender bleiben gespeichert
@@ -34,7 +35,7 @@ export function vorlagen(salon, c) {
   const merk = [salon.speicher.get('sv', 0), c.salon.name, c.base, c.sprachen.an.join()].join('|');
   if (salon.wv?.merk === merk) return salon.wv.l;
   const l = c.sprachen.an.flatMap(code => {
-    const t = salon.texte(code, c);
+    const t = texteIn(salon, code, c);
     return WA_KINDS.map(kind => {
       const body = S.fuelle(t[`nachricht.${kind}.text`], { betrieb: c.salon.name }),
         button = S.fuelle(t[`nachricht.${kind}.knopf`], { betrieb: c.salon.name }).slice(0, 25),

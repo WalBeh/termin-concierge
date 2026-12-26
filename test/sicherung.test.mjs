@@ -2,7 +2,7 @@
 // und eigenem Kundenschlüssel macht damit weiter. Alles liegt nur auf diesem Rechner, mit erfundenen Daten.
 import { createHmac } from 'node:crypto';
 import a from 'node:assert/strict';
-import { DABEI, OHNE, WERTE, WERTE_OHNE, WERTE_TEILE, WERTE_TEILE_OHNE } from '../src/sicherung.js';
+import { DABEI, OHNE, WERTE, WERTE_OHNE, WERTE_TEILE, WERTE_TEILE_OHNE } from '../src/salon/tabellen.js';
 import { tresor } from '../src/tresor.js';
 import { T, installation, warte, zufall } from './umgebung.mjs';
 
@@ -123,12 +123,12 @@ try {
         .map(x => x.name)
         .sort(),
       [...DABEI, ...OHNE].sort(),
-      'Neue Tabelle: bitte in die Sicherung aufnehmen, siehe src/sicherung.js',
+      'Neue Tabelle: bitte in die Sicherung aufnehmen, siehe src/salon/tabellen.js',
     );
     for (const { k } of db.prepare('SELECT k FROM werte').all())
       a(
         [...WERTE, ...WERTE_OHNE].includes(k) || [...WERTE_TEILE, ...WERTE_TEILE_OHNE].some(p => k.startsWith(p)),
-        `Neuer Eintrag „${k}“ in werte: bitte in src/sicherung.js einordnen`,
+        `Neuer Eintrag „${k}“ in werte: bitte in src/salon/tabellen.js einordnen`,
       );
   });
   await A.weg(); // Totalverlust

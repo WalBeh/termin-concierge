@@ -3,6 +3,7 @@ import { VEREINBART } from '../../gemeinsam/zustand.js';
 import * as K from '../krypto.js';
 import { S } from './gemeinsam.js';
 import { melde } from './nachrichten.js';
+import { preisText, texteIn } from './sprachen.js';
 import { knapp } from './termin.js';
 
 // how: money, voucher, late (keine Rückgabe), revoke (Widerruf). by: kunde, betrieb oder frist. Eine abgelaufene Anfrage merkt sich frist, dann liest der Kunde, dass niemand abgesagt hat.
@@ -15,8 +16,8 @@ export function sageAb(salon, b, how, by) {
   } // ohne Folgetermin zählt wieder das alte Datum, auch fürs Löschen
   const voucherPaid = b.pay === 'voucher';
   const c = salon.speicher.cfg(),
-    tx = salon.texte(b.lang, c),
-    preis = salon.preis(b.amount || 0, c, b.lang);
+    tx = texteIn(salon, b.lang, c),
+    preis = preisText(b.amount || 0, c, b.lang);
   let extra = '',
     end = {
       by: by === 'kunde' || was === 'req' ? by : 'betrieb',

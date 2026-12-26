@@ -33,7 +33,7 @@ try {
   await gut(op('branche', { branche: 'friseur' }));
   await gut(op('cfg', { set: { salon: { name: 'Salon Test', phone: '05572 1' }, web: true, setup: 9 } }));
   T.configure((await verwaltung()).cfg);
-  const tage = Array.from({ length: 21 }, (_, i) => T.add(T.wien(Date.now()).d, i + 6)).filter(
+  const tage = Array.from({ length: 28 }, (_, i) => T.add(T.wien(Date.now()).d, i + 6)).filter(
       d => T.hours(d) && T.wd(d) < 6,
     ),
     ab = d => T.hours(d)[0],
@@ -128,6 +128,35 @@ try {
     true,
     'keine Anfrage verschwindet stumm',
   );
+  // Alle gleichzeitig auf dieselbe Zeit: verschieben, eine andere Zeit nach einer Absage wählen und neu buchen. Genau einer bekommt sie.
+  for (const [d, z] of [
+    [tage[12], 0],
+    [tage[12], 120],
+    [tage[13], 0],
+  ]) {
+    const ziel = { d, s: ab(d) + z },
+      leute = [];
+    for (let i = 0; i < 8; i++) {
+      const t = tage[9 + (i % 2)],
+        { token } = await gut(buche(80 + i, t, ab(t) + (i >> 1) * 60)),
+        { id } = await zeile(token);
+      await gut(op('confirm', { id, ohne: true }));
+      if (i % 2) await gut(op('vorschlag', { id, d: tage[11], s: ab(tage[11]) + (i >> 1) * 60, sperren: false }));
+      leute.push({ token, vorher: await zeile(token) });
+    }
+    const r = await Promise.all([
+      ...leute.map(({ token }, i) => req(`/api/t/${token}/${i % 2 ? 'waehlen' : 'move'}`, ziel)),
+      buche(90, d, ziel.s),
+    ]);
+    a.deepEqual(r.map(x => x.s).sort(), [200, ...Array(8).fill(409)], 'genau einer bekommt die Zeit');
+    const da = (await verwaltung()).rows.filter(b => b.d === d && b.s === ziel.s && b.st !== 'off');
+    a.equal(da.length, 1);
+    // Bei allen anderen ist nichts passiert
+    for (const { token, vorher } of leute) if (token !== da[0].token) a.deepEqual(await zeile(token), vorher);
+    for (const b of (await verwaltung()).rows)
+      if (b.id === da[0].id || leute.some(x => x.token === b.token))
+        await gut(op('cancel', { id: b.id, sperren: false }));
+  }
   // Mehr als 20 offene Anfragen gehen nicht
   let ja = 0,
     nein = 0;

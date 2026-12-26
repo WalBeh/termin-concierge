@@ -58,3 +58,16 @@ export const str2 = (x, n) => {
   must(s.length <= n, 'Dieser Text ist zu lang.');
   return s;
 };
+
+export async function rumpf(req, max) {
+  const raw = await req.text();
+  must(raw.length < max, 'Zu viele Daten.', 413);
+  let body;
+  try {
+    body = JSON.parse(raw || '{}');
+  } catch {
+    throw new Nein('Ungültige Anfrage.');
+  }
+  must(body && typeof body === 'object' && !Array.isArray(body), 'Ungültige Anfrage.');
+  return body;
+}

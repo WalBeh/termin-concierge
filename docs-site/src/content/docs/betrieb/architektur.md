@@ -15,7 +15,7 @@ Jeder Betrieb hat seine eigene Installation in seinem eigenen Cloudflare-Konto.
 | --- | --- |
 | Statische Dateien (`public/`) | Kundenseite, Verwaltung und diese Dokumentation. Cloudflare liefert sie direkt aus. |
 | Worker (`src/worker.js`) | Nimmt `/api/*` und `/kalender/*` an und reicht sie weiter. |
-| Durable Object (`src/salon.js`) | Genau eine Instanz mit allen Regeln und Daten, Speicherort EU. |
+| Durable Object (`src/salon.js`, `src/salon/`) | Genau eine Instanz mit allen Regeln und Daten, Speicherort EU. |
 
 ## Warum so
 
@@ -38,11 +38,37 @@ Es arbeitet Änderungen nacheinander ab. Zwischen Prüfen und Eintragen liegt ke
 
 Ein Wecker im Objekt räumt abgelaufene Reservierungen auf, verschickt Nachrichten und erledigt täglich um 10 Uhr Erinnerungen und Löschung.
 
+## Aufbau des Servers
+
+`src/salon.js` enthält nur das Objekt selbst: starten, Anfragen annehmen, Wecker, offene Seiten auffrischen. Alles andere steht in `src/salon/`.
+
+| Du suchst | Datei |
+| --- | --- |
+| Welche Adresse was beantwortet | `adressen.js` |
+| Datenbank, Tabellen | `speicher.js`, `tabellen.js` |
+| Buchen und der eigene Termin des Kunden | `buchen.js`, `mein-termin.js`, `kundenseite.js` |
+| Regeln für jeden Termin, Absagen und Folgetermin, Anzahlung | `termin.js`, `folgetermin.js`, `anzahlung.js` |
+| Was der Betrieb tun kann | `aktionen/`, je Thema eine Datei |
+| Einstellungen prüfen, Startwerte und Grenzen | `einstellungen.js`, `vorgaben.js` |
+| Nachrichten, Versand, Zustellung | `nachrichten.js`, `versand.js`, `zustellung.js`, `kanaele.js` |
+| Erinnerungen und tägliches Aufräumen | `wiederkommen.js`, `pflege.js` |
+| Texte und Übersetzung | `sprachen.js`, `uebersetzung.js` |
+| Anmeldung, Schlüssel, Sicherung, Löschen auf Wunsch | `zugang.js`, `schluessel.js`, `sicherung.js`, `loeschen.js` |
+
+Die Funktionen bekommen das Objekt als ersten Wert, zum Beispiel `buche(salon, …)`. Funktionen ohne diesen Wert rechnen nur.
+
+Drei Regeln gelten überall:
+
+1. **Zwischen dem letzten Prüfen und dem Eintragen steht kein `await`.** Sonst könnte dieselbe Zeit zweimal vergeben werden.
+2. **In die Datenbank geht es nur über `salon.speicher`.** Er verschlüsselt Kundendaten beim Schreiben und entschlüsselt sie beim Lesen.
+3. **Nach einer Änderung folgt `salon.changed()`.** Das frischt offene Seiten auf, schickt Nachrichten los und stellt den Wecker. Bei Aktionen des Betriebs passiert es von selbst.
+
 ## Ordner
 
 | Ordner | Inhalt |
 | --- | --- |
 | `src/` | Server, E-Mail, WhatsApp, Stripe |
+| `src/salon/` | Regeln des Servers, je Thema eine Datei |
 | `gemeinsam/` | Zeitlogik, Branchenvorlagen und Texte für Browser und Server |
 | `oberflaeche/` | Kundenseite, Verwaltung und Designs (React, Tailwind) |
 | `sprachen/` | Sprachpakete als Markdown |

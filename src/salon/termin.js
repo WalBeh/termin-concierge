@@ -2,6 +2,7 @@
 import { FEST } from '../../gemeinsam/zustand.js';
 import { S, T } from './gemeinsam.js';
 import { HOUR, isDay, isMin, kunde } from './hilfen.js';
+import { texteIn } from './sprachen.js';
 
 // regel: die Leistung mit ihrem Zeitraum und ihrer Pause
 export function pruefeZeit(b, dur, c, now, rows, skip, regel) {
@@ -58,7 +59,7 @@ export function verschiebe(salon, b, d, s) {
 }
 
 export function titelVon(salon, b, c) {
-  return S.fuelle(salon.texte(b.lang, c)['termin.name'], { betrieb: c.salon.name });
+  return S.fuelle(texteIn(salon, b.lang, c)['termin.name'], { betrieb: c.salon.name });
 }
 
 // Zeigt der Betrieb seine Adresse erst, wenn der Termin steht, fehlt sie bis dahin überall: Seite, Kalenderdatei und E-Mail. Danach steht sie am Termin.
