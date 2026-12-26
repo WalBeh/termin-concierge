@@ -91,6 +91,7 @@ export function Buchen({ c, probe, zeit, svc, halten, form, setForm, onZurueck, 
       <h1 className="text-3xl font-bold">{t('buchung.titel')}</h1>
       <div className="grid gap-3"><Gewaehlt c={c} s={s} zeit={zeit} onAendern={onZurueck} />
         {halten?.until && <p className="text-sm text-muted-foreground">{t('buchung.reserviert')} <Countdown bis={halten.until} onEnde={onAbgelaufen} /></p>}
+        {st.adrSpaet && (s.ort || 'hier') === 'hier' && <p data-slot="ort-spaeter" className="flex gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0" />{t('ort.spaeter')}</p>}
         {kiHinweis(c) && <p data-slot="ki" className="text-xs text-muted-foreground">{kiHinweis(c)}</p>}</div>
       <form ref={box} onSubmit={los} noValidate className="grid min-w-0 grid-cols-1 gap-5">
           <Feld label={t('buchung.name')} autoComplete="name" value={form.name} onChange={v => set('name', v)} fehler={fehler.name} />
