@@ -1,19 +1,45 @@
 {
   "categories": {
-    "correctness": "off"
+    "correctness": "error"
   },
-  "plugins": [],
+  "plugins": ["eslint", "oxc", "unicorn", "react", "import"],
   "rules": {
-    "no-undef": "error"
+    "no-undef": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "ignoreRestSiblings": true,
+        "caughtErrors": "none",
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "react/rules-of-hooks": "error",
+    "import/no-cycle": "error",
+    "react/exhaustive-deps": "off",
+    "react/refs": "off",
+    "react/purity": "off",
+    "react/set-state-in-effect": "off",
+    "react/static-components": "off",
+    "react/use-memo": "off",
+    "react/void-use-memo": "off",
+    "no-control-regex": "off",
+    "unicorn/prefer-string-starts-ends-with": "off",
+    "no-unused-expressions": [
+      "error",
+      {
+        "allowShortCircuit": true,
+        "allowTernary": true
+      }
+    ],
+    "import/namespace": "off"
   },
   "env": {
     "builtin": true
   },
   "overrides": [
     {
-      "files": [
-        "oberflaeche/**"
-      ],
+      "files": ["oberflaeche/**"],
       "globals": {
         "window": "readonly",
         "document": "readonly",
@@ -47,10 +73,7 @@
       }
     },
     {
-      "files": [
-        "src/**",
-        "gemeinsam/**"
-      ],
+      "files": ["src/**", "gemeinsam/**"],
       "globals": {
         "fetch": "readonly",
         "console": "readonly",
@@ -72,12 +95,22 @@
       }
     },
     {
-      "files": [
-        "*.mjs",
-        "test/**"
-      ],
+      "files": ["*.mjs", "test/**"],
       "env": {
         "node": true
+      }
+    },
+    {
+      "files": ["webseite/**"],
+      "env": {
+        "browser": true,
+        "node": true
+      }
+    },
+    {
+      "files": ["oberflaeche/verwaltung/einrichtung.jsx"],
+      "rules": {
+        "react/jsx-key": "off"
       }
     }
   ]

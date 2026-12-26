@@ -1,0 +1,16 @@
+# Fertig gebaut
+public/
+seite-fertig/
+docs-site/dist/
+docs-site/.astro/
+.vorschau/
+.wrangler/
+package-lock.json
+# Texte und Seiten bleiben, wie sie geschrieben sind
+*.md
+*.mdx
+*.html
+# Wird mit einem einfachen Ausdruck gelesen (einrichten.mjs, vorschau.mjs)
+wrangler.jsonc
+wrangler.*.json
+.installation.json

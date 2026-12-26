@@ -1,2 +1,11 @@
 import { cn } from '@/lib/utils';
-export const Textarea = ({ className, ...p }) => <textarea data-slot="textarea" className={cn('min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2.5 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground dark:bg-input/30 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20', className)} {...p} />;
+export const Textarea = ({ className, ...p }) => (
+  <textarea
+    data-slot="textarea"
+    className={cn(
+      'min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2.5 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground dark:bg-input/30 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20',
+      className,
+    )}
+    {...p}
+  />
+);

@@ -1,6 +1,6 @@
 {
   "name": "termin-concierge",
-  "version": "2.29.0",
+  "version": "2.29.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -13,7 +13,8 @@
     "doku": "npm --prefix docs-site ci --no-audit --no-fund && npm --prefix docs-site run build && node docs-site/uebernehmen.mjs",
     "seite": "npm --prefix docs-site ci --no-audit --no-fund && node webseite/bauen.mjs",
     "seite:ansehen": "node webseite/ansehen.mjs",
-    "test": "node test/namen.test.mjs && node test/logic.test.js && node test/doku.test.mjs && node test/einrichten.test.mjs && node test/schluessel.test.mjs && node test/anfragen.test.mjs && node test/sicherung.test.mjs && node test/uebersetzen.test.mjs && node test/server.test.mjs",
+    "formatieren": "prettier --write .",
+    "test": "prettier --check . && node test/code.test.mjs && node test/logic.test.js && node test/doku.test.mjs && node test/einrichten.test.mjs && node test/schluessel.test.mjs && node test/anfragen.test.mjs && node test/sicherung.test.mjs && node test/uebersetzen.test.mjs && node test/server.test.mjs && node test/oberflaeche.test.mjs",
     "einrichten": "node einrichten.mjs"
   },
   "devDependencies": {
@@ -25,6 +26,8 @@
     "esbuild": "^0.28.2",
     "lucide-react": "^1.96.0",
     "oxlint": "^1.99.0",
+    "playwright": "1.63.0",
+    "prettier": "3.10.3",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.3",

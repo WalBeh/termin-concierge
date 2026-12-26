@@ -7,8 +7,21 @@
 // Die id steht in den Einstellungen der Betriebe und darf sich nie ändern, der Name schon.
 export const DESIGNS = [
   { id: 'shadcn', name: 'Klar', satz: 'Meine Kunden sollen schnell fertig sein.', verwaltung: true },
-  { id: 'persoenlich', name: 'Persönlich', satz: 'Die Leute kommen wegen mir.', auftakt: 'persoenlich', portrait: true, grund: { hell: '#faf6ef', dunkel: '#1b1714' } },
-  { id: 'kraeftig', name: 'Kräftig', satz: 'Man soll gleich spüren, wo man ist.', auftakt: 'kraeftig', immerDunkel: true },
+  {
+    id: 'persoenlich',
+    name: 'Persönlich',
+    satz: 'Die Leute kommen wegen mir.',
+    auftakt: 'persoenlich',
+    portrait: true,
+    grund: { hell: '#faf6ef', dunkel: '#1b1714' },
+  },
+  {
+    id: 'kraeftig',
+    name: 'Kräftig',
+    satz: 'Man soll gleich spüren, wo man ist.',
+    auftakt: 'kraeftig',
+    immerDunkel: true,
+  },
   { id: 'govuk', name: 'Kontrastreich', satz: 'Jeder muss es gut lesen können.', verwaltung: true },
 ];
 export const designZu = id => DESIGNS.find(d => d.id === id) || DESIGNS[0];

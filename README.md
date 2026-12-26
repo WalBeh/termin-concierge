@@ -29,7 +29,9 @@ npm run bauen   # baut oberflaeche/ nach public/
 npm run doku    # baut docs-site/ nach public/docs/
 npm run seite   # baut webseite/ und die Dokumentation nach seite-fertig/, für GitHub Pages
 npm run seite:ansehen   # zeigt sie unter http://localhost:8760
-npm test        # Zeitlogik, Dokumentation und Server, mit nachgestellten Diensten
+npm run formatieren   # bringt den Code in die einheitliche Form
+npx playwright install chromium   # einmal, Browser für die Tests, sonst nimmt der Test Google Chrome
+npm test        # Format, Codeprüfung, Zeitlogik, Dokumentation, Server und Oberfläche, mit nachgestellten Diensten
 ```
 
 ### Vorschau auf dem eigenen Rechner
