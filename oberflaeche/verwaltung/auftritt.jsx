@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Feld, Schalter } from '@/components/feld';
-import { Flagge, Marke } from '@/components/piktogramm';
+import { Flagge } from '@/components/piktogramm';
 import { DESIGNS, designZu } from '@/designs';
 import { fotoUrl, rechneFoto } from '@/lib/bild';
 import { farben } from '@/lib/look';
@@ -75,7 +75,6 @@ export function Aussehen({ knopf, danach }) {
       <label className="flex h-10 items-center gap-2 rounded-full border px-3 focus-within:ring-[3px] focus-within:ring-ring/50"><input type="color" className="size-6 cursor-pointer border-0 bg-transparent p-0" value={l.farbe} onChange={e => { clearTimeout(window.farbzeit); const farbe = e.target.value; window.farbzeit = setTimeout(() => setze({ farbe }), 350); }} />Eigene</label></div><p className="text-sm text-muted-foreground">Die App macht zu blasse Farben von selbst kräftiger, damit alles lesbar bleibt.</p></div>
     <div className="grid gap-2"><span className="font-medium">Logo oder Piktogramm</span><div className="flex flex-wrap items-center gap-3"><Symbolwahl wert={l.icon} onChange={icon => setze({ icon })} /><Button variant="outline" onClick={() => datei.current.click()}><ImageUp />{l.logo ? 'Anderes Logo' : 'Logo hochladen'}</Button>{l.logo > 0 && <Button variant="ghost" onClick={() => tu('logo', {}, { ok: 'Logo entfernt.' })}><Trash2 />Entfernen</Button>}
       <input ref={datei} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await tu('logo', { daten: await lade(f) }, { ok: 'Logo gespeichert.' }); } catch { toast.error('Dieses Bild kann ich nicht lesen. Nimm bitte ein PNG oder JPG.'); } }} /></div></div>
-    <div className="grid gap-2 rounded-xl border p-4"><span className="text-sm text-muted-foreground">So sehen es deine Kunden</span><Marke look={l} name={cfg.salon.name} /><div className="flex flex-wrap gap-2"><Button tabIndex={-1}>Termin buchen</Button><Button tabIndex={-1} variant="outline">15:30</Button></div></div>
     {danach && <Button size="lg" onClick={danach}>{knopf}</Button>}
   </div>;
 }

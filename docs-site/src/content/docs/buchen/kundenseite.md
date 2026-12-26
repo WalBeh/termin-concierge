@@ -9,7 +9,7 @@ Zuerst wählt der Kunde ein Angebot, auf Wunsch mit [Bildern](/docs/einstellunge
 
 - **Unser Vorschlag:** eine passende Zeit, die mit einem Tipp genommen ist.
 - **Kalender:** Der Balken unter jedem Tag zeigt, wo noch frei ist.
-- **Vorschläge:** Vormittag, Nachmittag, nächste Woche oder ein Wunsch in eigenen Worten, zum Beispiel „Freitag nach der Arbeit“. Das versteht die App auf Deutsch, Englisch und Türkisch.
+- **„Lieber eine Zeit beschreiben“** unter dem Kalender: Vormittag, Nachmittag, nächste Woche oder ein Wunsch in eigenen Worten, zum Beispiel „Freitag nach der Arbeit“. Das versteht die App auf Deutsch, Englisch und Türkisch.
 
 Am Handy geht es Schritt für Schritt: erst das Angebot, dann der Tag, dann die Uhrzeit. Das gewählte Angebot bleibt oben als eine Zeile stehen, mit „Ändern“ wählt der Kunde ein anderes. Am Computer steht alles auf einer Seite.
 

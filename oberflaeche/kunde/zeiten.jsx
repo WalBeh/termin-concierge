@@ -144,9 +144,9 @@ export function Wann({ c, s, dur, wunsch, setWunsch, um, knapp, seite, setSeite,
       {!knapp && !um && seite === 'kalender' && <Tipp c={c} s={s} dur={dur} onPick={onPick} />}
       {seite === 'kalender' ? <>
         <Card className="max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:pt-2 max-sm:shadow-none"><Kalender c={c} s={s} dur={dur} onPick={onPick} tag={tag} onTag={onTag} teil={teil} /></Card>
-        <Button variant="link" className="-ml-0.5 justify-self-start" onClick={() => setSeite('schnell')}><Sparkles />{t('wahl.vorschlaege')}</Button>
+        <Button variant="link" className="justify-self-start px-0 has-[>svg]:px-0" onClick={() => setSeite('schnell')}><Sparkles />{t('wahl.vorschlaege')}</Button>
       </> : <>
-        <Button variant="link" className="-ml-0.5 justify-self-start" onClick={() => setSeite('kalender')}><ChevronLeft />{t('wahl.kalender')}</Button>
+        <Button variant="link" className="justify-self-start px-0 has-[>svg]:px-0" onClick={() => setSeite('kalender')}><ChevronLeft />{t('wahl.kalender')}</Button>
         <Vorschlaege c={c} s={s} dur={dur} wunsch={wunsch} setWunsch={setWunsch} um={um} onPick={onPick} />
       </>}
     </section>
