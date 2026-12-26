@@ -23,7 +23,7 @@ export function Uebersicht({ tag, setTag }) {
 export function Naechster() {
   const { rows, oeffne } = useApp(), n = now(), b = rows.filter(b => b.st === 'ok' && b.src !== 'priv' && kommt(b) && T.diff(n.d, b.d) < 7).sort((a, b) => T.toMs(a.d, a.s) - T.toMs(b.d, b.s))[0]; if (!b) return null;
   return <button type="button" data-slot="naechster" onClick={() => oeffne(b.id)} className="flex min-h-12 items-center gap-3 rounded-lg border bg-card px-4 py-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50">
-    <span className="grid min-w-0 flex-1"><span className="text-sm text-muted-foreground">Als Nächstes{b.d === n.d && `, in ${dauer(b.s - n.m)}`}</span><span className="truncate"><b>{b.name || 'Ohne Namen'}</b>, {b.d === n.d ? T.hm(b.s) : kurz(b)}{b.sname && `, ${b.sname}`}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" /></button>;
+    <span className="grid min-w-0 flex-1"><span className="text-sm text-muted-foreground">Als Nächstes: <span className="font-semibold text-foreground tabular-nums">{b.d === n.d ? T.hm(b.s) : kurz(b)}</span>{b.d === n.d && `, in ${dauer(b.s - n.m)}`}</span><span className="truncate"><b>{b.name || 'Ohne Namen'}</b>{b.sname && `, ${b.sname}`}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" /></button>;
 }
 // Gleichzeitige Termine nebeneinander legen
 function spuren(l, min) {

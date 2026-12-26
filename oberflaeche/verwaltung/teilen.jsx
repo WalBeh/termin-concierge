@@ -20,9 +20,9 @@ export function Teilen() {
   const { cfg } = useApp(), link = cfg.base || location.origin, qr = useMemo(() => encode(link, { ecc: 'M', border: 4 }), [link]);
   return <div data-slot="teilen" className="grid gap-5">
     <div className="grid gap-2"><b className="font-medium">Dein Link für Kunden</b><p className="text-sm text-muted-foreground">Für deine Website, Instagram oder eine Nachricht.</p><KopierLink link={link} /></div>
-    <div className="flex items-center gap-4">
-      <svg viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label="QR-Code zu deiner Kundenseite" shapeRendering="crispEdges" className="size-32 shrink-0 rounded-lg border"><rect width="100%" height="100%" fill="#fff" /><path fill="#000" d={qr.data.flatMap((z, j) => z.map((an, i) => an ? `M${i} ${j}h1v1h-1z` : '')).join('')} /></svg>
-      <div className="grid justify-items-start gap-2"><p className="text-sm text-muted-foreground">Zum Ausdrucken, für die Theke oder das Schaufenster.</p><Button variant="outline" onClick={() => speichern(qr)}><Download />QR-Code speichern</Button></div></div>
+    <div className="flex flex-wrap items-center gap-4">
+      <svg viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label="QR-Code zu deiner Kundenseite" shapeRendering="crispEdges" className="size-28 shrink-0 rounded-lg border"><rect width="100%" height="100%" fill="#fff" /><path fill="#000" d={qr.data.flatMap((z, j) => z.map((an, i) => an ? `M${i} ${j}h1v1h-1z` : '')).join('')} /></svg>
+      <div className="grid min-w-0 flex-1 basis-44 justify-items-start gap-2"><p className="text-sm text-muted-foreground">Zum Ausdrucken, für die Theke oder das Schaufenster.</p><Button variant="outline" onClick={() => speichern(qr)}><Download />QR-Code speichern</Button></div></div>
     <div className="grid justify-items-start gap-2 border-t pt-5"><b className="font-medium">Probebuchung</b><p className="text-sm text-muted-foreground">Buch einmal wie ein Kunde. Es entsteht kein Termin, und niemand bekommt eine Nachricht. Das geht auch, solange die Online-Buchung aus ist.</p><Button variant="outline" asChild><a href="/#probe" target="_blank" rel="noopener"><FlaskConical />Probebuchung starten</a></Button></div>
   </div>;
 }
