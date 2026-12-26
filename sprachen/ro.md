@@ -141,7 +141,6 @@ flagge: ro
 ## Buchung
 
 - buchung.titel: Bună alegere!
-- buchung.text: Mai avem nevoie doar de câteva date.
 - buchung.andere: Altă oră
 - buchung.reserviert: Vă păstrăm ora încă
 - buchung.abgelaufen: Cele 10 minute au trecut, așa că ora este din nou liberă. Nicio problemă, alegeți din nou.
@@ -181,11 +180,12 @@ flagge: ro
 - buchung.zahlen: Rezervare cu obligație de plată, {preis}
 - buchung.einloesen: Rezervați cu voucher
 - buchung.daten: Folosim datele dvs. doar pentru această programare.
-- buchung.daten.wieder: Folosim datele dvs. doar pentru această programare și, dacă bifați, pentru a vă aminti de următoarea.
 
 ## Mein Termin
 
-- termin.steht: Pe curând, {name}!
+- termin.steht: Ne vedem {tag}, {name}!
+- termin.wunsch: Mai doriți ceva?
+- termin.wunsch.ja: Salvați
 - termin.steht.text: Totul este gata, vă așteptăm cu drag.
 - termin.anfrage: Vă mulțumim, am primit solicitarea dvs.
 - termin.anfrage.text: Programarea este stabilită imediat ce {betrieb} o confirmă.

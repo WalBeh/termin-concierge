@@ -141,7 +141,6 @@ flagge: at
 ## Buchung
 
 - buchung.titel: Gute Wahl!
-- buchung.text: Jetzt brauchen wir nur noch ein paar Angaben von dir.
 - buchung.andere: Andere Zeit
 - buchung.reserviert: Wir halten die Zeit für dich frei, noch
 - buchung.abgelaufen: Die 10 Minuten sind um, deshalb ist die Zeit wieder frei. Kein Problem, such dir einfach neu aus.
@@ -181,11 +180,12 @@ flagge: at
 - buchung.zahlen: Zahlungspflichtig buchen, {preis}
 - buchung.einloesen: Mit Gutschein buchen
 - buchung.daten: Deine Daten nutzen wir nur für diesen Termin.
-- buchung.daten.wieder: Deine Daten nutzen wir nur für diesen Termin und, wenn du es ankreuzt, für die Erinnerung an den nächsten.
 
 ## Mein Termin
 
-- termin.steht: Bis bald, {name}!
+- termin.steht: Bis {tag}, {name}!
+- termin.wunsch: Möchtest du noch etwas?
+- termin.wunsch.ja: Speichern
 - termin.steht.text: Alles erledigt, wir freuen uns auf dich.
 - termin.anfrage: Danke, deine Anfrage ist bei uns
 - termin.anfrage.text: Der Termin steht, sobald {betrieb} ihn bestätigt.

@@ -401,9 +401,10 @@ export class Salon extends DurableObject {
       if (p === '/api/hold' && post) return json(await this.hold(body, req));
       if (p === '/api/unhold' && post) { this.unhold(body.hid); return json({ ok: true }); }
       if (p === '/api/book' && post) return json(await this.book(body, req));
+      if (p === '/api/probe' && !post) return await this.session(req) ? json({ ok: true }) : json({ error: 'login' }, 401);
       if (p === '/api/last' && post) return this.last(body, req);
       if (p === '/api/mein' && !post) return json({ termine: this.meine(req) });
-      const t = p.match(/^\/api\/t\/([\w-]{20,40})(?:\/(confirm|cancel|move|zusagen|waehlen|vergessen|termin\.ics))?$/);
+      const t = p.match(/^\/api\/t\/([\w-]{20,40})(?:\/(confirm|cancel|move|zusagen|waehlen|vergessen|wunsch|termin\.ics))?$/);
       if (t) return await this.mine(t[1], t[2], body, post);
       if (p === '/api/start' && post) return await this.start(body, req);
       if (p === '/api/login' && post) return await this.login(body, req);
@@ -484,13 +485,16 @@ export class Salon extends DurableObject {
     kunde(ok, 'fehler.vergeben', 409, { taken: true });
   }
   unhold(hid) { if (typeof hid === 'string') { const b = this.byId(hid); if (b?.st === 'hold') { this.drop(b.id); this.push(); } } }
+  // Probebuchung des Betriebs: prüft alles wie bei einem Kunden, trägt aber nichts ein und schickt nichts. Geht nur angemeldet, auch bei ausgeschalteter Online-Buchung.
+  async probe(x, req) { return x.probe === true && !must(await this.session(req), 'login', 401); }
   async hold(x, req) {
-    const c = this.cfg(), ip = await this.who(req);
-    kunde(c.web, 'fehler.aus', 403);
+    const probe = await this.probe(x, req), c = this.cfg(), ip = await this.who(req);
+    kunde(c.web || probe, 'fehler.aus', 403);
     this.unhold(x.hid);
     const now = this.now(), rows = this.active(now), holds = rows.filter(b => b.st === 'hold');
     const svc = T.svc(x.svc); kunde(svc && T.angeboten(svc, now), 'fehler.leistung', 409);
     this.slot(x, T.span(svc), c, now, rows, null, svc);
+    if (probe) return { hid: null, until: Date.now() + HOLD };
     // Wer zu viel reserviert, darf weiter buchen, blockiert aber niemanden mehr
     if (holds.length >= MAX_HOLDS || holds.filter(b => b.ip === ip).length >= 3 || !this.limit('hold:' + ip, 60, HOUR)) return { hid: null, until: null };
     const b = this.save({ id: 'h' + K.random(), d: x.d, s: x.s, dur: svc.dur, puf: svc.puf, plan: svc.plan, st: 'hold', src: 'web', ip, until: Date.now() + HOLD });
@@ -498,8 +502,8 @@ export class Salon extends DurableObject {
     return { hid: b.id, until: b.until };
   }
   async book(x, req) {
-    let c = this.cfg(); const ip = await this.who(req), lang = this.waehle(String(x.lang), req, c);
-    kunde(c.web, 'fehler.aus', 403);
+    const probe = await this.probe(x, req); let c = this.cfg(); const ip = await this.who(req), lang = this.waehle(String(x.lang), req, c);
+    kunde(c.web || probe, 'fehler.aus', 403);
     const name = str(x.name, 60), phone = str(x.phone, 30), email = str(x.email, 120).toLowerCase(), via = x.via === 'mail' ? 'mail' : 'wa';
     kunde(name.length >= 2 && !/https?:|www\./i.test(name), 'fehler.name', 400, { field: 'name' });
     kunde(T.phoneOk(phone), 'fehler.telefon', 400, { field: 'phone' });
@@ -519,6 +523,15 @@ export class Salon extends DurableObject {
     const dep = this.depOn(c), voucher = dep && x.pay === 'voucher';
     if (dep) kunde(x.ok1 === true && x.ok2 === true, 'fehler.hinweise', 400, { field: 'ok1' });
     const st = voucher ? 'ok' : dep ? 'pay' : via === 'mail' || this.waOn(c) ? 'verify' : 'req';
+    // Nur mit Häkchen des Kunden. Die Adresse steht getrennt von email, damit alle anderen Nachrichten bei WhatsApp bleiben.
+    const wieder = x.wieder === true && this.erinnert(svc, c) ? { wieder: { email: wmail, seit: Date.now() } } : {};
+    const neu = () => ({
+      id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(svc), ...more, ...wieder, name, phone, email, lang, via, src: 'web', st,
+      wait: x.wait === true, created: Date.now(), until: st === 'verify' ? Date.now() + VERIFY : st === 'pay' ? Date.now() + HOLD : st === 'req' ? this.anfrageBis(x, c) : null, msg: {},
+      pay: voucher ? 'voucher' : null, amount: dep ? c.dep.amount : 0, ...(dep ? { consent: { at: Date.now(), cancel: c.cancel, amount: c.dep.amount } } : {}), news: st === 'req' ? '' : 'neu',
+    });
+    // Was der Kunde danach sieht. Bei einer Anzahlung so, als wäre sie bezahlt, einen Gutschein löst die Probe nicht ein.
+    if (probe) return { probe: this.view({ ...neu(), ...(['pay', 'verify'].includes(st) ? { st: 'ok', until: null } : {}), ...(st === 'pay' ? { pay: 'card' } : {}) }, c), st };
     const busy = 'fehler.andrang';
     if (st === 'req') kunde(rows.filter(b => b.st === 'req').length < MAX_REQ, busy, 429);
     if (st === 'verify' || st === 'pay') kunde(rows.filter(b => b.st === st).length < MAX_VERIFY, busy, 429);
@@ -531,13 +544,7 @@ export class Salon extends DurableObject {
       kunde(this.sql.exec('UPDATE gutscheine SET benutzt = ? WHERE code = ? AND benutzt IS NULL', Date.now(), code).rowsWritten > 0, 'fehler.code', 400, { field: 'code' });
     }
     if (held) this.drop(held.id);
-    // Nur mit Häkchen des Kunden. Die Adresse steht getrennt von email, damit alle anderen Nachrichten bei WhatsApp bleiben.
-    const wieder = x.wieder === true && this.erinnert(svc, c) ? { wieder: { email: wmail, seit: Date.now() } } : {};
-    const b = this.save({
-      id: 'b' + K.random(9), token: K.random(), d: x.d, s: x.s, ...this.dienst(svc), ...more, ...wieder, name, phone, email, lang, via, src: 'web', st,
-      wait: x.wait === true, created: Date.now(), until: st === 'verify' ? Date.now() + VERIFY : st === 'pay' ? Date.now() + HOLD : st === 'req' ? this.anfrageBis(x, c) : null, msg: {},
-      pay: voucher ? 'voucher' : null, amount: dep ? c.dep.amount : 0, ...(dep ? { consent: { at: Date.now(), cancel: c.cancel, amount: c.dep.amount } } : {}), news: st === 'req' ? '' : 'neu',
-    });
+    const b = this.save(neu());
     let url = null;
     if (st === 'verify') this.notify(b, 'bestaetigen');
     if (st === 'ok') this.notify(b, 'steht');
@@ -597,7 +604,9 @@ export class Salon extends DurableObject {
   late(b, c) { return b.st !== 'vor' && !b.kulant && T.toMs(b.d, b.s) - Date.now() < c.cancel * HOUR; }
   view(b, c) {
     const { von, bis, pause } = this.regel(b);
-    return { wieder: !!b.wieder || this.vorgemerkt().some(w => w.termin === b.id), regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: this.sicht(b, c).b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: this.mailAn(b, c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
+    // Was der Kunde nach dem Buchen noch dazunehmen kann, siehe „wunsch“
+    const mehr = b.src === 'web' && ['ok', 'req'].includes(b.st) && T.toMs(b.d, b.s) > Date.now() ? { frueher: b.d > this.now().d, erinnern: !b.wieder && this.erinnert(T.svc(b.svc), c), mail: !!b.email } : undefined;
+    return { mehr, wait: !!b.wait, wieder: !!b.wieder || this.vorgemerkt().some(w => w.termin === b.id), regel: { von, bis, pause }, d: b.d, s: b.s, dur: b.dur, plan: T.span(b), ab: b.ab, ort: b.ort, adr: this.sicht(b, c).b.adr, prod: b.prod, svc: b.svc, sname: b.sname, price: b.price, st: b.st, name: b.name.split(' ')[0], lang: b.lang, via: b.via, mail: this.mailAn(b, c), pay: b.pay, amount: b.pay || b.st === 'pay' ? b.amount : 0,
       halb: T.haelften(c, this.active(), b.d, b.id), until: b.until, alt: b.alt || undefined, wahl: b.st === 'off' && !!b.end?.wahl, gut: b.gut, url: b.st === 'pay' ? b.url : undefined, late: this.late(b, c), past: T.toMs(b.d, b.s) < Date.now(), revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY, end: b.end || null, token: b.token };
   }
   async mine(token, what, x, post) {
@@ -614,6 +623,12 @@ export class Salon extends DurableObject {
     kunde(!['move', 'waehlen'].includes(what) || !this.gesperrt(b.phone, c), 'fehler.gesperrt', 403);
     if (what === 'zusagen' || what === 'waehlen') { b = this.antwort(b, x, what, c); this.vergiss(b.id); await this.changed(); return json(this.view(b, c)); }
     kunde(T.toMs(b.d, b.s) > Date.now(), 'fehler.vorbei', 409);
+    if (what === 'wunsch') { // Freiwilliges, das die Seite erst nach dem Buchen anbietet: früher kommen, an den nächsten Termin erinnern
+      const { mehr } = this.view(b, c); kunde(mehr, 'fehler.geaendert', 409); kunde(this.limit('wunsch:' + b.id, 20, HOUR), 'fehler.versuche', 429);
+      const email = b.email || str(x.wmail, 120).toLowerCase(); kunde(x.wieder !== true || isMail(email), 'fehler.email', 400, { field: 'wmail' });
+      b = this.save({ ...b, ...(typeof x.wait === 'boolean' && mehr.frueher ? { wait: x.wait } : {}), ...(x.wieder === true && mehr.erinnern ? { wieder: { email, seit: Date.now() } } : {}) });
+      this.vergiss(b.id); await this.changed(); return json(this.view(b, c));
+    }
     if (what === 'confirm') {
       if (b.st === 'verify') { b = this.save({ ...b, st: 'ok', until: null }); this.notify(b, 'steht'); await this.changed(); }
       kunde(b.st === 'ok', 'fehler.geaendert', 409);

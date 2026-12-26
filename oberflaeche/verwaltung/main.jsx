@@ -20,7 +20,7 @@ import { Eintragen } from './eintragen.jsx';
 import { Erledigen } from './erledigen.jsx';
 import { Kontext, N, T, aufgaben, fehlend, now } from './kern.js';
 import { Angehalten } from './schluessel.jsx';
-import { Tag, Uebersicht } from './tag.jsx';
+import { Naechster, Tag, Uebersicht } from './tag.jsx';
 import { TerminBlatt } from './termin.jsx';
 
 const TABS = [['tag', 'Kalender', CalendarDays], ['tun', 'Zu erledigen', ListTodo], ['set', 'Einstellungen', Settings]];
@@ -76,6 +76,7 @@ function App() {
         {s.cfg.setup < 9 ? <Einrichtung /> : <main className="grid gap-4 pt-1">
           {tab === 'tag' && <div className="grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)_23rem]">{breit && <Card className="sticky top-15 p-3 sm:p-3"><Uebersicht tag={d} setTag={setTag} /></Card>}<div className="grid min-w-0 gap-4">{zahl > 0 && <button type="button" onClick={() => setTab('tun')} className="flex min-h-12 items-center justify-between rounded-lg bg-warnung-flaeche px-4 text-left font-semibold text-warnung outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><span>{zahl === 1 ? '1 Sache wartet auf dich' : `${zahl} Sachen warten auf dich`}</span><span className="underline underline-offset-4">Ansehen</span></button>}
             {fehlt.length > 0 && <button type="button" data-slot="fehlt" onClick={() => geheTab('set', fehlt.length === 1 ? fehlt[0][0] : null)} className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-warnung-flaeche px-4 py-2 text-left text-warnung outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><span className="flex items-center gap-2"><CircleAlert className="size-5 shrink-0" /><span>{fehlt.length === 1 ? fehlt[0][1] : <><b className="font-semibold">In den Einstellungen fehlt noch etwas.</b> {fehlt.length} Punkte sind offen.</>}</span></span><span className="shrink-0 font-semibold underline underline-offset-4">Ergänzen</span></button>}
+            <Naechster />
             <Tag tag={d} setTag={setTag} onLuecke={x => eintragen({ fix: x })} /></div>
             {sehrBreit && <Card className="sticky top-15"><CardTitle>Termin eintragen</CardTitle><Eintragen key={seite.k} start={seite.start} tag={tag} onFertig={fertig} /></Card>}</div>}
           {tab === 'tun' && <Erledigen />}{tab === 'set' && <Einstellungen auf={ziel} gehe={z => geheTab('set', z)} onAb={() => { setStand(null); laden(); }} />}

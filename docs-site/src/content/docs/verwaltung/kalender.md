@@ -21,6 +21,8 @@ Der Termin belegt im Kalender so viel Zeit, wie du [verplanst](/docs/einstellung
 
 ## Die Übersicht
 
+Über dem Tag steht „Als Nächstes“ mit deinem nächsten bestätigten Termin, höchstens eine Woche voraus. Ein Tipp öffnet ihn.
+
 Der Monat zeigt je Tag die Zahl der Termine und einen Balken von früh bis spät. Am Handy öffnest du ihn mit dem Kalenderknopf neben der Woche. Du siehst vier Wochen zurück und ein halbes Jahr voraus.
 
 ## Einen Termin öffnen

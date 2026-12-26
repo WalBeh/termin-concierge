@@ -1,5 +1,5 @@
 // Was der Betrieb anbietet: Leistungen, Zeitplanung, Fragen an Kunden, Artikel zum Mitnehmen (im Code „produkte“).
-import { ChevronDown, ChevronRight, Clock, Copy, ImageUp, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, ImageUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +26,7 @@ import { useOffen } from '@/lib/offen';
 import { api } from '@/lib/server';
 import { cn, waehrung } from '@/lib/utils';
 import { DAUERN, T, dauer, now, preis, stand, tagKurz, takt, useApp } from './kern.js';
+import { KopierLink } from './teilen.jsx';
 import { Form, Speichern } from './teile.jsx';
 
 export function Symbolwahl({ wert, onChange, label = 'Piktogramm wählen' }) {
@@ -133,9 +134,8 @@ function Assistent({ s, onOk }) {
 }
 // Führt Kunden gleich zu diesem Angebot. Die Kennung bleibt beim Umbenennen gleich, verteilte Links gelten also weiter.
 function DirektLink({ id }) {
-  const link = `${location.origin}/#angebot=${id}`, kopiere = async () => { try { await navigator.clipboard.writeText(link); toast.success('Link kopiert.'); } catch { toast.error('Kopieren geht hier nicht. Markier den Link und kopier ihn selbst.'); } };
   return <div data-slot="direktlink" className="grid gap-2"><b className="font-medium">Eigener Link</b><p className="text-sm text-muted-foreground">Öffnet die Kundenseite gleich mit diesem Angebot. Zum Beispiel für Instagram, eine Nachricht oder einen QR-Code.</p>
-    <div className="flex flex-wrap items-center gap-2"><code className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 text-sm break-all select-all">{link}</code><Button variant="outline" onClick={kopiere}><Copy />Kopieren</Button></div></div>;
+    <KopierLink link={`${location.origin}/#angebot=${id}`} /></div>;
 }
 // Was Kunden in anderen Sprachen lesen. Die KI übersetzt nach dem Speichern, hier lässt sich jeder Text ausbessern. Eigene Texte überschreibt sie nicht.
 const HERKUNFT = { ki: ['secondary', 'Mit KI übersetzt'], eigen: ['outline', 'Von dir'], fest: ['outline', 'Mitgeliefert'] };

@@ -29,6 +29,8 @@ Kunden sehen nur, dass eine Zeit belegt ist, nie warum oder von wem.
 
 ## Angaben beim Buchen
 
+Oben stehen Tag, Uhrzeit, Angebot und Preis in zwei Zeilen. „Ändern“ führt zurück zur Zeit. Die Adresse steht nach dem Buchen am Termin, einen abweichenden Ort sieht der Kunde schon vorher.
+
 Name und Handynummer sind immer nötig. Dazu kommen je nach Einstellung:
 
 - Adresse, wenn du zum Kunden kommst
@@ -37,9 +39,10 @@ Name und Handynummer sind immer nötig. Dazu kommen je nach Einstellung:
 - E-Mail-Adresse, wenn der Kunde Nachrichten per E-Mail möchte
 - die [Anzahlung](/docs/verbindungen/anzahlung/)
 
-Freiwillig kann der Kunde ankreuzen:
+Freiwilliges bietet die Seite erst nach dem Buchen an, damit das Formular kurz bleibt:
 
 - **Sag mir Bescheid, wenn vorher etwas frei wird.** Wird eine Zeit frei, schlägt dir die App diese Kunden vor.
+- **Erinnere mich einmal per E-Mail,** wenn es Zeit für den nächsten Termin ist. Siehe [Wiederkommen](/docs/einstellungen/angebot/#wiederkommen).
 - **Meine Termine auf diesem Gerät merken.** Siehe [Meine Termine](/docs/buchen/mein-termin/#meine-termine-auf-der-startseite).
 
 ## Wenn jemand schneller war

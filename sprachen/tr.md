@@ -141,7 +141,6 @@ flagge: tr
 ## Buchung
 
 - buchung.titel: Güzel seçim!
-- buchung.text: Senden yalnızca birkaç bilgiye ihtiyacımız var.
 - buchung.andere: Başka saat
 - buchung.reserviert: Bu saati senin için tutuyoruz, kalan süre
 - buchung.abgelaufen: 10 dakika doldu, saat yeniden boş. Sorun değil, yeniden seçebilirsin.
@@ -181,11 +180,12 @@ flagge: tr
 - buchung.zahlen: Ödemeli randevu al, {preis}
 - buchung.einloesen: Kuponla randevu al
 - buchung.daten: Bilgilerini yalnızca bu randevu için kullanırız.
-- buchung.daten.wieder: Bilgilerini yalnızca bu randevu için ve işaretlersen bir sonrakini hatırlatmak için kullanırız.
 
 ## Mein Termin
 
-- termin.steht: Görüşmek üzere, {name}!
+- termin.steht: {tag} günü görüşürüz, {name}!
+- termin.wunsch: Başka bir şey ister misin?
+- termin.wunsch.ja: Kaydet
 - termin.steht.text: Her şey tamam, seni bekliyoruz.
 - termin.anfrage: Teşekkürler, isteğin bize ulaştı
 - termin.anfrage.text: {betrieb} onayladığında randevun kesinleşir.

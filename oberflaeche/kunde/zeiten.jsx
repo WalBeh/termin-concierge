@@ -12,7 +12,7 @@ import { Piktogramm } from '@/components/piktogramm';
 import { alsDatum } from '@/components/ui/calendar';
 import { bildUrl } from '@/lib/bild';
 import { cn } from '@/lib/utils';
-import { T, angebot, dauer, letzter, name, preis, tagText, zeitraumText } from './sprache.js';
+import { T, angebot, dauer, letzter, name, preis, tagText, wann, zeitraumText } from './sprache.js';
 const ICON = { check: Check, clock: Clock, zap: Zap, coffee: Coffee, 'rotate-ccw': RotateCcw };
 
 export const Ort = ({ c, ort, wo }) => wo ? <span className="inline-flex items-center gap-1"><MapPin className="size-4 shrink-0" />{wo}</span> : ort === 'kunde' ? <span className="inline-flex items-center gap-1"><House className="size-4" />{c.t('ort.kunde')}</span> : ort === 'online' ? <span className="inline-flex items-center gap-1"><Video className="size-4" />{c.t('ort.online')}</span> : null;
@@ -39,12 +39,12 @@ export function Leistungen({ c, svc, setSvc, tippen }) {
       <span className={preisArt(s, cn('text-right', s.price == null && 'max-w-24'))}>{preis(c, s)}</span>{tippen && <ChevronRight className="-mr-1 size-5 shrink-0 text-muted-foreground" />}</Karte>)}</Gruppe>
   </section>;
 }
-// Das gewählte Angebot als eine Zeile, damit am Handy gleich darunter Tag und Uhrzeit stehen
-export const Gewaehlt = ({ c, s, onAendern }) => (
+// Das gewählte Angebot als eine Zeile, damit am Handy gleich darunter Tag und Uhrzeit stehen. Im Formular steht die gewählte Zeit darüber.
+export const Gewaehlt = ({ c, s, zeit, onAendern }) => (
   <div data-slot="gewaehlt" className="flex items-center gap-3.5 border-b pb-4">
     {s.bild ? <img src={bildUrl(s, true)} alt="" className="size-12 shrink-0 rounded-lg object-cover" /> : <Piktogramm name={s.icon} className="size-6 shrink-0 text-primary" />}
-    <ItemContent><ItemTitle className="wrap-break-word">{name(c, s)}</ItemTitle><ItemDescription className="flex flex-wrap gap-x-3"><span>{dauer(c, s.dur)}</span>{preis(c, s) && <span className="tabular-nums">{preis(c, s)}</span>}<Ort c={c} ort={s.ort} wo={s.wo} /></ItemDescription></ItemContent>
-    {onAendern && <Button variant="outline" size="sm" onClick={onAendern}>{c.t('app.aendern')}</Button>}
+    <ItemContent>{zeit ? <p className="text-lg leading-snug font-bold">{wann(zeit, c)}</p> : <ItemTitle className="wrap-break-word">{name(c, s)}</ItemTitle>}<ItemDescription className="flex flex-wrap gap-x-3">{zeit && <span className="wrap-break-word">{name(c, s)}</span>}<span>{dauer(c, s.dur)}</span>{preis(c, s) && <span className="tabular-nums">{preis(c, s)}</span>}<Ort c={c} ort={s.ort} wo={s.wo} /></ItemDescription></ItemContent>
+    {onAendern && <Button variant="outline" size="sm" onClick={onAendern} aria-label={zeit && `${c.t('app.aendern')}: ${c.t('buchung.andere')}`}>{c.t('app.aendern')}</Button>}
   </div>
 );
 

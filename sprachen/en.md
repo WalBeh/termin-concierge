@@ -141,7 +141,6 @@ flagge: gb
 ## Buchung
 
 - buchung.titel: Great choice!
-- buchung.text: We just need a few details from you.
 - buchung.andere: Different time
 - buchung.reserviert: We’re holding this time for you, still
 - buchung.abgelaufen: The 10 minutes are up, so the time is free again. No problem, just choose again.
@@ -181,11 +180,12 @@ flagge: gb
 - buchung.zahlen: Book and pay {preis}
 - buchung.einloesen: Book with voucher
 - buchung.daten: We use your details for this appointment only.
-- buchung.daten.wieder: We use your details for this appointment only and, if you tick the box, to remind you of the next one.
 
 ## Mein Termin
 
-- termin.steht: See you soon, {name}!
+- termin.steht: See you on {tag}, {name}!
+- termin.wunsch: Anything else?
+- termin.wunsch.ja: Save
 - termin.steht.text: All set, we look forward to seeing you.
 - termin.anfrage: Thank you, we have your request
 - termin.anfrage.text: The appointment is confirmed once {betrieb} accepts it.

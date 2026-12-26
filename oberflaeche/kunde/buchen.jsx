@@ -1,5 +1,5 @@
 // Zweiter Schritt: Name und Nummer, eigene Fragen des Betriebs, dann buchen.
-import { ArrowLeft, CalendarDays, Clock, CreditCard, House, Mail, MapPin, MessageCircle, Minus, Plus, Ticket, Video } from 'lucide-react';
+import { CalendarDays, Clock, CreditCard, House, Mail, MapPin, MessageCircle, Minus, Plus, Ticket, Video } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -10,10 +10,15 @@ import { Feld, Haken } from '@/components/feld';
 import { Piktogramm } from '@/components/piktogramm';
 import { bildUrl } from '@/lib/bild';
 import { api, jetzt, useTakt } from '@/lib/server';
-import { T, dauer, kiHinweis, letzter, name, preis, tagText, takt } from './sprache.js';
+import { T, dauer, kiHinweis, letzter, name, preis, tagText } from './sprache.js';
+import { Gewaehlt } from './zeiten.jsx';
 
-export function Zettel({ b, c, zeilen }) {
-  const s = T.svc(b.svc), ort = b.ort || s?.ort || 'hier', O = { kunde: House, online: Video, hier: MapPin }[ort], a = c.st.salon;
+// Öffnet die Karten-App des Geräts, geladen wird erst beim Antippen
+const karte = ziel => (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + encodeURIComponent(ziel);
+
+// weg: Die Adresse führt zur Karten-App
+export function Zettel({ b, c, zeilen, weg }) {
+  const s = T.svc(b.svc), ort = b.ort || s?.ort || 'hier', O = { kunde: House, online: Video, hier: MapPin }[ort], a = c.st.salon, hier = b.adr || [a.name, a.street, a.city].filter(Boolean).join(', ');
   return (
     <Card data-slot="zettel" className="gap-0 overflow-hidden p-0 sm:p-0">
       {s?.bild && <img src={bildUrl(s)} alt="" className="aspect-3/2 w-full object-cover" />}
@@ -21,7 +26,7 @@ export function Zettel({ b, c, zeilen }) {
       <dl className="grid gap-3 p-5">
         <div className="flex items-center gap-3"><dt><CalendarDays className="size-5 text-muted-foreground" /></dt><dd className="text-lg font-semibold">{tagText(b, c.now, c.lang)}</dd></div>
         <div className="flex items-center gap-3"><dt><Clock className="size-5 text-muted-foreground" /></dt><dd className="text-4xl leading-none font-bold tabular-nums">{T.hm(b.s)}</dd></div>
-        <div className="flex items-center gap-3"><dt><O className="size-5 text-muted-foreground" /></dt><dd>{ort === 'hier' ? b.adr || <>{[a.name, a.street, a.city].filter(Boolean).join(', ')}{c.st.adrSpaet && ['req', 'verify', 'pay', undefined].includes(b.st) && <span className="block text-sm text-muted-foreground">{c.t('ort.spaeter')}</span>}</> : ort === 'online' ? c.t('ort.online') : b.adr || c.t('ort.kunde')}</dd></div>
+        <div className="flex items-center gap-3"><dt><O className="size-5 text-muted-foreground" /></dt><dd>{ort === 'hier' ? weg && (b.adr || a.street) ? <a className="text" href={karte(hier)} target="_blank" rel="noopener noreferrer">{hier}</a> : b.adr || <>{hier}{c.st.adrSpaet && ['req', 'verify', 'pay', undefined].includes(b.st) && <span className="block text-sm text-muted-foreground">{c.t('ort.spaeter')}</span>}</> : ort === 'online' ? c.t('ort.online') : b.adr || c.t('ort.kunde')}</dd></div>
         <div className="grid gap-1 border-t pt-3 empty:hidden">{b.prod?.map(p => <div key={p.id} className="flex justify-between gap-3"><dt>{p.n} × {c.t('inhalt.produkt.' + p.id) || p.name}</dt><dd className="tabular-nums">{c.geld(p.n * p.price)}</dd></div>)}{zeilen.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt>{k}</dt><dd className="text-right font-semibold tabular-nums">{v}</dd></div>)}</div>
         {kiHinweis(c) && <p data-slot="ki" className="text-xs text-muted-foreground">{kiHinweis(c)}</p>}
       </dl>
@@ -52,10 +57,10 @@ function Roboterschutz({ site, lang, onToken, runde }) {
   return <div ref={ref} />;
 }
 
-export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, onFertig, onAbgelaufen }) {
+export function Buchen({ c, probe, zeit, svc, halten, form, setForm, onZurueck, onWeg, onFertig, onAbgelaufen }) {
   const { t, st } = c, s = T.svc(svc), dep = st.dep, [fehler, setFehler] = useState({}), [laeuft, setLaeuft] = useState(false), [runde, setRunde] = useState(0), box = useRef(null), frei = t('buchung.freiwillig');
   const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setFehler({}); }, setF = (id, v) => set('felder', { ...form.felder, [id]: v });
-  const via = st.mail ? form.via : 'wa', erinnern = st.mail && !!s.rhythmus && s.erinnern, wieder = erinnern && form.wieder, adr = s.ort === 'kunde' ? form.adr : s.wo, gutschein = dep > 0 && form.pay === 'voucher', prod = st.produkte.map(p => ({ ...p, n: form.prod[p.id] || 0 })).filter(p => p.n);
+  const via = st.mail ? form.via : 'wa', adr = s.ort === 'kunde' ? form.adr : s.wo, gutschein = dep > 0 && form.pay === 'voucher', prod = st.produkte.map(p => ({ ...p, n: form.prod[p.id] || 0 })).filter(p => p.n);
   useEffect(() => { if (Object.keys(fehler).length) box.current?.querySelector('[aria-invalid=true]')?.focus(); }, [fehler]);
   async function los(e) {
     e.preventDefault(); if (laeuft) return;
@@ -63,31 +68,31 @@ export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, 
     if (form.name.trim().length < 2) return nein('name', 'fehler.name');
     if (!T.phoneOk(form.phone)) return nein('phone', 'fehler.telefon');
     if (via === 'mail' && !/^\S+@\S+\.\S+$/.test(form.email.trim())) return nein('email', 'fehler.email');
-    if (wieder && via === 'wa' && !/^\S+@\S+\.\S+$/.test(form.wmail.trim())) return nein('wmail', 'fehler.email');
     if (s.ort === 'kunde' && form.adr.trim().length < 5) return nein('adr', 'fehler.adresse');
     for (const f of st.felder) { const v = form.felder[f.id]; if (f.pflicht && (v == null || v === false || (typeof v === 'string' && !v.trim()))) return nein('f_' + f.id, 'fehler.feld'); }
     if (via === 'wa' && !form.okwa) return nein('okwa', st.mail ? 'fehler.whatsapp.mail' : 'fehler.whatsapp');
     if (dep && !(form.ok1 && form.ok2)) return nein(form.ok1 ? 'ok2' : 'ok1', 'fehler.hinweise');
     setLaeuft(true);
     try {
-      const r = await api('/book', { d: zeit.d, s: zeit.s, svc, hid: halten?.hid, name: form.name, phone: form.phone, email: via === 'mail' ? form.email : '', adr: form.adr, felder: form.felder, prod: form.prod, via, lang: c.lang, wait: form.wait, wieder, wmail: wieder && via === 'wa' ? form.wmail : '', pay: form.pay, code: form.code, ok1: form.ok1, ok2: form.ok2, bot: form.bot });
-      if (form.merken || letzter()) await api('/last', { d: zeit.d, s: zeit.s, svc, t: r.token }).catch(() => {});
+      const r = await api('/book', { d: zeit.d, s: zeit.s, svc, hid: halten?.hid, name: form.name, phone: form.phone, email: via === 'mail' ? form.email : '', adr: form.adr, felder: form.felder, prod: form.prod, via, lang: c.lang, pay: form.pay, code: form.code, ok1: form.ok1, ok2: form.ok2, bot: form.bot, ...(probe ? { probe } : {}) });
+      if (r.probe) return onFertig(r, { ...zeit, ...s, svc, prod, adr, via });
+      if (letzter()) await api('/last', { d: zeit.d, s: zeit.s, svc, t: r.token }).catch(() => {});
       if (r.url) { history.replaceState(null, '', '/#t=' + r.token); location.href = r.url; return; } // „Zurück“ von der Zahlung führt zum Termin
       onFertig(r, { ...zeit, ...s, svc, prod, adr, via });
     } catch (err) {
       setLaeuft(false); setForm(f => ({ ...f, bot: '' })); setRunde(n => n + 1);
       if (err.daten.taken) return onWeg(zeit);
-      const k = err.daten.field; setFehler({ [['name', 'phone', 'email', 'wmail', 'code', 'ok1', 'adr'].includes(k) || k?.startsWith('f_') ? k : 'alles']: c.fehler(err) });
+      const k = err.daten.field; setFehler({ [['name', 'phone', 'email', 'code', 'ok1', 'adr'].includes(k) || k?.startsWith('f_') ? k : 'alles']: c.fehler(err) });
     }
   }
   const hinweis = k => fehler[k] && <p role="alert" className="font-medium text-destructive">{fehler[k]}</p>;
   return (
-    <div className="grid gap-5">
-      <div><Button variant="ghost" className="-ml-3" onClick={onZurueck}><ArrowLeft />{t('buchung.andere')}</Button><h1 className="mt-1 text-3xl font-bold">{t('buchung.titel')}</h1><p className="mt-1 text-lg text-muted-foreground">{t('buchung.text')}</p></div>
-      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-8">
-        <div className="md:sticky md:top-4"><Zettel c={c} b={{ ...zeit, ...s, svc, prod, adr }} zeilen={rechnung(c, { ...s, prod }, dep, t('buchung.anzahlen'))} /></div>
-        <form ref={box} onSubmit={los} noValidate className="grid min-w-0 grid-cols-1 gap-5">
-          {halten?.until && <p className="flex items-center gap-2 rounded-lg bg-muted px-4 py-3"><Clock className="size-5 shrink-0 text-muted-foreground" /><span>{t('buchung.reserviert')} <Countdown bis={halten.until} onEnde={onAbgelaufen} /></span></p>}
+    <div className="mx-auto grid w-full max-w-xl gap-5">
+      <h1 className="text-3xl font-bold">{t('buchung.titel')}</h1>
+      <div className="grid gap-3"><Gewaehlt c={c} s={s} zeit={zeit} onAendern={onZurueck} />
+        {halten?.until && <p className="text-sm text-muted-foreground">{t('buchung.reserviert')} <Countdown bis={halten.until} onEnde={onAbgelaufen} /></p>}
+        {kiHinweis(c) && <p data-slot="ki" className="text-xs text-muted-foreground">{kiHinweis(c)}</p>}</div>
+      <form ref={box} onSubmit={los} noValidate className="grid min-w-0 grid-cols-1 gap-5">
           <Feld label={t('buchung.name')} autoComplete="name" value={form.name} onChange={v => set('name', v)} fehler={fehler.name} />
           <Feld label={t('buchung.telefon')} hint={t('buchung.telefon.hinweis', { vorwahl: st.land === 'AT' ? '+49' : '+43' })} type="tel" autoComplete="tel" value={form.phone} onChange={v => set('phone', v)} fehler={fehler.phone} />
           {s.ort === 'kunde' && <Feld label={t('buchung.adresse')} hint={t('buchung.adresse.hinweis')} autoComplete="street-address" value={form.adr} onChange={v => set('adr', v)} fehler={fehler.adr} />}
@@ -112,17 +117,13 @@ export function Buchen({ c, zeit, svc, halten, form, setForm, onZurueck, onWeg, 
           <div className="grid gap-4">
             {via === 'wa' && <Haken checked={form.okwa} onChange={v => set('okwa', v)} fehler={!!fehler.okwa}>{t('buchung.whatsapp', { betrieb: st.salon.name })}</Haken>}{hinweis('okwa')}
             {dep > 0 && <><Haken checked={form.ok1} onChange={v => set('ok1', v)} fehler={!!fehler.ok1}>{t('buchung.ok.regeln')}</Haken><Haken checked={form.ok2} onChange={v => set('ok2', v)} fehler={!!fehler.ok2}>{t('buchung.ok.frist')}</Haken></>}{hinweis('ok1')}{hinweis('ok2')}
-            {T.diff(c.now.d, zeit.d) > 0 && <Haken checked={form.wait} onChange={v => set('wait', v)}>{t('buchung.frueher')} <span className="text-muted-foreground">({frei})</span></Haken>}
-            {erinnern && <Haken checked={form.wieder} onChange={v => set('wieder', v)}>{t('buchung.wieder', { dauer: takt(c, s.rhythmus) })} <span className="text-muted-foreground">({frei})</span></Haken>}
-            {wieder && via === 'wa' && <Feld label={t('buchung.wieder.mail')} type="email" autoComplete="email" value={form.wmail} onChange={v => set('wmail', v)} fehler={fehler.wmail} />}
-            {!letzter() && <Haken checked={form.merken} onChange={v => set('merken', v)}>{t('buchung.merken')} <span className="text-muted-foreground">({frei})</span></Haken>}
           </div>
           {st.bot && <Roboterschutz site={st.bot} lang={c.lang} onToken={v => setForm(f => ({ ...f, bot: v }))} runde={runde} />}
           {fehler.alles && <Alert variant="destructive" role="alert"><AlertDescription>{fehler.alles}</AlertDescription></Alert>}
+          {(dep > 0 || prod.length > 0) && <dl data-slot="rechnung" className="grid gap-1 border-t pt-4">{prod.map(p => <div key={p.id} className="flex justify-between gap-3"><dt>{p.n} × {t('inhalt.produkt.' + p.id) || p.name}</dt><dd className="tabular-nums">{c.geld(p.n * p.price)}</dd></div>)}{rechnung(c, { ...s, prod }, dep, t('buchung.anzahlen')).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt>{k}</dt><dd className="text-right font-semibold tabular-nums">{v}</dd></div>)}</dl>}
           <Button type="submit" size="lg" disabled={laeuft}>{laeuft ? t('app.moment') : gutschein ? t('buchung.einloesen') : dep ? t('buchung.zahlen', { preis: c.geld(dep) }) : t(via === 'wa' && !st.wa ? 'buchung.anfragen' : 'buchung.buchen')}</Button>
-          <p className="text-sm text-muted-foreground">{t(erinnern ? 'buchung.daten.wieder' : 'buchung.daten')} <a className="text" href="/datenschutz">{t('app.datenschutz')}</a></p>
-        </form>
-      </div>
+          <p className="text-sm text-muted-foreground">{t('buchung.daten')} <a className="text" href="/datenschutz">{t('app.datenschutz')}</a></p>
+      </form>
     </div>
   );
 }

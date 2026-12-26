@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Empty } from '@/components/ui/empty';
 import { Legende, Monat, Tagesbalken, balken } from '@/components/monat';
 import { cn } from '@/lib/utils';
-import { T, dauer, luecken, now, tagText, useApp } from './kern.js';
+import { T, dauer, kommt, kurz, luecken, now, tagText, useApp } from './kern.js';
 import { ProfilLegende, TagesProfil, Zeichen } from './profile.jsx';
 import { Countdown } from '@/kunde/buchen.jsx';
 const anzahl = (rows, d) => rows.filter(b => b.d === d && T.active(b) && b.src !== 'priv').length;
@@ -18,6 +18,12 @@ export function Uebersicht({ tag, setTag }) {
     return { art: d < n.d ? 'vorbei' : x.frei < .05 ? 'voll' : x.frei < .4 ? 'wenig' : 'viel', zu: x.zu, zahl: z || '\u00a0', text: `${text}, ${Math.round((1 - x.frei) * 100)} Prozent belegt${p ? `, online: ${p.name}` : ''}`, marke: p && <Zeichen p={p} className="size-3.5" /> };
   };
   return <div className="grid gap-3"><Monat immer von={von} bis={bis} heute={n.d} tag={tag} onTag={setTag} info={info} /><Legende texte={{ viel: 'viel frei', wenig: 'wenig frei', voll: 'voll', zu: 'zu' }} /><ProfilLegende /><p className="text-sm text-muted-foreground">Die Zahl sind deine Termine, der Balken zeigt den Tag von früh bis spät.</p></div>;
+}
+// Der nächste Termin, höchstens eine Woche voraus. Ein Tipp öffnet ihn.
+export function Naechster() {
+  const { rows, oeffne } = useApp(), n = now(), b = rows.filter(b => b.st === 'ok' && b.src !== 'priv' && kommt(b) && T.diff(n.d, b.d) < 7).sort((a, b) => T.toMs(a.d, a.s) - T.toMs(b.d, b.s))[0]; if (!b) return null;
+  return <button type="button" data-slot="naechster" onClick={() => oeffne(b.id)} className="flex min-h-12 items-center gap-3 rounded-lg border bg-card px-4 py-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <span className="grid min-w-0 flex-1"><span className="text-sm text-muted-foreground">Als Nächstes{b.d === n.d && `, in ${dauer(b.s - n.m)}`}</span><span className="truncate"><b>{b.name || 'Ohne Namen'}</b>, {b.d === n.d ? T.hm(b.s) : kurz(b)}{b.sname && `, ${b.sname}`}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" /></button>;
 }
 // Gleichzeitige Termine nebeneinander legen
 function spuren(l, min) {

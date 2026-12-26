@@ -141,7 +141,6 @@ flagge: ba
 ## Buchung
 
 - buchung.titel: Odličan izbor!
-- buchung.text: Trebamo još samo nekoliko podataka.
 - buchung.andere: Drugo vrijeme
 - buchung.reserviert: Čuvamo vam ovo vrijeme još
 - buchung.abgelaufen: Prošlo je 10 minuta, pa je termin opet slobodan. Nema problema, odaberite ponovo.
@@ -181,11 +180,12 @@ flagge: ba
 - buchung.zahlen: Rezervacija uz obavezu plaćanja, {preis}
 - buchung.einloesen: Rezerviši s bonom
 - buchung.daten: Vaše podatke koristimo samo za ovaj termin.
-- buchung.daten.wieder: Vaše podatke koristimo samo za ovaj termin i, ako to označite, za podsjetnik na sljedeći.
 
 ## Mein Termin
 
-- termin.steht: Vidimo se uskoro, {name}!
+- termin.steht: Vidimo se: {tag}, {name}!
+- termin.wunsch: Želite li još nešto?
+- termin.wunsch.ja: Sačuvaj
 - termin.steht.text: Sve je riješeno, radujemo se vašem dolasku.
 - termin.anfrage: Hvala, primili smo vaš zahtjev
 - termin.anfrage.text: Termin vrijedi čim ga {betrieb} potvrdi.

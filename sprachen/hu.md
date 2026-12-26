@@ -141,7 +141,6 @@ flagge: hu
 ## Buchung
 
 - buchung.titel: Remek választás!
-- buchung.text: Már csak néhány adatra van szükségünk.
 - buchung.andere: Másik időpont
 - buchung.reserviert: Az időpontot fenntartjuk Önnek, hátravan
 - buchung.abgelaufen: Letelt a 10 perc, ezért az időpont újra szabad. Semmi gond, válasszon újra.
@@ -181,11 +180,12 @@ flagge: hu
 - buchung.zahlen: Foglalás fizetési kötelezettséggel, {preis}
 - buchung.einloesen: Foglalás utalvánnyal
 - buchung.daten: Az adatait csak ehhez az időponthoz használjuk.
-- buchung.daten.wieder: Az adatait csak ehhez az időponthoz használjuk, és ha bejelöli, a következőre való emlékeztetéshez.
 
 ## Mein Termin
 
-- termin.steht: Viszontlátásra, {name}!
+- termin.steht: Viszontlátásra, {name}: {tag}
+- termin.wunsch: Szeretne még valamit?
+- termin.wunsch.ja: Mentés
 - termin.steht.text: Minden rendben, várjuk szeretettel.
 - termin.anfrage: Köszönjük, megkaptuk a kérését
 - termin.anfrage.text: Az időpont akkor végleges, ha {betrieb} visszaigazolja.

@@ -141,7 +141,6 @@ flagge: es
 ## Buchung
 
 - buchung.titel: ¡Buena elección!
-- buchung.text: Ahora solo necesitamos algunos datos.
 - buchung.andere: Otra hora
 - buchung.reserviert: Te guardamos la hora, quedan
 - buchung.abgelaufen: Han pasado los 10 minutos y la hora vuelve a estar libre. No pasa nada, elige otra vez.
@@ -181,11 +180,12 @@ flagge: es
 - buchung.zahlen: Reservar con obligación de pago, {preis}
 - buchung.einloesen: Reservar con vale
 - buchung.daten: Usamos tus datos solo para esta cita.
-- buchung.daten.wieder: Usamos tus datos solo para esta cita y, si marcas la casilla, para recordarte la próxima.
 
 ## Mein Termin
 
-- termin.steht: ¡Hasta pronto, {name}!
+- termin.steht: ¡Hasta el {tag}, {name}!
+- termin.wunsch: ¿Quieres algo más?
+- termin.wunsch.ja: Guardar
 - termin.steht.text: Todo listo, te esperamos.
 - termin.anfrage: Gracias, hemos recibido tu solicitud
 - termin.anfrage.text: La cita queda fijada en cuanto {betrieb} la confirme.

@@ -141,7 +141,6 @@ flagge: it
 ## Buchung
 
 - buchung.titel: Ottima scelta!
-- buchung.text: Ora ci servono solo alcuni dati.
 - buchung.andere: Altro orario
 - buchung.reserviert: Teniamo libero l’orario per te, ancora
 - buchung.abgelaufen: I 10 minuti sono passati, quindi l’orario è di nuovo libero. Nessun problema, scegli di nuovo.
@@ -181,11 +180,12 @@ flagge: it
 - buchung.zahlen: Prenota con obbligo di pagamento, {preis}
 - buchung.einloesen: Prenota con il buono
 - buchung.daten: Usiamo i tuoi dati solo per questo appuntamento.
-- buchung.daten.wieder: Usiamo i tuoi dati solo per questo appuntamento e, se spunti la casella, per ricordarti il prossimo.
 
 ## Mein Termin
 
-- termin.steht: A presto, {name}!
+- termin.steht: A {tag}, {name}!
+- termin.wunsch: Vuoi altro?
+- termin.wunsch.ja: Salva
 - termin.steht.text: Tutto fatto, ti aspettiamo.
 - termin.anfrage: Grazie, abbiamo ricevuto la tua richiesta
 - termin.anfrage.text: L’appuntamento è fissato appena {betrieb} lo conferma.

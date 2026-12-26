@@ -410,6 +410,20 @@ try {
     // Über WhatsApp gebucht: Die Adresse gilt nur für die Erinnerung. Ohne Häkchen oder ohne Angebot wird nichts gemerkt.
     a.equal((await req('/api/book', kunde(20, T.add(d, 7), 600, { wieder: true, wmail: 'quatsch' }), { from: '10.60.1.1' })).j.field, 'wmail');
     let k = await buche(20, { wieder: true, wmail: 'Anna@Test.at' }); a.deepEqual([k.email, k.wieder.email], ['', 'anna@test.at']); a.equal((await zeile(k.token)).msg.steht, 'offen', 'Bestätigung bleibt bei WhatsApp'); a.equal((await gut(req('/api/t/' + k.token))).wieder, true);
+    { // Freiwilliges erst nach dem Buchen: früher kommen und erinnern
+      const w = await buche(26), pfad = `/api/t/${w.token}`, v = await gut(req(pfad)); a.deepEqual([v.mehr, v.wait, v.wieder], [{ frueher: true, erinnern: true, mail: false }, false, false]);
+      a.equal((await gut(req(pfad + '/wunsch', { wait: true }))).wait, true); a.equal((await zeile(w.token)).wait, true); a.equal((await gut(req(pfad + '/wunsch', { wait: false }))).wait, false);
+      a.equal((await req(pfad + '/wunsch', { wieder: true, wmail: 'quatsch' })).j.field, 'wmail'); a.equal((await zeile(w.token)).wieder, undefined);
+      const e = await gut(req(pfad + '/wunsch', { wieder: true, wmail: 'Finn@Test.at' })); a.deepEqual([e.wieder, e.mehr.erinnern], [true, false]); a.deepEqual([(await zeile(w.token)).wieder.email, (await zeile(w.token)).email], ['finn@test.at', '']);
+      await gut(op('cancel', { id: w.id })); a.equal((await req(pfad + '/wunsch', { wait: true })).s, 409, 'abgesagt');
+    }
+    { // Probebuchung: nur angemeldet, auch bei ausgeschalteter Online-Buchung, und es bleibt nichts zurück
+      const AD = { admin: true }, d = naechster(), x = { ...kunde(27, d, 600), probe: true }, stand = async () => (await verwaltung()).rows.length, vorher = await stand(), nachrichten = post.length, ohne = p => fetch(U + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: U }, body: JSON.stringify(x) });
+      a.equal((await fetch(U + '/api/probe')).status, 401); for (const p of ['/api/hold', '/api/book']) a.equal((await ohne(p)).status, 401, p);
+      await gut(op('cfg', { set: { web: false } })); a.equal((await req('/api/book', { ...x, probe: false })).s, 403); await gut(req('/api/probe', null, AD)); a.equal((await gut(req('/api/hold', x, AD))).hid, null);
+      const r = await gut(req('/api/book', x, AD)); a.deepEqual([r.probe.d, r.probe.s, r.token], [d, 600, undefined]); a.equal((await req('/api/t/' + r.probe.token)).s, 404); a.equal((await req('/api/book', { ...x, phone: '1' }, AD)).j.field, 'phone', 'prüft wie echt');
+      a.deepEqual([await stand(), post.length], [vorher, nachrichten]); await gut(op('cfg', { set: { web: true } }));
+    }
     a.equal((await buche(21, { wmail: 'ohne@test.at' })).wieder, undefined, 'ohne Häkchen'); a.equal((await buche(22, { svc: 'bart', wieder: true, wmail: 'bart@test.at' })).wieder, undefined, 'Angebot ohne Erinnerung');
     await tagX(k.d); a((await zeile(k.token)).wieder, 'am Tag selbst noch nichts'); await tagX(T.add(k.d, 1)); a.equal((await zeile(k.token)).wieder, undefined); a.equal((await gut(req('/api/t/' + k.token))).wieder, true, 'vorgemerkt');
     // Zu früh, ausgeschaltet, dann genau eine

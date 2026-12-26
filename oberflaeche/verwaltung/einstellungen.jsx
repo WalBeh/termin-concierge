@@ -15,6 +15,7 @@ import { Fragen, Leistungen, Planung, Produkte } from './angebot.jsx';
 import { Aussehen, Betrieb, Sprachen } from './auftritt.jsx';
 import { Concierge } from './concierge.jsx';
 import { POST, T, fehlend, grund, now, useApp, wann } from './kern.js';
+import { Teilen } from './teilen.jsx';
 import { KundeLoeschenSeite } from './loeschen.jsx';
 import { Profile } from './profile.jsx';
 import { Sperrliste } from './sperre.jsx';
@@ -77,7 +78,7 @@ export function Online() {
     <div className="grid gap-2 border-t pt-5"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Online gebucht pro Woche</span><Auswahl aria-label="Pro Woche" value={cfg.prof.max} onChange={max => tu('cfg', { set: { prof: { max } } }, { leise: true })} list={[...new Set([0, 3, 5, 8, 10, 15, 20, cfg.prof.max])].sort((a, b) => a - b).map(x => [x, x ? 'höchstens ' + x : 'unbegrenzt'])} /></div>
       <p className="text-sm text-muted-foreground">Gilt zusätzlich zu den Profilen und zählt nur online gebuchte Termine. In dieser Woche {n === 1 ? 'ist es 1' : `sind es ${n}`}.</p></div>
     <div className="grid gap-2 border-t pt-5"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Anfragen beantworten innerhalb von</span><Auswahl aria-label="Anfragen beantworten innerhalb von" value={cfg.anfrageFrist} onChange={anfrageFrist => tu('cfg', { set: { anfrageFrist } }, { leise: true })} list={[[12, '12 Stunden'], [24, '24 Stunden'], [48, '2 Tagen'], [72, '3 Tagen'], [168, 'einer Woche']]} /></div>
-      <p className="text-sm text-muted-foreground">Antwortest du nicht rechtzeitig, wird die Zeit wieder frei, und der Kunde liest das auf seiner Seite. An geschlossenen Tagen läuft nichts ab. Gilt für neue Anfragen.</p></div></div>;
+      <p className="text-sm text-muted-foreground">Antwortest du nicht rechtzeitig, wird die Zeit wieder frei, und der Kunde liest das auf seiner Seite. An geschlossenen Tagen läuft nichts ab. Gilt für neue Anfragen.</p></div><div className="border-t pt-5"><Teilen /></div></div>;
 }
 export function Urlaub() {
   const { cfg, tu, rows, oeffne } = useApp(), n = now(), [w, set] = useState({ from: T.add(n.d, 1), to: T.add(n.d, 1), note: 'Urlaub' }), len = T.diff(w.from, w.to) + 1, hit = rows.filter(b => ['ok', 'req', 'vor'].includes(b.st) && b.src !== 'priv' && b.d >= w.from && b.d <= w.to);
