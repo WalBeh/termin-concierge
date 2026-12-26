@@ -50,17 +50,45 @@ for (const f of seiten) {
   t = t.replace(/href="\/(?!\/)([^"]*)"/g, (alles, pfad) =>
     BASIS !== '/' && ('/' + pfad).startsWith(BASIS) ? alles : `href="${BASIS}${/^docs(\/|$)/.test(pfad) ? pfad : ''}"`,
   );
-  if (f.endsWith('404.html')) t = t.replace(/<link rel="canonical"[^>]*>/, ''); // die Fehlerseite hat keine eigene Adresse
+  const vorschaubild = `${SEITE.href}bilder/verwaltung-kalender.webp`,
+    sitemapLink = `<link rel="sitemap" type="application/xml" href="${SEITE.href}sitemap.xml">`;
+  if (f.endsWith('404.html'))
+    t = t.replace(/<link rel="canonical"[^>]*>/, ''); // die Fehlerseite hat keine eigene Adresse
+  else if (!f.startsWith('demo'))
+    t = t.includes('rel="sitemap"')
+      ? t.replace(/<link rel="sitemap"[^>]*>/, sitemapLink)
+      : t.replace('</title>', `</title>\n${sitemapLink}`);
+  if (f.startsWith('docs/') && !f.endsWith('404.html') && !t.includes('property="og:image"'))
+    t = t.replace(
+      '</head>',
+      `<meta property="og:image" content="${vorschaubild}">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${vorschaubild}">\n</head>`,
+    );
   if (f === 'impressum.html') t = t.replace('</title>', `</title>\n<link rel="canonical" href="${adresse(f)}">`);
   if (f === 'index.html')
     t = t
+      .replaceAll('__SEITE_URL__', SEITE.href)
       .replace('<!--AUFTRAG-->', () => auftrag.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;'))
       .replace(
         '</title>',
-        `</title>\n<link rel="canonical" href="${SEITE.href}">\n<meta property="og:url" content="${SEITE.href}">\n<meta property="og:image" content="${SEITE.href}bilder/verwaltung-kalender.webp">`,
+        `</title>\n<link rel="canonical" href="${SEITE.href}">\n<meta property="og:url" content="${SEITE.href}">\n<meta property="og:image" content="${vorschaubild}">\n<meta name="twitter:image" content="${vorschaubild}">`,
       );
   writeFileSync(join(ZIEL, f), t);
 }
+
+// Eine Liste aller Seiten für Suchmaschinen (sitemap.xml + robots.txt) — vor der Linkprüfung anlegen, damit auch rel="sitemap" geprüft wird
+const heute = new Date().toISOString().slice(0, 10);
+writeFileSync(
+  join(ZIEL, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${seiten
+    .filter(f => !f.endsWith('404.html') && !f.startsWith('demo'))
+    .map(f => `  <url><loc>${adresse(f)}</loc><lastmod>${heute}</lastmod></url>`)
+    .sort()
+    .join('\n')}\n</urlset>\n`,
+);
+writeFileSync(
+  join(ZIEL, 'robots.txt'),
+  `User-agent: *\nAllow: /\nDisallow: /demo/\n\nSitemap: ${SEITE.href}sitemap.xml\n`,
+);
 
 // Jeder Link innerhalb der Seite muss ankommen
 const fehlt = [];
@@ -85,15 +113,5 @@ if (fehlt.length) {
   console.error('Diese Links gehen ins Leere:\n  ' + [...new Set(fehlt)].join('\n  '));
   process.exit(1);
 }
-
-// Eine Liste aller Seiten für die Google Search Console
-writeFileSync(
-  join(ZIEL, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${seiten
-    .filter(f => !f.endsWith('404.html') && !f.startsWith('demo'))
-    .map(f => `  <url><loc>${adresse(f)}</loc></url>`)
-    .sort()
-    .join('\n')}\n</urlset>\n`,
-);
 cpSync(join(ZIEL, 'docs/404.html'), join(ZIEL, '404.html'));
 console.log(`Öffentliche Seite liegt in seite-fertig/, ${seiten.length} Seiten für ${SEITE.href}`);
