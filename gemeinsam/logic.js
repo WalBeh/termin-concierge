@@ -1,5 +1,6 @@
 // Terminlogik ohne Oberfläche: freie Zeiten, Vorschläge, Spracheingabe.
 // Läuft unverändert im Browser, im Cloudflare Worker und in Node.
+import { BELEGT } from './zustand.js';
 (function (root) {
   // Vom Betrieb änderbar: Wochentag (0 = Sonntag) auf [von, bis, Pause von, Pause bis] in Minuten, Absagefrist in Stunden,
   // plaetze: wie viele Termine gleichzeitig möglich sind.
@@ -204,8 +205,7 @@
     }).formatRange(toDate(von), toDate(bis));
 
   // belegt den Platz: fest, erledigt, kurz reserviert, Anfrage an den Betrieb, wartet auf E-Mail-Bestätigung, wartet auf Zahlung, vorgeschlagener Folgetermin
-  const ACTIVE = ['ok', 'done', 'hold', 'req', 'verify', 'pay', 'vor'];
-  const active = b => ACTIVE.includes(b.st);
+  const active = b => BELEGT.includes(b.st);
   // Zeiten, in denen kein Platz mehr frei ist, zusammengefasst und mit Pause
   function busy(bs, d, skip, plaetze = cfg.plaetze) {
     const l = bs

@@ -14,3 +14,4 @@ package-lock.json
 wrangler.jsonc
 wrangler.*.json
 .installation.json
+test/bestand/

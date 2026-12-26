@@ -28,6 +28,7 @@ import { cn, waehrung } from '@/lib/utils';
 import { DAUERN, T, dauer, now, preis, stand, tagKurz, takt, useApp } from './kern.js';
 import { KopierLink } from './teilen.jsx';
 import { Form, Speichern } from './teile.jsx';
+import { IM_KALENDER } from '#/zustand.js';
 
 export function Symbolwahl({ wert, onChange, label = 'Piktogramm wählen' }) {
   return (
@@ -80,7 +81,7 @@ function Verfuegbar({ x, set }) {
   const offen = tage.filter(d => T.hours(d)).length,
     daneben = x.id
       ? rows.filter(
-          b => b.svc === x.id && ['ok', 'req', 'vor'].includes(b.st) && b.d >= n.d && !T.passt({ ...x, pause: p }, b.d),
+          b => b.svc === x.id && IM_KALENDER.includes(b.st) && b.d >= n.d && !T.passt({ ...x, pause: p }, b.d),
         ).length
       : 0;
   return (

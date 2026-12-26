@@ -9,6 +9,7 @@ import '../gemeinsam/farbe.js';
 import '../gemeinsam/nachrichten.js';
 import '../gemeinsam/suche.js';
 import '../gemeinsam/kunden.js';
+import { FEST, IM_KALENDER, KOMMEND, MIT_FRIST, VEREINBART, VERFAELLT } from '../gemeinsam/zustand.js';
 import * as K from './krypto.js';
 import * as D from './dienste.js';
 import { PAKET as KI_PAKET } from './uebersetzer.js';
@@ -17,6 +18,7 @@ import { terminDatei, aboDatei } from './kalender.js';
 import { kennung } from './kennung.js';
 import { VERSION } from './version.js';
 import { FORMAT, KENNZEICHEN } from './sicherung.js';
+import { ANLEGEN, PERSONEN, TABELLEN } from './salon/tabellen.js';
 import { brief, strecke, terminBox, zeitenBox } from './post.js';
 import { PAKETE, DE, vorlage, plan, verwandt, fremd } from './pakete.js';
 
@@ -173,6 +175,7 @@ const isDay = d =>
   new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 const isMail = x => /^[^\s@<>"',;:]+@[^\s@<>"',;:]+\.[^\s@<>"',;:]{2,}$/.test(x) && x.length <= 120;
 const isMin = (x, step) => Number.isInteger(x) && x >= 0 && x <= 1440 && x % step === 0;
+const sqlListe = l => l.map(x => `'${x}'`).join(); // nur für feste Listen aus dem Code
 const str2 = (x, n) => {
   const s = String(x ?? '');
   must(s.length <= n, 'Dieser Text ist zu lang.');
@@ -183,20 +186,7 @@ export class Salon extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    // Neue Spalten oder Tabellen nur ergänzen, nie löschen: So bleiben bei einem Update alle Daten erhalten.
-    this.sql
-      .exec(`CREATE TABLE IF NOT EXISTS termine (id TEXT PRIMARY KEY, token TEXT UNIQUE, d TEXT NOT NULL, s INTEGER NOT NULL, st TEXT NOT NULL, until INTEGER, data TEXT NOT NULL);
-      CREATE INDEX IF NOT EXISTS termine_tag ON termine (d);
-      CREATE TABLE IF NOT EXISTS werte (k TEXT PRIMARY KEY, v TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS sitzungen (hash TEXT PRIMARY KEY, bis INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS bremse (k TEXT PRIMARY KEY, n INTEGER NOT NULL, bis INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS ausgang (id TEXT PRIMARY KEY, art TEXT NOT NULL, termin TEXT, data TEXT NOT NULL, ab INTEGER NOT NULL, versuche INTEGER NOT NULL DEFAULT 0);
-      CREATE TABLE IF NOT EXISTS gutscheine (code TEXT PRIMARY KEY, betrag INTEGER NOT NULL, erstellt INTEGER NOT NULL, benutzt INTEGER);
-      CREATE TABLE IF NOT EXISTS zahlungen (sid TEXT PRIMARY KEY, zeit INTEGER NOT NULL, betrag INTEGER NOT NULL, art TEXT NOT NULL, termin TEXT);
-      CREATE TABLE IF NOT EXISTS wieder (id TEXT PRIMARY KEY, email TEXT NOT NULL, data TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS gewohnt (id TEXT PRIMARY KEY, bis TEXT NOT NULL, data TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS stamm (id TEXT PRIMARY KEY, data TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS beiseite (satz TEXT NOT NULL, art TEXT NOT NULL, id TEXT NOT NULL, d TEXT NOT NULL, st TEXT NOT NULL, pay TEXT, data TEXT NOT NULL, PRIMARY KEY (satz, art, id));`);
+    this.sql.exec(ANLEGEN);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.laeufe = new Set(); // E-Mails, die gerade an Resend gehen
     this.halt = this.aufschliessen();
@@ -323,7 +313,7 @@ export class Salon extends DurableObject {
         const { pay, dur, plan } = JSON.parse(r.data);
         lege('termin', r.id, r.d, r.st, pay, JSON.stringify(r));
         termine++;
-        if (['ok', 'req', 'vor'].includes(r.st) && T.toMs(r.d, r.s) + (dur || 60) * MIN > jetzt)
+        if (IM_KALENDER.includes(r.st) && T.toMs(r.d, r.s) + (dur || 60) * MIN > jetzt)
           belegt.push({
             id: 'b' + K.random(9),
             d: r.d,
@@ -341,12 +331,10 @@ export class Salon extends DurableObject {
             statt: r.id,
           });
       }
-      for (const r of this.sql.exec('SELECT * FROM wieder').toArray())
-        lege('wieder', r.id, heute, '', null, JSON.stringify(r));
-      for (const r of this.sql.exec('SELECT * FROM gewohnt').toArray())
-        lege('gewohnt', r.id, heute, '', null, JSON.stringify(r));
-      for (const r of this.sql.exec('SELECT * FROM stamm').toArray())
-        lege('stamm', r.id, heute, '', null, JSON.stringify(r));
+      for (const { name, art } of PERSONEN)
+        if (name !== 'termine')
+          for (const r of this.sql.exec(`SELECT * FROM ${name}`).toArray())
+            lege(art, r.id, heute, '', null, JSON.stringify(r));
       const c = this.get('cfg', {});
       for (const k of CFG_ZU)
         if (istZu(c[k])) {
@@ -360,10 +348,7 @@ export class Salon extends DurableObject {
       }
       this.set('cfg', c);
       this.del('abo'); // der Abo-Link war mit dem alten Schlüssel verschlüsselt und wird neu erzeugt
-      this.sql.exec('DELETE FROM termine');
-      this.sql.exec('DELETE FROM wieder');
-      this.sql.exec('DELETE FROM gewohnt');
-      this.sql.exec('DELETE FROM stamm');
+      for (const { name } of PERSONEN) this.sql.exec(`DELETE FROM ${name}`);
       this.sql.exec("DELETE FROM ausgang WHERE art <> 'refund'");
       // Die Kunden kommen trotzdem. Deshalb bleiben ihre Zeiten belegt, auch wenn niemand mehr lesen kann, wer es ist.
       for (const b of belegt) this.save(b);
@@ -403,27 +388,7 @@ export class Salon extends DurableObject {
         neu = teile('termin').map(([, r]) => this.row(r, alt)),
         ids = new Set(neu.map(b => b.id));
       for (const b of this.rows("st = 'ok'")) if (b.src === 'priv' && ids.has(b.statt)) this.drop(b.id); // die Platzhalter
-      for (const b of neu) this.save(b);
-      for (const [, r] of teile('wieder')) this.merke(this.wiederZeile(r, alt));
-      for (const [, r] of teile('gewohnt')) {
-        const g = this.gewohntZeile(r, alt),
-          da = this.gewohntVon(g.wer, g.svc);
-        this.legeGewohnt(da ? { ...da, bis: da.bis > g.bis ? da.bis : g.bis, zeiten: [...da.zeiten, ...g.zeiten] } : g);
-      }
-      for (const [, r] of teile('stamm')) {
-        const k = this.stammZeile(r, alt),
-          da = this.stammVon(k);
-        this.legeStamm(
-          da
-            ? {
-                ...da,
-                war: da.war || k.war,
-                zeiten: [...da.zeiten, ...k.zeiten.map(z => (da.v === 2 ? z : z.slice(0, 2)))],
-                ...(da.v === 2 ? { je: { ...k.je, ...da.je } } : {}),
-              }
-            : k,
-        );
-      }
+      for (const { art, lies, dazu } of PERSONEN) for (const [, r] of teile(art)) dazu(this, lies(this, r, alt));
       for (const [, v] of teile('kennung')) this.set('kennung', this.tresor.zu('kennung', alt.auf('kennung', v)));
       this.fristen = false;
       const c = this.cfg(),
@@ -457,7 +422,7 @@ export class Salon extends DurableObject {
 
   /* ---------- Sicherung ---------- */
   // Alles, was eine frische Installation zum Weiterarbeiten braucht, in einer Datei. Verschlüsselt mit KUNDEN_SCHLUESSEL, nur die ohnehin öffentlichen Bilder liegen lesbar daneben.
-  // Nicht dabei: das Passwort, Anmeldungen und die Schlüssel von Resend, Stripe, Meta und Turnstile. Neue Tabellen gehören hierher, in einspielen() und in src/sicherung.js.
+  // Nicht dabei: das Passwort, Anmeldungen und die Schlüssel von Resend, Stripe, Meta und Turnstile. Welche Tabellen dazugehören, steht in src/salon/tabellen.js.
   sicherung() {
     const alle = t => this.sql.exec(`SELECT * FROM ${t}`).toArray(),
       werte = like =>
@@ -474,14 +439,11 @@ export class Salon extends DurableObject {
       abo: this.aboSchluessel(),
       kennung: this.kennungsSchluessel(),
       sprachen: werte('sprache:%'),
-      termine: this.rows("st <> 'hold'"),
-      wieder: this.vorgemerkt(),
-      gewohnt: this.gewohnte(),
-      stamm: this.stammleute(),
-      ausgang: alle('ausgang'),
-      gutscheine: alle('gutscheine'),
-      zahlungen: alle('zahlungen'),
-      beiseite: alle('beiseite'),
+      ...Object.fromEntries(
+        Object.entries(TABELLEN)
+          .filter(([name, t]) => t.sicherung && name !== 'werte')
+          .map(([name, t]) => [name, t.person ? t.person.alle(this) : alle(name)]),
+      ),
       saetze: this.get('beiseite', []),
     });
     this.set('gesichert', am);
@@ -502,8 +464,9 @@ export class Salon extends DurableObject {
   // Einspielen geht nur, solange es hier noch keine Kundendaten gibt. So kann eine Sicherung nie etwas überschreiben.
   leer() {
     return (
-      ["termine WHERE st <> 'hold'", 'wieder', 'gewohnt', 'stamm', 'gutscheine', 'zahlungen', 'beiseite'].every(
-        t => !this.sql.exec(`SELECT 1 FROM ${t} LIMIT 1`).toArray().length,
+      Object.entries(TABELLEN).every(
+        ([name, { belegt }]) =>
+          !belegt || !this.sql.exec(`SELECT 1 FROM ${name} WHERE ${belegt} LIMIT 1`).toArray().length,
       ) && !this.cfg().sperrliste.length
     );
   }
@@ -544,19 +507,14 @@ export class Salon extends DurableObject {
       }
     };
     this.ctx.storage.transactionSync(() => {
-      // Die Frist einer Anfrage beginnt neu, sonst liefen alle auf einmal ab
-      for (const b of x.termine) this.save(b.st === 'req' ? { ...b, until: null } : b);
-      for (const w of x.wieder) this.merke(w);
-      for (const g of x.gewohnt) this.legeGewohnt(g);
-      for (const s of x.stamm) this.legeStamm(s);
-      lege('gutscheine', x.gutscheine);
-      lege('zahlungen', x.zahlungen);
-      lege('beiseite', x.beiseite);
+      for (const [name, { sicherung, person }] of Object.entries(TABELLEN)) {
+        if (!sicherung || name === 'werte') continue;
+        const l = x[name] || []; // eine ältere Sicherung kennt neuere Tabellen noch nicht
+        // Die Frist einer Anfrage beginnt neu, sonst liefen alle auf einmal ab
+        if (person) for (const r of l) person.lege(this, r.st === 'req' ? { ...r, until: null } : r);
+        else lege(name, name === 'ausgang' ? l.filter(r => r.art === 'refund') : l);
+      }
       this.set('beiseite', x.saetze);
-      lege(
-        'ausgang',
-        x.ausgang.filter(r => r.art === 'refund'),
-      );
       for (const [k, v] of Object.entries(x.sprachen)) if (k.startsWith('sprache:')) this.set(k, v);
       for (const [k, v] of Object.entries(f.bilder || {}))
         if (/^(logo|titel|portrait|bild:[a-z][a-z0-9_-]{0,30})$/.test(k))
@@ -706,7 +664,7 @@ export class Salon extends DurableObject {
   begin() {
     // Abgelaufene Reservierungen verschwinden sofort. Offene Zahlungen erst, wenn Stripe die Zahlungsseite geschlossen hat.
     const n = this.sql.exec(
-      "DELETE FROM termine WHERE st IN ('hold', 'verify') AND until <= ?",
+      `DELETE FROM termine WHERE st IN (${sqlListe(VERFAELLT)}) AND until <= ?`,
       Date.now(),
     ).rowsWritten;
     const c = this.cfg();
@@ -1128,7 +1086,7 @@ export class Salon extends DurableObject {
   sicht(b, c) {
     if (!c.adrSpaet || (b.ort || 'hier') !== 'hier')
       return { b, salon: c.adrSpaet ? { ...c.salon, street: '' } : c.salon };
-    if (!['ok', 'done', 'vor'].includes(b.st)) {
+    if (![...FEST, 'vor'].includes(b.st)) {
       const { adr, ...r } = b;
       return { b: r, salon: { ...c.salon, street: '' } };
     }
@@ -1500,9 +1458,7 @@ export class Salon extends DurableObject {
       .map(t => this.byToken(t))
       .filter(
         b =>
-          b &&
-          T.toMs(b.d, b.s) > Date.now() &&
-          (['ok', 'req', 'verify', 'pay', 'vor'].includes(b.st) || (b.st === 'off' && b.end?.by !== 'kunde')),
+          b && T.toMs(b.d, b.s) > Date.now() && (KOMMEND.includes(b.st) || (b.st === 'off' && b.end?.by !== 'kunde')),
       );
   }
   // Kommende Termine dieses Browsers mit aktuellem Stand. Vom Kunden selbst abgesagte braucht er nicht mehr zu sehen.
@@ -1648,7 +1604,7 @@ export class Salon extends DurableObject {
       }
       kunde(b.st === 'ok', 'fehler.geaendert', 409);
     } else if (what === 'cancel') {
-      kunde(['ok', 'req', 'verify', 'pay', 'vor'].includes(b.st), 'fehler.geaendert', 409);
+      kunde(KOMMEND.includes(b.st), 'fehler.geaendert', 409);
       if (b.st === 'pay') {
         await this.expirePay(b);
         b = this.byId(b.id);
@@ -1787,7 +1743,7 @@ export class Salon extends DurableObject {
       end = {
         by: by === 'kunde' || was === 'req' ? by : 'betrieb',
         how: b.pay ? how : 'frei',
-        ...(by !== 'kunde' && ['ok', 'vor'].includes(was) ? { wahl: true } : {}),
+        ...(by !== 'kunde' && VEREINBART.includes(was) ? { wahl: true } : {}),
       };
     if (b.pay && how !== 'late') {
       if (how === 'voucher' || voucherPaid) {
@@ -2135,7 +2091,7 @@ export class Salon extends DurableObject {
     const alle = this.rows("st <> 'hold'").filter(b => b.src !== 'priv'),
       ab = T.add(n.d, -KEEP_DAYS);
     for (const b of alle)
-      if (b.d < ab && ['ok', 'done'].includes(b.st)) {
+      if (b.d < ab && FEST.includes(b.st)) {
         const k = this.stammVon(b);
         if (k) this.legeStamm(globalThis.Kunden.dazu(k, b));
       }
@@ -2172,7 +2128,7 @@ export class Salon extends DurableObject {
   // Täglich: vergangene Termine mit Häkchen vormerken, Fälliges verschicken. Der Termin selbst wird nach 30 Tagen gelöscht, vorgemerkt bleibt nur das Nötigste.
   async folge(n) {
     const phones = new Set(
-        this.rows("st IN ('ok', 'done', 'req', 'vor', 'verify', 'pay')")
+        this.rows(`st IN (${sqlListe([...KOMMEND, 'done'])})`)
           .map(b => b.phone)
           .concat(this.cfg().sperrliste.map(x => x.phone))
           .filter(Boolean),
@@ -2188,7 +2144,7 @@ export class Salon extends DurableObject {
       aus.set(e, await this.abmeldung(e));
     // Ab hier ohne Wartezeit. Was währenddessen dazukam und noch keine Kennung hat, ist morgen dran.
     const c = this.cfg(),
-      da = this.rows("st IN ('ok', 'done')").filter(
+      da = this.rows(`st IN (${sqlListe(FEST)})`).filter(
         b => b.d < n.d && b.src !== 'priv' && hash.has(b.phone) && (!b.wieder || aus.has(b.wieder.email)),
       );
     for (const b of da) {
@@ -2215,16 +2171,14 @@ export class Salon extends DurableObject {
         });
       } else for (const w of alt) if (w.d < b.d) this.merke({ ...w, d: b.d, s: b.s, termin: b.id }); // war inzwischen wieder da, der Rhythmus beginnt neu
     }
-    const kommt = this.rows("d >= ? AND st IN ('ok', 'req', 'vor', 'verify', 'pay')", n.d).filter(
-        b => b.src !== 'priv',
-      ),
+    const kommt = this.rows(`d >= ? AND st IN (${sqlListe(KOMMEND)})`, n.d).filter(b => b.src !== 'priv'),
       sperre = new Set(c.sperrliste.map(x => hash.get(x.phone)));
     for (const w of this.vorgemerkt()) {
       const s = T.svc(w.svc),
         b = this.byId(w.termin),
         ziel = s?.rhythmus && T.wiederAm(w.d, s.rhythmus);
       // Angebot oder Rhythmus gibt es nicht mehr, der Kunde ist nicht gekommen oder gesperrt, oder es ist zu spät
-      if (!ziel || (b && !['ok', 'done'].includes(b.st)) || sperre.has(w.wer) || n.d > T.add(ziel, NACHFRIST)) {
+      if (!ziel || (b && !FEST.includes(b.st)) || sperre.has(w.wer) || n.d > T.add(ziel, NACHFRIST)) {
         this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id);
         continue;
       }
@@ -2437,9 +2391,7 @@ export class Salon extends DurableObject {
   }
   async wake() {
     const a = this.sql
-        .exec(
-          "SELECT MIN(until) m FROM termine WHERE until IS NOT NULL AND st IN ('hold', 'verify', 'pay', 'vor', 'req')",
-        )
+        .exec(`SELECT MIN(until) m FROM termine WHERE until IS NOT NULL AND st IN (${sqlListe(MIT_FRIST)})`)
         .one().m,
       b = this.sql.exec('SELECT MIN(ab) m FROM ausgang').one().m;
     const ki = this.kiOffen(this.cfg()).length ? (this.get('kiStand')?.ab ?? Date.now() + 2 * MIN) : Infinity; // falls die App mitten im Übersetzen neu startet
@@ -2665,7 +2617,7 @@ export class Salon extends DurableObject {
   geldOffen(b) {
     return b.st === 'pay'
       ? 'zahlt'
-      : b.pay && ['ok', 'vor'].includes(b.st) && T.toMs(b.d, b.s) > Date.now()
+      : b.pay && VEREINBART.includes(b.st) && T.toMs(b.d, b.s) > Date.now()
         ? 'anzahlung'
         : undefined;
   }
@@ -2935,7 +2887,7 @@ export class Salon extends DurableObject {
     return new Response(
       aboDatei(
         kennung(this.env),
-        this.rows('d >= ?', T.add(this.now().d, -KEEP_DAYS)).filter(b => ['ok', 'done', 'req', 'vor'].includes(b.st)),
+        this.rows('d >= ?', T.add(this.now().d, -KEEP_DAYS)).filter(b => [...IM_KALENDER, 'done'].includes(b.st)),
         c.away,
         c.salon.name,
         c.aboNeutral,

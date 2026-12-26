@@ -33,6 +33,7 @@ import { Reservieren } from './reservieren.jsx';
 import { KundeLoeschen } from './loeschen.jsx';
 import { SperrKnopf } from './sperre.jsx';
 import { Verlaengern } from './verlaengern.jsx';
+import { VEREINBART } from '#/zustand.js';
 const STAND = {
   offen: 'noch offen',
   auf: 'WhatsApp oder SMS geöffnet',
@@ -104,8 +105,7 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
   const fehler =
     b.st === 'req'
       ? nichtDa(b)
-      : offen.map(k => nichtDa(b, k)).find(Boolean) ||
-        (b.mailTot && ['ok', 'vor'].includes(b.st) ? nichtDa(b, '') : '');
+      : offen.map(k => nichtDa(b, k)).find(Boolean) || (b.mailTot && VEREINBART.includes(b.st) ? nichtDa(b, '') : '');
   return (
     <Sheet open onOpenChange={v => !v && zu()}>
       <SheetContent
@@ -124,7 +124,7 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
       >
         {weg ? (
           <KundeLoeschen b={b} onZu={zu} onZurueck={() => setWeg(false)} />
-        ) : ab && ['ok', 'vor'].includes(b.st) ? (
+        ) : ab && VEREINBART.includes(b.st) ? (
           <Absagen b={b} onZu={zu} onZurueck={() => setAb(false)} setTag={setTag} />
         ) : lang && b.st === 'ok' ? (
           <Verlaengern b={b} onZurueck={() => setLang(false)} />
@@ -363,7 +363,7 @@ export function TerminBlatt({ id, onZu, onWieder, setTag }) {
             {fehler &&
               b.st !== 'req' &&
               !offen.some(k => GEKLAERT.includes(k) && b.st === 'ok') &&
-              ['ok', 'vor'].includes(b.st) && <Fehlt b={b} />}
+              VEREINBART.includes(b.st) && <Fehlt b={b} />}
             {offen.map(k =>
               GEKLAERT.includes(k) && b.st === 'ok' ? (
                 <Mitteilen key={k} b={b} kind={k} titel={KIND[k]} />
