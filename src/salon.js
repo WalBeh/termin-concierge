@@ -2,191 +2,68 @@
 // Es arbeitet Änderungen nacheinander ab. Prüfen und Eintragen passieren ohne Pause dazwischen,
 // deshalb kann dieselbe Zeit nie zweimal vergeben werden.
 import { DurableObject } from 'cloudflare:workers';
-import '../gemeinsam/logic.js';
-import '../gemeinsam/sprache.js';
-import '../gemeinsam/branchen.js';
-import '../gemeinsam/farbe.js';
-import '../gemeinsam/nachrichten.js';
-import '../gemeinsam/suche.js';
-import '../gemeinsam/kunden.js';
-import { FEST, IM_KALENDER, KOMMEND, MIT_FRIST, VEREINBART, VERFAELLT } from '../gemeinsam/zustand.js';
-import * as K from './krypto.js';
+import { FEST, IM_KALENDER, KOMMEND, VEREINBART } from '../gemeinsam/zustand.js';
 import * as D from './dienste.js';
-import { PAKET as KI_PAKET } from './uebersetzer.js';
-import { tresor, istZu, gueltig } from './tresor.js';
-import { terminDatei, aboDatei } from './kalender.js';
+import { aboDatei, terminDatei } from './kalender.js';
 import { kennung } from './kennung.js';
-import { VERSION } from './version.js';
-import { FORMAT, KENNZEICHEN } from './sicherung.js';
-import { ANLEGEN, PERSONEN, TABELLEN } from './salon/tabellen.js';
+import * as K from './krypto.js';
+import { DE, fremd, PAKETE, plan, verwandt, vorlage } from './pakete.js';
 import { brief, strecke, terminBox, zeitenBox } from './post.js';
-import { PAKETE, DE, vorlage, plan, verwandt, fremd } from './pakete.js';
-
-const T = globalThis.Termin,
-  N = globalThis.Nachricht,
-  S = globalThis.Sprache,
-  B = globalThis.Branchen,
-  F = globalThis.Farbe;
-const MIN = 6e4,
-  HOUR = 36e5,
-  DAY = 864e5;
-const HOLD = 10 * MIN,
-  VERIFY = 30 * MIN,
-  KEEP_DAYS = 30,
-  KEEP_PAID_DAYS = 180,
-  SESSION = 90 * DAY;
-const MAX_OPEN = 2,
-  MAX_REQ = 20,
-  /* mehr, als ein Anschluss am Tag buchen darf */ MAX_VERIFY = 10,
-  MAX_HOLDS = 15,
-  MAX_SOCKETS = 300;
-const START = {
-  ...T.DEFAULTS,
-  v: 2,
-  branche: '',
-  services: B.BRANCHEN.find(b => b.id === 'leer').services,
-  felder: [],
-  produkte: { an: false, liste: [] },
-  prof: { max: 0 },
-  profile: T.PROFILE,
-  std: 'offen',
-  tage: {},
-  web: false,
-  setup: 0,
-  salon: {
-    name: 'Mein Betrieb',
-    slogan: '',
-    ueber: '',
-    taetigkeit: '',
-    kammer: '',
-    owner: '',
-    street: '',
-    city: '',
-    phone: '',
-    whatsapp: '',
-    email: '',
-    uid: '',
-  },
-  look: { design: 'shadcn', farbe: F.STANDARD, icon: 'calendar-days', logo: 0, titel: 0, titelPos: 50, portrait: 0 },
-  sprachen: { std: 'de', an: ['de'] },
-  mail: { from: '', ok: false, aus: false },
-  dep: { on: false, amount: 20 },
-  wa: { on: false, phoneId: '', wabaId: '' },
-  bot: { site: '' },
-  base: '',
-  concierge: { an: false, phone: '', adr: true, weg: 'wa' },
-  sperrliste: [],
-  anfrageFrist: 48,
-  adrSpaet: false,
-  aboNeutral: false,
-  uebersetzen: true,
-};
-// Einstellungen aus Version 1 (nur Friseur, Deutsch und Türkisch, eine Dauer für alles) in die heutige Form bringen
-const ICONS = Object.fromEntries(B.BRANCHEN[0].services.map(s => [s.id, s.icon]));
-const ausV1 = ({ dur = 60, ...c }) => ({
-  ...c,
-  v: 2,
-  branche: 'friseur',
-  slot: dur,
-  setup: c.setup >= 5 ? 9 : c.setup ? c.setup + 1 : 0,
-  look: { design: 'shadcn', farbe: '#2546c7', icon: 'scissors', logo: 0 },
-  sprachen: { std: 'de', an: ['de', 'tr'] },
-  salon: { name: 'Friseur', taetigkeit: B.BRANCHEN[0].taetigkeit, kammer: B.BRANCHEN[0].kammer, ...c.salon },
-  wa: { ...c.wa, on: false }, // die Vorlagen heißen jetzt anders
-  services: (c.services?.length ? c.services : B.BRANCHEN[0].services).map(s => ({
-    puf: 0,
-    ab: false,
-    ort: 'hier',
-    info: '',
-    icon: ICONS[s.id] || 'scissors',
-    ...s,
-    dur: null,
-  })),
-});
-const SECRETS = ['resend', 'stripe', 'stripeHook', 'wa', 'bot', 'resendHook'];
-const HOOK = /^whsec_[A-Za-z0-9+/]{16,}=*$/; // Schlüssel, mit dem Resend seine Meldungen unterschreibt
-const MEINE = 5; // so viele kommende Termine merkt sich ein Browser
-const CFG_ZU = ['sperrliste', 'concierge']; // Einstellungen, die verschlüsselt gespeichert werden
-const LESBAR = ['pay', 'dur', 'plan']; // was von einem Termin neben Tag, Uhrzeit, Stand und Frist lesbar gespeichert wird
-const BEISEITE_TAGE = 180; // so lange bleiben Daten eines verlorenen Schlüssels höchstens liegen
-const KI_AM_TAG = 150,
-  KI_ZUGLEICH = 3,
-  KI_VERSUCHE = 3; // Übersetzungen am Tag (je zwei Anfragen), Sprachen gleichzeitig, und wie oft ein Text versucht wird, bevor das Original stehen bleibt
-const NACHFRIST = 14; // so viele Tage nach dem passenden Tag verfällt eine Erinnerung, die nicht verschickt werden konnte
-// Am Telefon geklärt heißt: Der Kunde kennt Termin, Zeit und Dauer. Dann erledigen sich alle drei Nachrichten auf einmal.
-const GEKLAERT = ['steht', 'verschoben', 'laenger'];
-const WA_KINDS = ['bestaetigen', 'steht', 'erinnerung', 'verschoben', 'laenger', 'vorschlag', 'absage', 'abgesagt'],
-  WA_EXTRA = ['laenger', 'vorschlag', 'absage']; // fehlt nur für diese die Freigabe, läuft alles andere weiter
-
-const HALT = {
-  neu: 'Für die Kundendaten gibt es noch keinen Schlüssel.',
-  fehlt: 'Der Schlüssel für die Kundendaten fehlt.',
-  ungueltig: 'Der Schlüssel für die Kundendaten ist nicht vollständig.',
-  falsch: 'Der Schlüssel für die Kundendaten passt nicht.',
-  umstellung: 'Die Kundendaten ließen sich nicht verschlüsseln.',
-};
-
-const FELDER = /\{(name|wann|leistung|alt|bis|dauer|bisher|ende)\}/g; // was in einer WhatsApp-Vorlage stehen kann
-
-class Nein extends Error {
-  constructor(text, status = 400, more = {}) {
-    super(text);
-    this.status = status;
-    this.more = more;
-  }
-}
-const must = (ok, text, status, more) => {
-  if (!ok) throw new Nein(text, status, more);
-};
-// Meldungen für Kunden: der Browser zeigt sie über den Schlüssel in der Sprache des Kunden
-const kunde = (ok, key, status, more = {}) => {
-  if (!ok) throw new Nein(S.fuelle(DE[key], more), status, { key, ...more });
-};
-const json = (x, status = 200, headers = {}) =>
-  Response.json(x, {
-    status,
-    headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
-  });
-const bildAntwort = l =>
-  new Response(
-    Uint8Array.from(atob(l.b64), x => x.charCodeAt(0)),
-    {
-      headers: {
-        'Content-Type': l.typ,
-        'Cache-Control': 'public, max-age=31536000',
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'",
-      },
-    },
-  );
-const bildAus = (x, max) => {
-  const m = String(x || '').match(/^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/]+=*)$/);
-  must(m && m[2].length < max, 'Das Bild ist zu groß oder kein PNG, JPG oder WebP.');
-  return { typ: m[1], b64: m[2] };
-};
-const str = (x, n) =>
-  String(x ?? '')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .trim()
-    .slice(0, n);
-const isDay = d =>
-  /^\d{4}-\d\d-\d\d$/.test(d) &&
-  !Number.isNaN(Date.parse(d)) &&
-  new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
-const isMail = x => /^[^\s@<>"',;:]+@[^\s@<>"',;:]+\.[^\s@<>"',;:]{2,}$/.test(x) && x.length <= 120;
-const isMin = (x, step) => Number.isInteger(x) && x >= 0 && x <= 1440 && x % step === 0;
-const sqlListe = l => l.map(x => `'${x}'`).join(); // nur für feste Listen aus dem Code
-const str2 = (x, n) => {
-  const s = String(x ?? '');
-  must(s.length <= n, 'Dieser Text ist zu lang.');
-  return s;
-};
+import { FORMAT, KENNZEICHEN } from './sicherung.js';
+import { gueltig, istZu, tresor } from './tresor.js';
+import { KI_PAKET } from './uebersetzer.js';
+import { VERSION } from './version.js';
+import { B, F, Kunden, N, S, Suche, T } from './salon/gemeinsam.js';
+import {
+  bildAntwort,
+  bildAus,
+  DAY,
+  HOUR,
+  isDay,
+  isMail,
+  isMin,
+  json,
+  kunde,
+  MIN,
+  must,
+  Nein,
+  str,
+  str2,
+} from './salon/hilfen.js';
+import { Speicher, sqlListe } from './salon/speicher.js';
+import { PERSONEN, TABELLEN } from './salon/tabellen.js';
+import {
+  BEISEITE_TAGE,
+  CFG_ZU,
+  FELDER,
+  GEKLAERT,
+  HALT,
+  HOLD,
+  HOOK,
+  KEEP_DAYS,
+  KEEP_PAID_DAYS,
+  KI_AM_TAG,
+  KI_VERSUCHE,
+  KI_ZUGLEICH,
+  MAX_HOLDS,
+  MAX_OPEN,
+  MAX_REQ,
+  MAX_SOCKETS,
+  MAX_VERIFY,
+  MEINE,
+  NACHFRIST,
+  SECRETS,
+  SESSION,
+  START,
+  VERIFY,
+  WA_EXTRA,
+  WA_KINDS,
+} from './salon/vorgaben.js';
 
 export class Salon extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.sql = ctx.storage.sql;
-    this.sql.exec(ANLEGEN);
+    this.speicher = new Speicher(ctx.storage.sql, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.laeufe = new Set(); // E-Mails, die gerade an Resend gehen
     this.halt = this.aufschliessen();
@@ -197,15 +74,15 @@ export class Salon extends DurableObject {
   // neu (noch nie einer angelegt), fehlt, ungueltig (kein vollständiger Schlüssel), falsch oder umstellung. Dann wird nichts gelesen, gespeichert, gelöscht oder verschickt.
   aufschliessen() {
     const k = this.env.KUNDEN_SCHLUESSEL,
-      probe = this.get('schluesselProbe');
+      probe = this.speicher.get('schluesselProbe');
     let grund = null;
     if (!k) grund = probe ? 'fehlt' : 'neu';
     else if (!gueltig(k)) grund = 'ungueltig';
     else {
-      this.tresor = tresor(k);
+      this.speicher.tresor = tresor(k);
       if (probe) {
         try {
-          if (this.tresor.auf('probe', probe) !== 'passt') grund = 'falsch';
+          if (this.speicher.tresor.auf('probe', probe) !== 'passt') grund = 'falsch';
         } catch {
           grund = 'falsch';
         }
@@ -236,47 +113,47 @@ export class Salon extends DurableObject {
         );
       if (k(a) !== k(b)) throw new Error('Ein Eintrag war nach dem Verschlüsseln nicht gleich.');
     };
-    for (const r of this.sql.exec('SELECT * FROM termine').toArray()) {
-      const b = this.row(r);
-      this.save(b);
-      gleich(this.byId(b.id), b);
+    for (const r of this.speicher.sql.exec('SELECT * FROM termine').toArray()) {
+      const b = this.speicher.row(r);
+      this.speicher.save(b);
+      gleich(this.speicher.byId(b.id), b);
     }
-    for (const r of this.sql.exec('SELECT * FROM wieder').toArray()) {
-      const w = this.wiederZeile(r);
-      this.merke(w);
+    for (const r of this.speicher.sql.exec('SELECT * FROM wieder').toArray()) {
+      const w = this.speicher.wiederZeile(r);
+      this.speicher.merke(w);
       gleich(
-        this.vorgemerkt().find(x => x.id === w.id),
+        this.speicher.vorgemerkt().find(x => x.id === w.id),
         w,
       );
     }
-    const c = this.get('cfg');
+    const c = this.speicher.get('cfg');
     if (c) {
-      this.legeCfg(c);
-      gleich(this.leseCfg(), c);
+      this.speicher.legeCfg(c);
+      gleich(this.speicher.leseCfg(), c);
     }
-    const abo = this.get('abo');
+    const abo = this.speicher.get('abo');
     if (abo) {
-      this.setAbo(abo);
-      gleich(this.aboSchluessel(), abo);
+      this.speicher.setAbo(abo);
+      gleich(this.speicher.aboSchluessel(), abo);
     }
-    this.set('schluesselProbe', this.tresor.zu('probe', 'passt'));
+    this.speicher.set('schluesselProbe', this.speicher.tresor.zu('probe', 'passt'));
   }
   // Solange die App angehalten ist: Der Betrieb kann sich anmelden, erfährt den Grund und kann sich selbst helfen. Kunden erfahren nur, wie sie ihn erreichen.
   async angehalten(req, p, post) {
     if (p === '/api/login' && post) return await this.login(await this.rumpf(req, 20000), req);
     if (p === '/api/start' && post) return await this.start(await this.rumpf(req, 20000), req);
     if (!p.startsWith('/api/admin')) {
-      const s = this.get('cfg')?.salon || {};
+      const s = this.speicher.get('cfg')?.salon || {};
       return json({ error: 'schluessel', name: s.name || '', phone: s.phone || '' }, 503);
     }
-    if (!(await this.session(req))) return json({ error: 'login', fresh: !this.get('passwort') }, 401);
+    if (!(await this.session(req))) return json({ error: 'login', fresh: !this.speicher.get('passwort') }, 401);
     if (p === '/api/admin/schluessel' && post) return await this.weiter(await this.rumpf(req, 20000));
     return json({ error: 'schluessel', grund: this.halt, text: HALT[this.halt], worker: this.env.NAME || '' }, 503);
   }
   // Der alte Schlüssel ist verloren, bei Cloudflare liegt ein neuer. Was der alte verschlüsselt hat, wird beiseitegelegt oder gelöscht, danach geht es weiter.
   // Wer das auslöst, tippt ein Wort und den neuen Schlüssel. Damit ist sicher, dass er ihn hat.
   async weiter(x) {
-    must(this.limit('schluessel', 30, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
+    must(this.speicher.limit('schluessel', 30, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
     const weg = x.alt === 'loeschen',
       passt = await K.same(str(x.schluessel, 80), this.env.KUNDEN_SCHLUESSEL || '');
     must(
@@ -292,13 +169,13 @@ export class Salon extends DurableObject {
     this.ctx.storage.transactionSync(() => {
       const satz = 'a' + K.random(6),
         jetzt = Date.now(),
-        heute = this.now().d,
-        probe = this.get('schluesselProbe'),
+        heute = this.speicher.now().d,
+        probe = this.speicher.get('schluesselProbe'),
         belegt = [];
       let termine = 0;
       const lege = (art, id, d, st, pay, data) => {
         if (!weg)
-          this.sql.exec(
+          this.speicher.sql.exec(
             'INSERT INTO beiseite (satz, art, id, d, st, pay, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
             satz,
             art,
@@ -309,7 +186,7 @@ export class Salon extends DurableObject {
             data,
           );
       };
-      for (const r of this.sql.exec("SELECT * FROM termine WHERE st <> 'hold'").toArray()) {
+      for (const r of this.speicher.sql.exec("SELECT * FROM termine WHERE st <> 'hold'").toArray()) {
         const { pay, dur, plan } = JSON.parse(r.data);
         lege('termin', r.id, r.d, r.st, pay, JSON.stringify(r));
         termine++;
@@ -333,27 +210,28 @@ export class Salon extends DurableObject {
       }
       for (const { name, art } of PERSONEN)
         if (name !== 'termine')
-          for (const r of this.sql.exec(`SELECT * FROM ${name}`).toArray())
+          for (const r of this.speicher.sql.exec(`SELECT * FROM ${name}`).toArray())
             lege(art, r.id, heute, '', null, JSON.stringify(r));
-      const c = this.get('cfg', {});
+      const c = this.speicher.get('cfg', {});
       for (const k of CFG_ZU)
         if (istZu(c[k])) {
           lege('cfg', k, heute, '', null, JSON.stringify(c[k]));
           delete c[k];
         }
-      const ks = this.get('kennung');
+      const ks = this.speicher.get('kennung');
       if (ks) {
         lege('kennung', 'kennung', heute, '', null, JSON.stringify(ks));
-        this.del('kennung');
+        this.speicher.del('kennung');
       }
-      this.set('cfg', c);
-      this.del('abo'); // der Abo-Link war mit dem alten Schlüssel verschlüsselt und wird neu erzeugt
-      for (const { name } of PERSONEN) this.sql.exec(`DELETE FROM ${name}`);
-      this.sql.exec("DELETE FROM ausgang WHERE art <> 'refund'");
+      this.speicher.set('cfg', c);
+      this.speicher.del('abo'); // der Abo-Link war mit dem alten Schlüssel verschlüsselt und wird neu erzeugt
+      for (const { name } of PERSONEN) this.speicher.sql.exec(`DELETE FROM ${name}`);
+      this.speicher.sql.exec("DELETE FROM ausgang WHERE art <> 'refund'");
       // Die Kunden kommen trotzdem. Deshalb bleiben ihre Zeiten belegt, auch wenn niemand mehr lesen kann, wer es ist.
-      for (const b of belegt) this.save(b);
-      if (!weg) this.set('beiseite', [...this.get('beiseite', []), { satz, am: jetzt, probe, termine }]);
-      this.set('schluesselProbe', this.tresor.zu('probe', 'passt'));
+      for (const b of belegt) this.speicher.save(b);
+      if (!weg)
+        this.speicher.set('beiseite', [...this.speicher.get('beiseite', []), { satz, am: jetzt, probe, termine }]);
+      this.speicher.set('schluesselProbe', this.speicher.tresor.zu('probe', 'passt'));
     });
     this.halt = null;
     this.back = null;
@@ -363,7 +241,7 @@ export class Salon extends DurableObject {
   }
   // Der alte Schlüssel ist wieder da: beiseitegelegte Daten lesen und mit dem heutigen Schlüssel neu verschlüsseln. Den alten braucht danach niemand mehr.
   zurueckholen(schluessel) {
-    const l = this.get('beiseite', []);
+    const l = this.speicher.get('beiseite', []);
     let alt = null,
       satz = null;
     if (gueltig(schluessel)) {
@@ -381,28 +259,31 @@ export class Salon extends DurableObject {
     });
     return this.ctx.storage.transactionSync(() => {
       const teile = art =>
-          this.sql
+          this.speicher.sql
             .exec('SELECT id, data FROM beiseite WHERE satz = ? AND art = ?', satz.satz, art)
             .toArray()
             .map(r => [r.id, JSON.parse(r.data)]),
-        neu = teile('termin').map(([, r]) => this.row(r, alt)),
+        neu = teile('termin').map(([, r]) => this.speicher.row(r, alt)),
         ids = new Set(neu.map(b => b.id));
-      for (const b of this.rows("st = 'ok'")) if (b.src === 'priv' && ids.has(b.statt)) this.drop(b.id); // die Platzhalter
-      for (const { art, lies, dazu } of PERSONEN) for (const [, r] of teile(art)) dazu(this, lies(this, r, alt));
-      for (const [, v] of teile('kennung')) this.set('kennung', this.tresor.zu('kennung', alt.auf('kennung', v)));
+      for (const b of this.speicher.rows("st = 'ok'"))
+        if (b.src === 'priv' && ids.has(b.statt)) this.speicher.drop(b.id); // die Platzhalter
+      for (const { art, lies, dazu } of PERSONEN)
+        for (const [, r] of teile(art)) dazu(this.speicher, lies(this.speicher, r, alt));
+      for (const [, v] of teile('kennung'))
+        this.speicher.set('kennung', this.speicher.tresor.zu('kennung', alt.auf('kennung', v)));
       this.fristen = false;
-      const c = this.cfg(),
+      const c = this.speicher.cfg(),
         cfg = Object.fromEntries(teile('cfg').map(([k, v]) => [k, alt.auf('cfg:' + k, v)])),
         da = new Set(c.sperrliste.map(x => x.phone));
-      this.setCfg({
+      this.speicher.setCfg({
         ...c,
         sperrliste: [...c.sperrliste, ...(cfg.sperrliste || []).filter(x => !da.has(x.phone))],
         concierge: cfg.concierge && !c.concierge.phone ? cfg.concierge : c.concierge,
       });
       this.beiseiteWeg(satz.satz);
       // Inzwischen kann jemand dieselbe Zeit bekommen haben. Beide Termine bleiben stehen, der Betrieb entscheidet.
-      const now = this.now(),
-        rows = this.active(now),
+      const now = this.speicher.now(),
+        rows = this.speicher.active(now),
         doppelt = neu
           .filter(
             b =>
@@ -413,10 +294,10 @@ export class Salon extends DurableObject {
     });
   }
   beiseiteWeg(satz) {
-    this.sql.exec('DELETE FROM beiseite WHERE satz = ?', satz);
-    this.set(
+    this.speicher.sql.exec('DELETE FROM beiseite WHERE satz = ?', satz);
+    this.speicher.set(
       'beiseite',
-      this.get('beiseite', []).filter(x => x.satz !== satz),
+      this.speicher.get('beiseite', []).filter(x => x.satz !== satz),
     );
   }
 
@@ -424,29 +305,22 @@ export class Salon extends DurableObject {
   // Alles, was eine frische Installation zum Weiterarbeiten braucht, in einer Datei. Verschlüsselt mit KUNDEN_SCHLUESSEL, nur die ohnehin öffentlichen Bilder liegen lesbar daneben.
   // Nicht dabei: das Passwort, Anmeldungen und die Schlüssel von Resend, Stripe, Meta und Turnstile. Welche Tabellen dazugehören, steht in src/salon/tabellen.js.
   sicherung() {
-    const alle = t => this.sql.exec(`SELECT * FROM ${t}`).toArray(),
-      werte = like =>
-        Object.fromEntries(
-          this.sql
-            .exec('SELECT k, v FROM werte WHERE k LIKE ?', like)
-            .toArray()
-            .map(r => [r.k, JSON.parse(r.v)]),
-        ),
+    const alle = t => this.speicher.sql.exec(`SELECT * FROM ${t}`).toArray(),
       am = Date.now();
-    const z = this.tresor.zu('sicherung', {
+    const z = this.speicher.tresor.zu('sicherung', {
       am,
-      cfg: this.leseCfg() || {},
-      abo: this.aboSchluessel(),
-      kennung: this.kennungsSchluessel(),
-      sprachen: werte('sprache:%'),
+      cfg: this.speicher.leseCfg() || {},
+      abo: this.speicher.aboSchluessel(),
+      kennung: this.speicher.kennungsSchluessel(),
+      sprachen: this.speicher.werte('sprache:'),
       ...Object.fromEntries(
         Object.entries(TABELLEN)
           .filter(([name, t]) => t.sicherung && name !== 'werte')
-          .map(([name, t]) => [name, t.person ? t.person.alle(this) : alle(name)]),
+          .map(([name, t]) => [name, t.person ? t.person.alle(this.speicher) : alle(name)]),
       ),
-      saetze: this.get('beiseite', []),
+      saetze: this.speicher.get('beiseite', []),
     });
-    this.set('gesichert', am);
+    this.speicher.set('gesichert', am);
     this.push();
     return json(
       {
@@ -454,11 +328,11 @@ export class Salon extends DurableObject {
         format: FORMAT,
         version: VERSION,
         am,
-        bilder: { ...werte('logo'), ...werte('titel'), ...werte('portrait'), ...werte('bild:%') },
+        bilder: this.speicher.werte('logo', 'titel', 'portrait', 'bild:'),
         z,
       },
       200,
-      { 'Content-Disposition': `attachment; filename="termin-sicherung-${this.now().d}.json"` },
+      { 'Content-Disposition': `attachment; filename="termin-sicherung-${this.speicher.now().d}.json"` },
     );
   }
   // Einspielen geht nur, solange es hier noch keine Kundendaten gibt. So kann eine Sicherung nie etwas überschreiben.
@@ -466,8 +340,8 @@ export class Salon extends DurableObject {
     return (
       Object.entries(TABELLEN).every(
         ([name, { belegt }]) =>
-          !belegt || !this.sql.exec(`SELECT 1 FROM ${name} WHERE ${belegt} LIMIT 1`).toArray().length,
-      ) && !this.cfg().sperrliste.length
+          !belegt || !this.speicher.sql.exec(`SELECT 1 FROM ${name} WHERE ${belegt} LIMIT 1`).toArray().length,
+      ) && !this.speicher.cfg().sperrliste.length
     );
   }
   async einspielen({ datei: f, schluessel }) {
@@ -476,7 +350,7 @@ export class Salon extends DurableObject {
       'Hier gibt es schon Kundendaten. Eine Sicherung lässt sich nur in eine frische Installation einspielen, damit nichts überschrieben wird.',
       409,
     );
-    must(this.limit('schluessel', 30, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
+    must(this.speicher.limit('schluessel', 30, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
     must(f?.art === KENNZEICHEN && istZu(f.z), 'Das ist keine Sicherung dieser App.', 400, { field: 'datei' });
     must(
       f.format === FORMAT,
@@ -490,7 +364,7 @@ export class Salon extends DurableObject {
     });
     let x;
     try {
-      x = (k ? tresor(k) : this.tresor).auf('sicherung', f.z);
+      x = (k ? tresor(k) : this.speicher.tresor).auf('sicherung', f.z);
     } catch {
       throw new Nein(
         k
@@ -503,7 +377,7 @@ export class Salon extends DurableObject {
     const lege = (t, l) => {
       for (const r of l) {
         const s = Object.keys(r);
-        this.sql.exec(`INSERT INTO ${t} (${s.join()}) VALUES (${s.map(() => '?')})`, ...Object.values(r));
+        this.speicher.sql.exec(`INSERT INTO ${t} (${s.join()}) VALUES (${s.map(() => '?')})`, ...Object.values(r));
       }
     };
     this.ctx.storage.transactionSync(() => {
@@ -511,23 +385,23 @@ export class Salon extends DurableObject {
         if (!sicherung || name === 'werte') continue;
         const l = x[name] || []; // eine ältere Sicherung kennt neuere Tabellen noch nicht
         // Die Frist einer Anfrage beginnt neu, sonst liefen alle auf einmal ab
-        if (person) for (const r of l) person.lege(this, r.st === 'req' ? { ...r, until: null } : r);
+        if (person) for (const r of l) person.lege(this.speicher, r.st === 'req' ? { ...r, until: null } : r);
         else lege(name, name === 'ausgang' ? l.filter(r => r.art === 'refund') : l);
       }
-      this.set('beiseite', x.saetze);
-      for (const [k, v] of Object.entries(x.sprachen)) if (k.startsWith('sprache:')) this.set(k, v);
+      this.speicher.set('beiseite', x.saetze);
+      for (const [k, v] of Object.entries(x.sprachen)) if (k.startsWith('sprache:')) this.speicher.set(k, v);
       for (const [k, v] of Object.entries(f.bilder || {}))
         if (/^(logo|titel|portrait|bild:[a-z][a-z0-9_-]{0,30})$/.test(k))
-          this.set(
+          this.speicher.set(
             k,
             !k.startsWith('bild:') ? this.bildOk(v) : { gross: this.bildOk(v?.gross), klein: this.bildOk(v?.klein) },
           );
-      if (x.abo) this.setAbo(x.abo);
-      this.set('kennung', this.tresor.zu('kennung', x.kennung));
-      this.set('sv', this.get('sv', 0) + 1);
+      if (x.abo) this.speicher.setAbo(x.abo);
+      this.speicher.set('kennung', this.speicher.tresor.zu('kennung', x.kennung));
+      this.speicher.texteNeu();
       // Online-Buchung bleibt aus: Was nach der Sicherung gebucht wurde, fehlt hier, und seine Zeit sähe frei aus. Die Adresse der App trägt sich beim nächsten Öffnen neu ein.
-      this.setCfg({ ...x.cfg, web: false, base: '' });
-      this.del('tag');
+      this.speicher.setCfg({ ...x.cfg, web: false, base: '' });
+      this.speicher.del('tag');
       // Was damals noch nicht verschickt war, geht nicht von selbst raus. Vielleicht kam es noch an. Der Betrieb entscheidet.
       for (const r of x.ausgang) {
         const { kind } = JSON.parse(r.data);
@@ -554,145 +428,21 @@ export class Salon extends DurableObject {
     const { typ, b64 } = bildAus(`data:${b?.typ};base64,${b?.b64}`, 400000);
     return { typ, b64 };
   }
-
-  /* ---------- Speicher ---------- */
-  get(k, def = null) {
-    const r = this.sql.exec('SELECT v FROM werte WHERE k = ?', k).toArray()[0];
-    return r ? JSON.parse(r.v) : def;
-  }
-  set(k, v) {
-    this.sql.exec(
-      'INSERT INTO werte (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v',
-      k,
-      JSON.stringify(v),
-    );
-  }
-  del(k) {
-    this.sql.exec('DELETE FROM werte WHERE k = ?', k);
-  }
-  cfg() {
-    let c = this.leseCfg();
-    if (c && !c.v) {
-      c = ausV1(c);
-      this.legeCfg(c);
-    }
-    const r = { ...START, ...c };
-    for (const k of ['salon', 'mail', 'dep', 'wa', 'bot', 'prof', 'look', 'sprachen', 'produkte', 'concierge'])
-      r[k] = { ...START[k], ...c?.[k] };
-    // Bis Version 2.7 gab es statt der Profile nur eine Tageszeit für alle Wochen
-    const { part, ...prof } = r.prof;
-    r.prof = prof;
-    if (!c?.profile) r.std = { am: 'vormittag', pm: 'nachmittag' }[part] || 'offen';
-    return r;
-  }
-  // Gesperrte Kunden und der Concierge stehen in den Einstellungen, sind aber Daten über Personen
-  legeCfg(c) {
-    const n = { ...c };
-    for (const k of CFG_ZU) if (n[k] !== undefined) n[k] = this.tresor.zu('cfg:' + k, n[k]);
-    this.set('cfg', n);
-  }
-  leseCfg() {
-    const c = this.get('cfg');
-    if (c) for (const k of CFG_ZU) if (istZu(c[k])) c[k] = this.tresor.auf('cfg:' + k, c[k]);
-    return c;
-  }
-  setCfg(c) {
-    this.legeCfg(c);
-    T.configure(c);
-  }
-  // Der Abo-Link öffnet alle Termine samt Namen, der Schlüssel darin zählt deshalb wie Kundendaten
-  aboSchluessel() {
-    const v = this.get('abo');
-    return istZu(v) ? this.tresor.auf('abo', v) : v;
-  }
-  setAbo(v) {
-    this.set('abo', this.tresor.zu('abo', v));
-  }
-  // In der Datenbank lesbar sind nur Tag, Uhrzeit, Dauer, Stand, Frist und ob bezahlt wurde. Alles andere steckt verschlüsselt in z, auch neue Felder von selbst.
-  row(r, t = this.tresor) {
-    if (!r) return r;
-    const { z, ...rest } = JSON.parse(r.data),
-      { token = r.token, ...data } = z ? { ...t.auf('termine:' + r.id, z), ...rest } : rest;
-    return { ...data, id: r.id, token, d: r.d, s: r.s, st: r.st, until: r.until };
-  }
-  rows(where = '1', ...a) {
-    return this.sql
-      .exec(`SELECT * FROM termine WHERE ${where} ORDER BY d, s`, ...a)
-      .toArray()
-      .map(r => this.row(r));
-  }
-  // In der Spalte token steht nur eine Kennung. Wer die Datenbank liest, kann damit keinen persönlichen Link öffnen.
-  byToken(t) {
-    return this.rows('token = ?', this.tresor.kennung('token', String(t)))[0];
-  }
-  byId(id) {
-    return this.rows('id = ?', String(id))[0];
-  }
-  save(b) {
-    const { id, token, d, s, st, until, ...data } = b;
-    this.sql.exec(
-      'INSERT INTO termine (id, token, d, s, st, until, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET token = excluded.token, d = excluded.d, s = excluded.s, st = excluded.st, until = excluded.until, data = excluded.data',
-      id,
-      token ? this.tresor.kennung('token', token) : null,
-      d,
-      s,
-      st,
-      until ?? null,
-      JSON.stringify({
-        ...Object.fromEntries(LESBAR.map(k => [k, data[k]])),
-        z: this.tresor.zu('termine:' + id, { ...data, token: token ?? null }),
-      }),
-    );
-    return b;
-  }
-  drop(id) {
-    this.sql.exec('DELETE FROM termine WHERE id = ?', id);
-  }
-  active(now = this.now()) {
-    return this.rows('d >= ?', now.d).filter(T.active);
-  }
-  now() {
-    return T.wien(Date.now());
-  }
-  async secret(name) {
-    const v = this.get('geheim:' + name);
-    return v && K.unseal(this.env.APP_SECRET, v);
-  }
-  has(name) {
-    return this.get('geheim:' + name) != null;
-  }
   begin() {
     // Abgelaufene Reservierungen verschwinden sofort. Offene Zahlungen erst, wenn Stripe die Zahlungsseite geschlossen hat.
-    const n = this.sql.exec(
-      `DELETE FROM termine WHERE st IN (${sqlListe(VERFAELLT)}) AND until <= ?`,
-      Date.now(),
-    ).rowsWritten;
-    const c = this.cfg();
+    const n = this.speicher.verfalleneWeg();
+    const c = this.speicher.cfg();
     T.configure(c);
     // Anfragen aus Versionen vor 2.25 haben noch keine Frist. Sie zählt ab jetzt, damit nach dem Update keine sofort abläuft.
     if (!this.fristen) {
       this.fristen = true;
-      for (const b of this.rows("st = 'req' AND until IS NULL")) this.save({ ...b, until: this.anfrageBis(b, c) });
+      for (const b of this.speicher.rows("st = 'req' AND until IS NULL"))
+        this.speicher.save({ ...b, until: this.anfrageBis(b, c) });
     }
-    const aus = this.rows("st IN ('vor', 'req') AND until <= ?", Date.now());
+    const aus = this.speicher.rows("st IN ('vor', 'req') AND until <= ?", Date.now());
     for (const b of aus) this.verfallen(b);
     if (n || aus.length) this.push(c);
     return c;
-  }
-  // Bremse gegen Massenzugriffe: höchstens max Versuche je Schlüssel und Zeitraum
-  limit(k, max, ms) {
-    const t = Date.now(),
-      r = this.sql.exec('SELECT n, bis FROM bremse WHERE k = ?', k).toArray()[0],
-      live = r && r.bis > t;
-    const n = live ? r.n + 1 : 1;
-    if (n > max) return false;
-    this.sql.exec(
-      'INSERT INTO bremse (k, n, bis) VALUES (?, ?, ?) ON CONFLICT (k) DO UPDATE SET n = excluded.n, bis = excluded.bis',
-      k,
-      n,
-      live ? r.bis : t + ms,
-    );
-    return true;
   }
   async who(req) {
     // gekürzter, verschlüsselter Schlüssel statt der IP-Adresse selbst
@@ -704,14 +454,13 @@ export class Salon extends DurableObject {
 
   /* ---------- Sprachen ---------- */
   eigen(code) {
-    return this.get('sprache:' + code);
+    return this.speicher.get('sprache:' + code);
   }
   // Alle Sprachen, mitgelieferte und eigene. Bei Deutsch zeigt die Flagge das Land des Betriebs.
-  sprachen(c = this.cfg()) {
+  sprachen(c = this.speicher.cfg()) {
     const l = Object.values(PAKETE).map(p => ({ ...p.meta, dabei: true }));
-    for (const r of this.sql.exec("SELECT v FROM werte WHERE k LIKE 'sprache:%'").toArray()) {
-      const p = JSON.parse(r.v),
-        i = l.findIndex(x => x.code === p.meta.code);
+    for (const p of Object.values(this.speicher.werte('sprache:'))) {
+      const i = l.findIndex(x => x.code === p.meta.code);
       if (i < 0) l.push({ ...p.meta, dabei: false });
       else l[i] = { ...l[i], ...p.meta, geaendert: Object.keys(p.texte).length > 0 };
     }
@@ -720,7 +469,7 @@ export class Salon extends DurableObject {
     );
   }
   // Texte einer Sprache: eigene Änderungen vor dem mitgelieferten Paket, dann die KI. Was fehlt, bleibt in der Standardsprache
-  texte(code, c = this.cfg(), luecken) {
+  texte(code, c = this.speicher.cfg(), luecken) {
     const da = x => PAKETE[x] || this.eigen(x),
       namen = B.inhalte(c),
       eins = x => {
@@ -749,7 +498,7 @@ export class Salon extends DurableObject {
      Läuft nach dem Speichern im Hintergrund. Speichern, Anzeigen und Buchen warten nie darauf. Klappt sie nicht, sehen Kunden das Original.
      Unter „ki:<Sprache>“ steht zu jedem Text das Original, aus dem er entstanden ist. Ändert es sich, gilt die Übersetzung von selbst nicht mehr. */
   ki(code) {
-    return this.get('ki:' + code, {});
+    return this.speicher.get('ki:' + code, {});
   }
   kiQuelle(code, c) {
     return { ...(PAKETE[code] ? {} : { 'wahl.ki': DE['wahl.ki'] }), ...B.inhalte(c) };
@@ -770,7 +519,7 @@ export class Salon extends DurableObject {
       : [];
   }
   kiOffen(c) {
-    const sv = this.get('sv', 0);
+    const sv = this.speicher.get('sv', 0);
     if (this.kiMerk?.sv === sv) return this.kiMerk.l;
     const l = this.kiZiele(c)
       .map(code => {
@@ -806,12 +555,12 @@ export class Salon extends DurableObject {
   }
   async kiRunde() {
     for (let i = 0; i < 80; i++) {
-      const c = this.cfg(),
+      const c = this.speicher.cfg(),
         l = this.kiOffen(c),
-        stand = this.get('kiStand');
+        stand = this.speicher.get('kiStand');
       if (!l.length) {
         if (stand) {
-          this.del('kiStand');
+          this.speicher.del('kiStand');
           this.push(c);
         }
         break;
@@ -822,7 +571,7 @@ export class Salon extends DurableObject {
         .map(r => r.reason);
       if (!fehler.length) {
         if (stand) {
-          this.del('kiStand');
+          this.speicher.del('kiStand');
           this.push();
         }
         continue;
@@ -830,7 +579,7 @@ export class Salon extends DurableObject {
       const n = (stand?.n || 0) + 1,
         voll = fehler.some(e => e.code === 'kontingent');
       if (!fehler.every(e => e instanceof D.DienstFehler)) console.error('Übersetzung: ' + fehler[0]?.name);
-      this.set('kiStand', {
+      this.speicher.set('kiStand', {
         n,
         grund: voll ? 'kontingent' : 'dienst',
         ab: voll ? D.neuerTag() + Math.random() * 20 * MIN : Date.now() + MIN * 5 ** Math.min(n, 4),
@@ -841,7 +590,7 @@ export class Salon extends DurableObject {
     await this.wake();
   }
   async kiSprache({ code, keys }, c) {
-    if (!this.limit('ki', KI_AM_TAG, DAY))
+    if (!this.speicher.limit('ki', KI_AM_TAG, DAY))
       throw new D.DienstFehler('Für heute sind es genug Übersetzungen.', 429, 'kontingent');
     const q = this.kiQuelle(code, c),
       texte = Object.fromEntries(keys.slice(0, KI_PAKET).map(k => [k, q[k]])),
@@ -852,17 +601,17 @@ export class Salon extends DurableObject {
         c.salon.taetigkeit,
       );
     // Inzwischen kann der Betrieb weitergearbeitet haben. Behalten wird, was noch zum Original passt.
-    const jetzt = this.kiQuelle(code, this.cfg()),
+    const jetzt = this.kiQuelle(code, this.speicher.cfg()),
       ki = Object.fromEntries(Object.entries(this.ki(code)).filter(([k, x]) => x.von === jetzt[k]));
     for (const [k, von] of Object.entries(texte))
       if (jetzt[k] === von) ki[k] = gut[k] ? { von, text: gut[k] } : { von, nein: (ki[k]?.nein || 0) + 1 };
-    this.set('ki:' + code, ki);
-    this.set('sv', this.get('sv', 0) + 1);
+    this.speicher.set('ki:' + code, ki);
+    this.speicher.texteNeu();
     this.push();
   }
   // Für die Verwaltung: ein Angebot in allen Sprachen, und woher der Text stammt. eigen: vom Betrieb, ki: automatisch, fest: mitgeliefert, null: Kunden sehen das Original
   uebersetzungen(id) {
-    const c = this.cfg(),
+    const c = this.speicher.cfg(),
       s = c.services.find(x => x.id === id);
     must(s, 'Dieses Angebot gibt es nicht.', 404);
     const an = c.sprachen.an.filter(x => x !== c.sprachen.std && !(/^de/.test(c.sprachen.std) && /^de/.test(x)));
@@ -902,7 +651,7 @@ export class Salon extends DurableObject {
       }
     return c.sprachen.std;
   }
-  paket(code, c = this.cfg()) {
+  paket(code, c = this.speicher.cfg()) {
     const meta = this.sprachen(c).find(x => x.code === code);
     must(meta, 'Diese Sprache gibt es nicht.', 404);
     const v = vorlage(c),
@@ -950,7 +699,7 @@ export class Salon extends DurableObject {
       // Abmelden geht auch direkt aus dem Mailprogramm (List-Unsubscribe), deshalb ohne Prüfung der Herkunft. Der Schlüssel im Link reicht.
       const ab = p.match(/^\/api\/aus\/([0-9a-f]{32})$/);
       if (ab && post && !this.halt) {
-        must(this.limit('aus:' + (await this.who(req)), 60, HOUR), DE['fehler.versuche'], 429, {
+        must(this.speicher.limit('aus:' + (await this.who(req)), 60, HOUR), DE['fehler.versuche'], 429, {
           key: 'fehler.versuche',
         });
         await this.abmelden(ab[1]);
@@ -974,19 +723,19 @@ export class Salon extends DurableObject {
         return json({ code, texte: this.texte(code, c), ki: this.kiSichtbar(code, c) });
       }
       if (p === '/api/logo') {
-        const l = this.get('logo');
+        const l = this.speicher.get('logo');
         if (!l) return new Response(null, { status: 404 });
         return bildAntwort(l);
       }
       const eigen = p.match(/^\/api\/foto\/(titel|portrait)$/)?.[1];
       if (eigen) {
-        const l = this.get(eigen);
+        const l = this.speicher.get(eigen);
         return l ? bildAntwort(l) : new Response(null, { status: 404 });
       }
       const foto = p.match(/^\/api\/bild\/([a-z][a-z0-9_-]{0,30})$/);
       if (foto) {
         // Bild zu einem Angebot, mit ?k=1 die kleine Fassung für die Auswahl
-        const l = this.get('bild:' + foto[1]);
+        const l = this.speicher.get('bild:' + foto[1]);
         if (!l) return new Response(null, { status: 404 });
         return bildAntwort(url.searchParams.has('k') ? l.klein : l.gross);
       }
@@ -1008,7 +757,7 @@ export class Salon extends DurableObject {
       if (p === '/api/login' && post) return await this.login(body, req);
       if (p.startsWith('/api/admin')) {
         const s = await this.session(req);
-        if (!s) return json({ error: 'login', fresh: !this.get('passwort') }, 401);
+        if (!s) return json({ error: 'login', fresh: !this.speicher.get('passwort') }, 401);
         if (p === '/api/admin' && !post) return json(await this.verwaltung(url.origin));
         if (p.startsWith('/api/admin/sprache/') && !post) return json(this.paket(p.slice(19)));
         if (p.startsWith('/api/admin/angebot/') && !post) return json(this.uebersetzungen(p.slice(19)));
@@ -1025,9 +774,9 @@ export class Salon extends DurableObject {
   }
 
   /* ---------- Was Kunden sehen dürfen ---------- */
-  pub(c = this.cfg()) {
-    const now = this.now(),
-      rows = this.active(now),
+  pub(c = this.speicher.cfg()) {
+    const now = this.speicher.now(),
+      rows = this.speicher.active(now),
       full = [];
     // Je Tag nur, welche Hälfte online zu ist, ohne Namen und Zahlen. Tage ohne Einschränkung fehlen.
     const halb = {},
@@ -1073,12 +822,12 @@ export class Salon extends DurableObject {
         .filter(x => c.sprachen.an.includes(x.code))
         .map(({ code, name, flagge }) => ({ code, name, flagge })),
       sprache: c.sprachen.std,
-      sv: this.get('sv', 0),
+      sv: this.speicher.get('sv', 0),
       dep: this.depOn(c) ? c.dep.amount : 0,
       mail: this.mailOn(c),
-      melden: this.mailOn(c) && this.has('resendHook'),
+      melden: this.mailOn(c) && this.speicher.has('resendHook'),
       wa: this.waOn(c),
-      bot: this.has('bot') ? c.bot.site : '',
+      bot: this.speicher.has('bot') ? c.bot.site : '',
       salon: { ...c.salon, ...(c.adrSpaet ? { street: '', owner: '' } : {}) },
     };
   }
@@ -1109,20 +858,20 @@ export class Salon extends DurableObject {
     return !!(b.email && !b.mailTot && this.mailOn(c));
   }
   mailOn(c) {
-    return !!(c.mail.ok && !c.mail.aus && this.has('resend'));
+    return !!(c.mail.ok && !c.mail.aus && this.speicher.has('resend'));
   }
   // Nur an, solange Meta genau die heutigen Texte freigegeben hat
   waOn(c) {
-    if (!c.wa.on || !this.has('wa')) return false;
-    const ok = this.get('waOk', []);
+    if (!c.wa.on || !this.speicher.has('wa')) return false;
+    const ok = this.speicher.get('waOk', []);
     return Array.isArray(ok) && this.vorlagen(c).every(v => WA_EXTRA.includes(v.kind) || ok.includes(v.name));
   }
   waFrei(c) {
-    const ok = this.get('waOk', []);
+    const ok = this.speicher.get('waOk', []);
     return this.waOn(c) ? WA_KINDS.filter(k => this.vorlagen(c).every(v => v.kind !== k || ok.includes(v.name))) : [];
   }
   depOn(c) {
-    return !!(c.dep.on && this.has('stripe') && this.has('stripeHook'));
+    return !!(c.dep.on && this.speicher.has('stripe') && this.speicher.has('stripeHook'));
   }
 
   async live(req) {
@@ -1139,7 +888,7 @@ export class Salon extends DurableObject {
       ws.close();
     } catch {}
   }
-  push(c = this.cfg()) {
+  push(c = this.speicher.cfg()) {
     const send = (tag, x) => {
       for (const ws of this.ctx.getWebSockets(tag))
         try {
@@ -1170,9 +919,9 @@ export class Salon extends DurableObject {
   }
   unhold(hid) {
     if (typeof hid === 'string') {
-      const b = this.byId(hid);
+      const b = this.speicher.byId(hid);
       if (b?.st === 'hold') {
-        this.drop(b.id);
+        this.speicher.drop(b.id);
         this.push();
       }
     }
@@ -1183,21 +932,25 @@ export class Salon extends DurableObject {
   }
   async hold(x, req) {
     const probe = await this.probe(x, req),
-      c = this.cfg(),
+      c = this.speicher.cfg(),
       ip = await this.who(req);
     kunde(c.web || probe, 'fehler.aus', 403);
     this.unhold(x.hid);
-    const now = this.now(),
-      rows = this.active(now),
+    const now = this.speicher.now(),
+      rows = this.speicher.active(now),
       holds = rows.filter(b => b.st === 'hold');
     const svc = T.svc(x.svc);
     kunde(svc && T.angeboten(svc, now), 'fehler.leistung', 409);
     this.slot(x, T.span(svc), c, now, rows, null, svc);
     if (probe) return { hid: null, until: Date.now() + HOLD };
     // Wer zu viel reserviert, darf weiter buchen, blockiert aber niemanden mehr
-    if (holds.length >= MAX_HOLDS || holds.filter(b => b.ip === ip).length >= 3 || !this.limit('hold:' + ip, 60, HOUR))
+    if (
+      holds.length >= MAX_HOLDS ||
+      holds.filter(b => b.ip === ip).length >= 3 ||
+      !this.speicher.limit('hold:' + ip, 60, HOUR)
+    )
       return { hid: null, until: null };
-    const b = this.save({
+    const b = this.speicher.save({
       id: 'h' + K.random(),
       d: x.d,
       s: x.s,
@@ -1214,7 +967,7 @@ export class Salon extends DurableObject {
   }
   async book(x, req) {
     const probe = await this.probe(x, req);
-    let c = this.cfg();
+    let c = this.speicher.cfg();
     const ip = await this.who(req),
       lang = this.waehle(String(x.lang), req, c);
     kunde(c.web || probe, 'fehler.aus', 403);
@@ -1229,11 +982,11 @@ export class Salon extends DurableObject {
     const wmail = via === 'mail' ? email : str(x.wmail, 120).toLowerCase();
     kunde(x.wieder !== true || isMail(wmail), 'fehler.email', 400, { field: via === 'mail' ? 'email' : 'wmail' });
     kunde(!this.gesperrt(phone, c), 'fehler.gesperrt', 403);
-    if (this.has('bot') && c.bot.site)
+    if (this.speicher.has('bot') && c.bot.site)
       kunde(
         await D.turnstile(
           this.env,
-          await this.secret('bot'),
+          await this.speicher.secret('bot'),
           str(x.bot, 3000),
           req.headers.get('CF-Connecting-IP'),
         ).catch(() => false),
@@ -1244,8 +997,8 @@ export class Salon extends DurableObject {
     // Ab hier bis zum Eintragen ohne Wartezeit
     c = this.begin();
     const svc = T.svc(x.svc),
-      now = this.now(),
-      rows = this.active(now),
+      now = this.speicher.now(),
+      rows = this.speicher.active(now),
       held = rows.find(b => b.id === x.hid && b.st === 'hold');
     kunde(svc && T.angeboten(svc, now), 'fehler.leistung', 409);
     const more = this.angaben(x, svc, c);
@@ -1312,22 +1065,16 @@ export class Salon extends DurableObject {
     const busy = 'fehler.andrang';
     if (st === 'req') kunde(rows.filter(b => b.st === 'req').length < MAX_REQ, busy, 429);
     if (st === 'verify' || st === 'pay') kunde(rows.filter(b => b.st === st).length < MAX_VERIFY, busy, 429);
-    if (st === 'verify') kunde(this.limit('verify:alle', 50, DAY), busy, 429);
-    kunde(this.limit('book:' + ip, 15, DAY), busy, 429);
+    if (st === 'verify') kunde(this.speicher.limit('verify:alle', 50, DAY), busy, 429);
+    kunde(this.speicher.limit('book:' + ip, 15, DAY), busy, 429);
     let code = null;
     if (voucher) {
-      kunde(this.limit('code:' + ip, 10, HOUR), 'fehler.versuche', 429, { field: 'code' });
+      kunde(this.speicher.limit('code:' + ip, 10, HOUR), 'fehler.versuche', 429, { field: 'code' });
       code = str(x.code, 20).toUpperCase();
-      kunde(
-        this.sql.exec('UPDATE gutscheine SET benutzt = ? WHERE code = ? AND benutzt IS NULL', Date.now(), code)
-          .rowsWritten > 0,
-        'fehler.code',
-        400,
-        { field: 'code' },
-      );
+      kunde(this.speicher.gutscheinEinloesen(code), 'fehler.code', 400, { field: 'code' });
     }
-    if (held) this.drop(held.id);
-    const b = this.save(neu());
+    if (held) this.speicher.drop(held.id);
+    const b = this.speicher.save(neu());
     let url = null;
     if (st === 'verify') this.notify(b, 'bestaetigen');
     if (st === 'ok') this.notify(b, 'steht');
@@ -1337,7 +1084,7 @@ export class Salon extends DurableObject {
           back = `${c.base || new URL(req.url).origin}/#t=${b.token}`;
         const s = await D.stripe(
           this.env,
-          await this.secret('stripe'),
+          await this.speicher.secret('stripe'),
           'POST',
           '/checkout/sessions',
           {
@@ -1368,10 +1115,10 @@ export class Salon extends DurableObject {
           },
           'co-' + b.id,
         );
-        this.save({ ...b, sid: s.id, url: s.url });
+        this.speicher.save({ ...b, sid: s.id, url: s.url });
         url = s.url;
       } catch (e) {
-        this.drop(b.id);
+        this.speicher.drop(b.id);
         await this.changed();
         throw e;
       }
@@ -1440,7 +1187,7 @@ export class Salon extends DurableObject {
     must(isDay(x.d) && isMin(x.s, 1) && T.svc(x.svc), 'Ungültig.');
     setze(`${c}${x.d}.${x.s}.${encodeURIComponent(x.svc)}${attr}${60 * 86400}`);
     // Der Schlüssel ist der aus dem persönlichen Link. Wer ihn noch nicht hat, weil die Bestätigung fehlt, bekommt ihn hier auch nicht.
-    if (x.t && this.byToken(x.t))
+    if (x.t && this.speicher.byToken(x.t))
       setze(m + [x.t, ...this.meineTokens(req).filter(t => t !== x.t)].slice(0, MEINE).join('.') + mattr + 60 * 86400);
     return r;
   }
@@ -1455,7 +1202,7 @@ export class Salon extends DurableObject {
         .split('.')
         .slice(0, MEINE) || [];
     return l
-      .map(t => this.byToken(t))
+      .map(t => this.speicher.byToken(t))
       .filter(
         b =>
           b && T.toMs(b.d, b.s) > Date.now() && (KOMMEND.includes(b.st) || (b.st === 'off' && b.end?.by !== 'kunde')),
@@ -1491,12 +1238,16 @@ export class Salon extends DurableObject {
     // Was der Kunde nach dem Buchen noch dazunehmen kann, siehe „wunsch“
     const mehr =
       b.src === 'web' && ['ok', 'req'].includes(b.st) && T.toMs(b.d, b.s) > Date.now()
-        ? { frueher: b.d > this.now().d, erinnern: !b.wieder && this.erinnert(T.svc(b.svc), c), mail: !!b.email }
+        ? {
+            frueher: b.d > this.speicher.now().d,
+            erinnern: !b.wieder && this.erinnert(T.svc(b.svc), c),
+            mail: !!b.email,
+          }
         : undefined;
     return {
       mehr,
       wait: !!b.wait,
-      wieder: !!b.wieder || this.vorgemerkt().some(w => w.termin === b.id),
+      wieder: !!b.wieder || this.speicher.vorgemerkt().some(w => w.termin === b.id),
       regel: { von, bis, pause },
       d: b.d,
       s: b.s,
@@ -1516,7 +1267,7 @@ export class Salon extends DurableObject {
       mail: this.mailAn(b, c),
       pay: b.pay,
       amount: b.pay || b.st === 'pay' ? b.amount : 0,
-      halb: T.haelften(c, this.active(), b.d, b.id),
+      halb: T.haelften(c, this.speicher.active(), b.d, b.id),
       until: b.until,
       alt: b.alt || undefined,
       wahl: b.st === 'off' && !!b.end?.wahl,
@@ -1530,12 +1281,12 @@ export class Salon extends DurableObject {
     };
   }
   async mine(token, what, x, post) {
-    let c = this.cfg(),
-      b = this.byToken(token);
+    let c = this.speicher.cfg(),
+      b = this.speicher.byToken(token);
     kunde(b, 'fehler.weg', 404);
     if (b.st === 'pay' && b.sid && !what) {
       await this.checkPay(b).catch(() => {});
-      b = this.byId(b.id) || b;
+      b = this.speicher.byId(b.id) || b;
     }
     if (what === 'termin.ics')
       return new Response(
@@ -1558,17 +1309,17 @@ export class Salon extends DurableObject {
     must(post, 'Nicht erlaubt.', 405);
     if (what === 'vergessen') {
       // Erinnerung an den nächsten Termin abbestellen, auch nach dem Termin. Übliche Zeiten gehören dazu.
-      const wer = await this.wer(b.phone),
-        g = this.gewohntVon(wer, b.svc);
-      if (g) this.ungewohnt(g.id);
-      b = this.byId(b.id);
+      const wer = await this.speicher.wer(b.phone),
+        g = this.speicher.gewohntVon(wer, b.svc);
+      if (g) this.speicher.ungewohnt(g.id);
+      b = this.speicher.byId(b.id);
       kunde(b, 'fehler.weg', 404);
       if (b.wieder) {
         const { wieder, ...r } = b;
-        b = this.save(r);
+        b = this.speicher.save(r);
         this.vergiss(b.id);
       }
-      for (const w of this.vorgemerkt()) if (w.termin === b.id) this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id);
+      for (const w of this.speicher.vorgemerkt()) if (w.termin === b.id) this.speicher.wiederLoeschen(w.id);
       await this.changed();
       return json(this.view(b, c));
     }
@@ -1584,10 +1335,10 @@ export class Salon extends DurableObject {
       // Freiwilliges, das die Seite erst nach dem Buchen anbietet: früher kommen, an den nächsten Termin erinnern
       const { mehr } = this.view(b, c);
       kunde(mehr, 'fehler.geaendert', 409);
-      kunde(this.limit('wunsch:' + b.id, 20, HOUR), 'fehler.versuche', 429);
+      kunde(this.speicher.limit('wunsch:' + b.id, 20, HOUR), 'fehler.versuche', 429);
       const email = b.email || str(x.wmail, 120).toLowerCase();
       kunde(x.wieder !== true || isMail(email), 'fehler.email', 400, { field: 'wmail' });
-      b = this.save({
+      b = this.speicher.save({
         ...b,
         ...(typeof x.wait === 'boolean' && mehr.frueher ? { wait: x.wait } : {}),
         ...(x.wieder === true && mehr.erinnern ? { wieder: { email, seit: Date.now() } } : {}),
@@ -1598,7 +1349,7 @@ export class Salon extends DurableObject {
     }
     if (what === 'confirm') {
       if (b.st === 'verify') {
-        b = this.save({ ...b, st: 'ok', until: null });
+        b = this.speicher.save({ ...b, st: 'ok', until: null });
         this.notify(b, 'steht');
         await this.changed();
       }
@@ -1607,7 +1358,7 @@ export class Salon extends DurableObject {
       kunde(KOMMEND.includes(b.st), 'fehler.geaendert', 409);
       if (b.st === 'pay') {
         await this.expirePay(b);
-        b = this.byId(b.id);
+        b = this.speicher.byId(b.id);
         if (!b) {
           await this.changed();
           return json({ st: 'off', gone: true });
@@ -1615,7 +1366,7 @@ export class Salon extends DurableObject {
         kunde(b.st !== 'pay', 'fehler.zahlung', 409);
       }
       if (b.st === 'verify') {
-        this.drop(b.id);
+        this.speicher.drop(b.id);
         await this.changed();
         return json({ st: 'off', gone: true });
       }
@@ -1632,10 +1383,10 @@ export class Salon extends DurableObject {
     } else if (what === 'move') {
       kunde(b.st === 'ok', 'fehler.geaendert', 409);
       kunde(!this.late(b, c), 'fehler.geaendert', 409);
-      this.slot(x, T.span(b), c, this.now(), this.active(), b.id, this.regel(b));
+      this.slot(x, T.span(b), c, this.speicher.now(), this.speicher.active(), b.id, this.regel(b));
       b = this.move(b, x.d, x.s);
       b.news = 'verschoben';
-      this.save(b);
+      this.speicher.save(b);
       this.notify(b, 'verschoben', { nurAuto: true });
       await this.changed();
     }
@@ -1654,15 +1405,23 @@ export class Salon extends DurableObject {
     }
     // Andere Zeit, auch noch nach der Frist. Die Wochengrenze für Online-Buchungen zählt hier nicht, denn abgesagt hat der Betrieb. Das Buchungsprofil des Tages gilt.
     kunde(b.st === 'vor' || (b.st === 'off' && b.end?.wahl), 'fehler.geaendert', 409);
-    kunde(this.limit('wahl:' + b.id, 20, DAY), 'fehler.versuche', 429);
-    this.slot(x, T.span(b), { ...c, prof: { max: 0 } }, this.now(), this.active(), b.id, this.regel(b));
+    kunde(this.speicher.limit('wahl:' + b.id, 20, DAY), 'fehler.versuche', 429);
+    this.slot(
+      x,
+      T.span(b),
+      { ...c, prof: { max: 0 } },
+      this.speicher.now(),
+      this.speicher.active(),
+      b.id,
+      this.regel(b),
+    );
     return this.fest(b, x.d, x.s, 'gewaehlt');
   }
   // Der neue Termin steht. Nach einer Rückzahlung läuft er ohne Anzahlung weiter.
   fest(b, d, s, news, still = true) {
     const zurueck = b.st === 'off',
       { alt, sperre, extra, ...r } = b;
-    b = this.save({
+    b = this.speicher.save({
       ...r,
       st: 'ok',
       d,
@@ -1682,9 +1441,9 @@ export class Salon extends DurableObject {
     return b;
   }
   knapp(d, s) {
-    return T.toMs(d, s) - Date.now() < this.cfg().cancel * HOUR;
+    return T.toMs(d, s) - Date.now() < this.speicher.cfg().cancel * HOUR;
   }
-  anfrageBis(b, c = this.cfg()) {
+  anfrageBis(b, c = this.speicher.cfg()) {
     return T.anfrageBis(Date.now(), c.anfrageFrist, b.d, b.s);
   }
   // Keine Antwort bis zur Frist, vom Kunden auf einen Vorschlag oder vom Betrieb auf eine Anfrage. Nur wer noch nichts weiß oder Geld zurückbekommt, braucht dazu eine Nachricht.
@@ -1702,7 +1461,7 @@ export class Salon extends DurableObject {
     }
     return e - a < 5
       ? null
-      : this.save({
+      : this.speicher.save({
           id: 'b' + K.random(9),
           d: alt.d,
           s: a,
@@ -1725,7 +1484,7 @@ export class Salon extends DurableObject {
     const m = { ...b.msg };
     delete m.erinnerung;
     if (m.verschoben) delete m.verschoben;
-    return this.save({ ...b, d, s, seq: (b.seq || 0) + 1, wait: false, kulant: false, msg: m });
+    return this.speicher.save({ ...b, d, s, seq: (b.seq || 0) + 1, wait: false, kulant: false, msg: m });
   }
   // how: money, voucher, late (keine Rückgabe), revoke (Widerruf). by: kunde, betrieb oder frist. Eine abgelaufene Anfrage merkt sich frist, dann liest der Kunde, dass niemand abgesagt hat.
   cancel(b, how, by) {
@@ -1736,7 +1495,7 @@ export class Salon extends DurableObject {
       b = { ...r, ...alt, seq: (b.seq || 0) + 1 };
     } // ohne Folgetermin zählt wieder das alte Datum, auch fürs Löschen
     const voucherPaid = b.pay === 'voucher';
-    const c = this.cfg(),
+    const c = this.speicher.cfg(),
       tx = this.texte(b.lang, c),
       preis = this.preis(b.amount || 0, c, b.lang);
     let extra = '',
@@ -1749,19 +1508,14 @@ export class Salon extends DurableObject {
       if (how === 'voucher' || voucherPaid) {
         end.how = 'voucher';
         end.code = 'GS-' + K.code();
-        this.sql.exec(
-          'INSERT INTO gutscheine (code, betrag, erstellt) VALUES (?, ?, ?)',
-          end.code,
-          b.amount,
-          Date.now(),
-        );
+        this.speicher.gutscheinAnlegen(end.code, b.amount);
         extra = S.fuelle(tx['nachricht.gutschein'], { code: end.code, preis });
       } else {
-        this.queue('refund', b.id, { pi: b.pi, amount: b.amount });
+        this.speicher.queue('refund', b.id, { pi: b.pi, amount: b.amount });
         extra = S.fuelle(tx['nachricht.geld'], { preis });
       }
     }
-    b = this.save({
+    b = this.speicher.save({
       ...b,
       st: 'off',
       until: null,
@@ -1789,7 +1543,7 @@ export class Salon extends DurableObject {
   // Geht automatisch raus, wenn E-Mail oder WhatsApp eingerichtet ist. Sonst steht sie in der Liste des Betriebs zum Selberschicken.
   notify(b, kind, { nurAuto, extra = '' } = {}) {
     const how = this.kanal(b, kind);
-    if (how) this.queue(how, b.id, { kind, extra, ...(kind === 'laenger' ? { dur: b.dur } : {}) });
+    if (how) this.speicher.queue(how, b.id, { kind, extra, ...(kind === 'laenger' ? { dur: b.dur } : {}) });
     else if (nurAuto || !b.phone || kind === 'bestaetigen') return;
     b.msg = { ...b.msg, [kind]: how ? 'auto' : 'offen' };
     if (b.post) {
@@ -1797,60 +1551,45 @@ export class Salon extends DurableObject {
       delete b.post[kind];
     }
     if (extra) b.extra = extra;
-    this.save(b);
+    this.speicher.save(b);
   }
   // Womit diese Nachricht automatisch rausgeht: wa, mail oder null
-  kanal(b, kind, c = this.cfg()) {
+  kanal(b, kind, c = this.speicher.cfg()) {
     const mail = this.mailAn(b, c);
     const wa = b.via === 'wa' && b.phone && !(mail && kind === 'bestaetigen') && this.waFrei(c).includes(kind);
     return wa ? 'wa' : mail ? 'mail' : null;
   }
   geklaert(b) {
-    const n = this.now(),
+    const n = this.speicher.now(),
       msg = { ...b.msg };
     for (const k of GEKLAERT) if (msg[k] === 'offen') msg[k] = 'weg';
     // Sonst stünde der Termin für morgen gleich wieder in der Liste, diesmal zum Erinnern
     if (!msg.erinnerung && b.d <= this.naechster(n) && !this.kanal(b, 'erinnerung')) msg.erinnerung = 'weg';
-    return this.save({ ...b, msg, err: '' });
+    return this.speicher.save({ ...b, msg, err: '' });
   }
   naechster(n) {
     let d = T.add(n.d, 1);
     for (let i = 0; i < 14 && !T.hours(d); i++) d = T.add(d, 1);
     return d;
   } // der nächste offene Tag
-  queue(art, termin, data, ab = Date.now()) {
-    this.sql.exec(
-      'INSERT INTO ausgang (id, art, termin, data, ab) VALUES (?, ?, ?, ?, ?)',
-      'n' + K.random(12),
-      art,
-      termin,
-      JSON.stringify(data),
-      ab,
-    );
-  }
   async flush() {
     if (this.sending) return this.sending;
     this.sending = (async () => {
       for (let i = 0; i < 40; i++) {
-        const r = this.sql.exec('SELECT * FROM ausgang WHERE ab <= ? ORDER BY ab LIMIT 1', Date.now()).toArray()[0];
+        const r = this.speicher.ausgangNaechste();
         if (!r) break;
         const x = JSON.parse(r.data);
         try {
           await this.deliver(r, x);
-          this.sql.exec('DELETE FROM ausgang WHERE id = ?', r.id);
+          this.speicher.ausgangErledigt(r.id);
         } catch (e) {
           const n = r.versuche + 1,
             fest = e.status >= 400 && e.status < 500 && ![408, 409, 429].includes(e.status);
           if (r.art !== 'refund' && (n >= 5 || fest)) {
-            this.sql.exec('DELETE FROM ausgang WHERE id = ?', r.id);
+            this.speicher.ausgangErledigt(r.id);
             this.failed(r.termin, x.kind, e.message);
           } else {
-            this.sql.exec(
-              'UPDATE ausgang SET versuche = ?, ab = ? WHERE id = ?',
-              n,
-              Date.now() + Math.min(12 * HOUR, MIN * 5 ** Math.min(n, 5)),
-              r.id,
-            );
+            this.speicher.ausgangSpaeter(r.id, n, Date.now() + Math.min(12 * HOUR, MIN * 5 ** Math.min(n, 5)));
             if (r.art === 'refund')
               this.failed(
                 r.termin,
@@ -1867,17 +1606,17 @@ export class Salon extends DurableObject {
     await this.wake();
   }
   failed(id, kind, text) {
-    const b = this.byId(id);
+    const b = this.speicher.byId(id);
     if (!b) return;
     if (kind && kind !== 'bestaetigen' && kind !== 'abgesagt' && b.phone) b.msg = { ...b.msg, [kind]: 'offen' };
-    this.save({ ...b, err: str(text, 240) });
+    this.speicher.save({ ...b, err: str(text, 240) });
     this.push();
   }
   /* ---------- Zustellung der E-Mails ---------- */
   // Verschickt eine E-Mail und merkt sich mit merke(id) die Nummer, unter der Resend später meldet, was daraus wurde. Ohne eingerichtete Meldungen wird nichts gemerkt.
   sende(key, mail, id, merke) {
     const lauf = D.mail(this.env, key, mail, id).then(r => {
-        if (r.id && this.has('resendHook')) merke(String(r.id));
+        if (r.id && this.speicher.has('resendHook')) merke(String(r.id));
       }),
       still = lauf.catch(() => {}).finally(() => this.laeufe.delete(still));
     this.laeufe.add(still);
@@ -1894,7 +1633,7 @@ export class Salon extends DurableObject {
     );
   }
   async resendHook(req) {
-    const secret = await this.secret('resendHook'),
+    const secret = await this.speicher.secret('resendHook'),
       raw = await req.text(),
       ev = secret && raw.length < 200000 && (await D.resendEvent(secret, req.headers, raw));
     if (!ev) return json({ error: 'Ungültige Signatur.' }, 400);
@@ -1916,15 +1655,15 @@ export class Salon extends DurableObject {
     const fest = p => ['da', 'nicht'].includes(p.st),
       neu = p => (fest(p) ? fest({ st }) && t > p.t : fest({ st }) || p.st !== st),
       stand = { id, st, t, ...(grund ? { grund } : {}) };
-    const probe = this.get('mailProbe');
+    const probe = this.speicher.get('mailProbe');
     if (probe?.id === id) {
       if (neu(probe)) {
-        this.set('mailProbe', stand);
+        this.speicher.set('mailProbe', stand);
         this.push();
       }
       return true;
     }
-    let b = this.rows().find(b => b.post && Object.values(b.post).some(p => p.id === id));
+    let b = this.speicher.rows().find(b => b.post && Object.values(b.post).some(p => p.id === id));
     if (!b) return false;
     const kind = Object.keys(b.post).find(k => b.post[k].id === id);
     if (!neu(b.post[kind])) return true;
@@ -1935,7 +1674,8 @@ export class Salon extends DurableObject {
         spaeter = k.slice(k.indexOf(kind) + 1).some(x => GEKLAERT.includes(x)); // eine jüngere Nachricht nennt schon alles
       // Ohne den Link kann der Kunde nicht bestätigen. Statt nach 30 Minuten zu verfallen, wird die Buchung eine Anfrage, und der Betrieb meldet sich.
       if (kind === 'bestaetigen') {
-        if (this.rows("st = 'req'").length < MAX_REQ) b = { ...b, st: 'req', until: this.anfrageBis(b), news: '' };
+        if (this.speicher.rows("st = 'req'").length < MAX_REQ)
+          b = { ...b, st: 'req', until: this.anfrageBis(b), news: '' };
       } else if (kind !== 'abgesagt' && b.msg?.[kind] === 'auto' && !spaeter)
         b = {
           ...b,
@@ -1943,7 +1683,7 @@ export class Salon extends DurableObject {
           ...(kind === 'vorschlag' ? { until: T.toMs(b.d, b.s) - 3 * HOUR } : {}),
         };
     }
-    this.save(b);
+    this.speicher.save(b);
     this.vergiss(b.id);
     this.push();
     return true; // „Rückgängig“ würde den Stand sonst wieder überschreiben
@@ -1954,7 +1694,7 @@ export class Salon extends DurableObject {
       const s = await D.meldenAn(this.env, key, c.base + '/api/resend');
       if (!HOOK.test(s || ''))
         return { grund: 'sonst', text: 'Resend hat keinen Schlüssel für die Meldungen geschickt.' };
-      this.set('geheim:resendHook', await K.seal(this.env.APP_SECRET, s));
+      this.speicher.set('geheim:resendHook', await K.seal(this.env.APP_SECRET, s));
       return { grund: '' };
     } catch (e) {
       if (!(e instanceof D.DienstFehler)) throw e;
@@ -1963,15 +1703,15 @@ export class Salon extends DurableObject {
   }
   // Nur der eigene Eintrag verschwindet. Darf der Schlüssel das nicht, löscht ihn der Betrieb bei Resend.
   async meldenAus(c) {
-    const key = await this.secret('resend'),
+    const key = await this.speicher.secret('resend'),
       weg =
         !!key &&
         (await D.meldenAus(this.env, key, c.base + '/api/resend').then(
           () => true,
           () => false,
         ));
-    this.del('geheim:resendHook');
-    this.del('mailProbe');
+    this.speicher.del('geheim:resendHook');
+    this.speicher.del('mailProbe');
     return weg;
   }
 
@@ -1990,67 +1730,12 @@ export class Salon extends DurableObject {
   erinnert(s, c) {
     return !!(s?.rhythmus && s.erinnern && this.mailOn(c));
   }
-  vorgemerkt() {
-    return this.sql
-      .exec('SELECT * FROM wieder')
-      .toArray()
-      .map(r => this.wiederZeile(r));
-  }
-  wiederZeile(r, t = this.tresor) {
-    const { z, ...rest } = JSON.parse(r.data);
-    return { ...(z ? t.auf('wieder:' + r.id, z) : { ...rest, email: r.email }), id: r.id };
-  }
-  mailKennung(email) {
-    return this.tresor.kennung('email', email);
-  }
-  merke({ id, ...data }) {
-    this.sql.exec(
-      'INSERT INTO wieder (id, email, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET email = excluded.email, data = excluded.data',
-      id,
-      this.mailKennung(data.email),
-      JSON.stringify({ z: this.tresor.zu('wieder:' + id, data) }),
-    );
-  }
-  // Verschlüsselte Kennung einer Handynummer. Damit lässt sich ein Folgetermin erkennen, ohne die Nummer selbst aufzuheben.
-  async wer(phone) {
-    return phone ? (await K.hmac(this.kennungsSchluessel(), 'wieder:' + T.phoneKey(phone))).slice(0, 32) : '';
-  }
-  // Nach dem Einspielen einer Sicherung gilt für diese Kennungen das APP_SECRET der alten Installation weiter. Sonst passten übliche Zeiten und schon verschickte Abmeldelinks nicht mehr.
-  kennungsSchluessel() {
-    const v = this.get('kennung');
-    return v ? this.tresor.auf('kennung', v) : this.env.APP_SECRET;
-  }
-  async abmeldung(email) {
-    return (await K.hmac(this.kennungsSchluessel(), 'aus:' + email)).slice(0, 32);
-  }
-  // Übliche Zeiten, nur mit Häkchen: Wochentag und Minute der letzten fünf Besuche, ohne Datum, Name, Nummer oder Adresse. wer und aus sind Kennungen wie oben.
-  gewohnte() {
-    return this.sql
-      .exec('SELECT * FROM gewohnt')
-      .toArray()
-      .map(r => this.gewohntZeile(r));
-  }
-  gewohntZeile(r, t = this.tresor) {
-    return { ...t.auf('gewohnt:' + r.id, JSON.parse(r.data)), id: r.id, bis: r.bis };
-  }
-  // Je Kunde und Angebot gibt es einen Eintrag
-  legeGewohnt({ id, bis, ...data }) {
-    this.sql.exec(
-      'INSERT INTO gewohnt (id, bis, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET bis = excluded.bis, data = excluded.data',
-      id,
-      bis,
-      JSON.stringify(this.tresor.zu('gewohnt:' + id, { ...data, zeiten: data.zeiten.slice(0, 5) })),
-    );
-  }
-  gewohntVon(wer, svc) {
-    return this.gewohnte().find(g => g.wer === wer && g.svc === svc);
-  }
   // bis: so lange nach dem passenden Tag wie der Rhythmus selbst, mindestens 30 und höchstens 180 Tage
   gewoehne(b, wer, aus, r) {
-    const alt = this.gewohntVon(wer, b.svc),
+    const alt = this.speicher.gewohntVon(wer, b.svc),
       ziel = T.wiederAm(b.d, r),
       bis = T.add(ziel, Math.max(30, Math.min(180, T.diff(b.d, ziel))));
-    this.legeGewohnt({
+    this.speicher.legeGewohnt({
       id: alt?.id || 'g' + K.random(9),
       bis,
       wer,
@@ -2059,106 +1744,80 @@ export class Salon extends DurableObject {
       zeiten: [[T.wd(b.d), b.s], ...(alt?.zeiten || [])],
     });
   }
-  ungewohnt(id) {
-    this.sql.exec('DELETE FROM gewohnt WHERE id = ?', id);
-  }
-  /* ---------- Zeiten merken, nur mit Ja des Kunden ---------- */
-  // Name, Nummer, Sprache, letzter Besuch und Wochentag mit Uhrzeit der letzten fünf Besuche. Alles verschlüsselt, seit ist der Tag der Zustimmung.
-  // Mit v 2 dazu je Angebot: letzter Besuch und der vereinbarte Rhythmus (je). Wer vorher zugestimmt hat, bekommt das erst nach einem neuen Ja.
-  stammleute() {
-    return this.sql
-      .exec('SELECT * FROM stamm')
-      .toArray()
-      .map(r => this.stammZeile(r));
-  }
-  stammZeile(r, t = this.tresor) {
-    return { ...t.auf('stamm:' + r.id, JSON.parse(r.data)), id: r.id };
-  }
-  legeStamm({ id, ...data }) {
-    this.sql.exec(
-      'INSERT INTO stamm (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
-      id,
-      JSON.stringify(this.tresor.zu('stamm:' + id, { ...data, zeiten: data.zeiten.slice(0, 5) })),
-    );
-  }
-  // Dieselbe Nummer und genau derselbe Name. In einer Familie mit einer Nummer gilt die Zustimmung nur für die Person, die sie gegeben hat, ein Teil des Namens reicht nicht.
-  stammVon(b, l = this.stammleute()) {
-    return globalThis.Kunden.stammVon(b, l);
-  }
   // Täglich vor dem Löschen: Aus Terminen, die gleich verschwinden, bleibt bei diesen Kunden die Zeit. Die Fristen stehen in behalten() in gemeinsam/kunden.js.
   stammPflegen(n) {
-    if (!this.stammleute().length) return;
-    const alle = this.rows("st <> 'hold'").filter(b => b.src !== 'priv'),
+    if (!this.speicher.stammleute().length) return;
+    const alle = this.speicher.rows("st <> 'hold'").filter(b => b.src !== 'priv'),
       ab = T.add(n.d, -KEEP_DAYS);
     for (const b of alle)
       if (b.d < ab && FEST.includes(b.st)) {
-        const k = this.stammVon(b);
-        if (k) this.legeStamm(globalThis.Kunden.dazu(k, b));
+        const k = this.speicher.stammVon(b);
+        if (k) this.speicher.legeStamm(Kunden.dazu(k, b));
       }
-    const l = this.stammleute(),
+    const l = this.speicher.stammleute(),
       hat = new Map(l.map(k => [k.id, []]));
-    for (const b of alle) if (b.d >= ab) hat.get(this.stammVon(b, l)?.id)?.push(b);
+    for (const b of alle) if (b.d >= ab) hat.get(this.speicher.stammVon(b, l)?.id)?.push(b);
     for (const k of l) {
-      const neu = globalThis.Kunden.behalten(k, hat.get(k.id), n, svc => T.svc(svc)?.rhythmus);
-      if (!neu) this.stammWeg(k.id);
-      else if (JSON.stringify(neu) !== JSON.stringify(k)) this.legeStamm(neu);
+      const neu = Kunden.behalten(k, hat.get(k.id), n, svc => T.svc(svc)?.rhythmus);
+      if (!neu) this.speicher.stammWeg(k.id);
+      else if (JSON.stringify(neu) !== JSON.stringify(k)) this.speicher.legeStamm(neu);
     }
-  }
-  stammWeg(id) {
-    this.sql.exec('DELETE FROM stamm WHERE id = ?', id);
   }
   // Abmelden gilt für die Adresse, also für alle Angebote. Ob es sie gab, erfährt niemand.
   async abmelden(schluessel) {
-    for (const g of this.gewohnte()) if (g.aus === schluessel) this.ungewohnt(g.id);
+    for (const g of this.speicher.gewohnte()) if (g.aus === schluessel) this.speicher.ungewohnt(g.id);
     const l = new Set([
-      ...this.vorgemerkt().map(w => w.email),
-      ...this.rows()
+      ...this.speicher.vorgemerkt().map(w => w.email),
+      ...this.speicher
+        .rows()
         .filter(b => b.wieder)
         .map(b => b.wieder.email),
     ]);
-    for (const email of l) if ((await this.abmeldung(email)) === schluessel) this.wiederWeg(email);
+    for (const email of l) if ((await this.speicher.abmeldung(email)) === schluessel) this.wiederWeg(email);
   }
   wiederWeg(email) {
-    this.sql.exec('DELETE FROM wieder WHERE email = ?', this.mailKennung(email));
-    for (const { wieder, ...b } of this.rows().filter(b => b.wieder?.email === email)) {
-      this.save(b);
+    this.speicher.wiederLoeschenVon(email);
+    for (const { wieder, ...b } of this.speicher.rows().filter(b => b.wieder?.email === email)) {
+      this.speicher.save(b);
       this.vergiss(b.id);
     } // „Rückgängig“ darf die Adresse nicht zurückholen
   }
   // Täglich: vergangene Termine mit Häkchen vormerken, Fälliges verschicken. Der Termin selbst wird nach 30 Tagen gelöscht, vorgemerkt bleibt nur das Nötigste.
   async folge(n) {
     const phones = new Set(
-        this.rows(`st IN (${sqlListe([...KOMMEND, 'done'])})`)
+        this.speicher
+          .rows(`st IN (${sqlListe([...KOMMEND, 'done'])})`)
           .map(b => b.phone)
-          .concat(this.cfg().sperrliste.map(x => x.phone))
+          .concat(this.speicher.cfg().sperrliste.map(x => x.phone))
           .filter(Boolean),
       ),
       hash = new Map();
-    for (const p of phones) hash.set(p, await this.wer(p));
+    for (const p of phones) hash.set(p, await this.speicher.wer(p));
     const aus = new Map();
     for (const e of new Set(
-      this.rows()
+      this.speicher
+        .rows()
         .map(b => b.wieder?.email)
         .filter(Boolean),
     ))
-      aus.set(e, await this.abmeldung(e));
+      aus.set(e, await this.speicher.abmeldung(e));
     // Ab hier ohne Wartezeit. Was währenddessen dazukam und noch keine Kennung hat, ist morgen dran.
-    const c = this.cfg(),
-      da = this.rows(`st IN (${sqlListe(FEST)})`).filter(
-        b => b.d < n.d && b.src !== 'priv' && hash.has(b.phone) && (!b.wieder || aus.has(b.wieder.email)),
-      );
+    const c = this.speicher.cfg(),
+      da = this.speicher
+        .rows(`st IN (${sqlListe(FEST)})`)
+        .filter(b => b.d < n.d && b.src !== 'priv' && hash.has(b.phone) && (!b.wieder || aus.has(b.wieder.email)));
     for (const b of da) {
       const wer = hash.get(b.phone),
-        alt = this.vorgemerkt().filter(w => w.svc === b.svc && (w.wer === wer || w.email === b.wieder?.email));
+        alt = this.speicher.vorgemerkt().filter(w => w.svc === b.svc && (w.wer === wer || w.email === b.wieder?.email));
       if (b.wieder) {
         const takt = T.svc(b.svc)?.rhythmus;
         if (takt && wer) this.gewoehne(b, wer, aus.get(b.wieder.email), takt);
         const { wieder, ...r } = b;
-        this.save(r);
+        this.speicher.save(r);
         this.vergiss(b.id);
-        for (const w of alt) this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id);
+        for (const w of alt) this.speicher.wiederLoeschen(w.id);
         const neuer = alt.find(w => w.d > b.d);
-        this.merke({
+        this.speicher.merke({
           id: 'w' + K.random(9),
           email: wieder.email,
           seit: wieder.seit,
@@ -2169,45 +1828,41 @@ export class Salon extends DurableObject {
           s: neuer?.s ?? b.s,
           termin: neuer?.termin || b.id,
         });
-      } else for (const w of alt) if (w.d < b.d) this.merke({ ...w, d: b.d, s: b.s, termin: b.id }); // war inzwischen wieder da, der Rhythmus beginnt neu
+      } else for (const w of alt) if (w.d < b.d) this.speicher.merke({ ...w, d: b.d, s: b.s, termin: b.id }); // war inzwischen wieder da, der Rhythmus beginnt neu
     }
-    const kommt = this.rows(`d >= ? AND st IN (${sqlListe(KOMMEND)})`, n.d).filter(b => b.src !== 'priv'),
+    const kommt = this.speicher.rows(`d >= ? AND st IN (${sqlListe(KOMMEND)})`, n.d).filter(b => b.src !== 'priv'),
       sperre = new Set(c.sperrliste.map(x => hash.get(x.phone)));
-    for (const w of this.vorgemerkt()) {
+    for (const w of this.speicher.vorgemerkt()) {
       const s = T.svc(w.svc),
-        b = this.byId(w.termin),
+        b = this.speicher.byId(w.termin),
         ziel = s?.rhythmus && T.wiederAm(w.d, s.rhythmus);
       // Angebot oder Rhythmus gibt es nicht mehr, der Kunde ist nicht gekommen oder gesperrt, oder es ist zu spät
       if (!ziel || (b && !FEST.includes(b.st)) || sperre.has(w.wer) || n.d > T.add(ziel, NACHFRIST)) {
-        this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id);
+        this.speicher.wiederLoeschen(w.id);
         continue;
       }
       if (n.d < T.add(ziel, -T.vorlauf(w.d, s.rhythmus)) || !c.web || !this.erinnert(s, c)) continue;
       if (kommt.some(b => hash.get(b.phone) === w.wer || b.email === w.email)) continue; // hat schon einen Termin
-      if (
-        !this.freie(w, s, ziel, c).length ||
-        this.sql.exec("SELECT 1 FROM ausgang WHERE art = 'wieder' AND termin = ?", w.id).toArray().length
-      )
-        continue; // nichts frei: morgen wieder
-      this.queue('wieder', w.id, { kind: 'wieder' });
+      if (!this.freie(w, s, ziel, c).length || this.speicher.ausgangHat('wieder', w.id)) continue; // nichts frei: morgen wieder
+      this.speicher.queue('wieder', w.id, { kind: 'wieder' });
     }
     // Übliche Zeiten verschwinden, wenn der Kunde länger nicht bucht. Kommt noch ein Termin mit Häkchen, warten sie auf den.
-    for (const g of this.gewohnte())
+    for (const g of this.speicher.gewohnte())
       if (
         !T.svc(g.svc)?.rhythmus ||
         sperre.has(g.wer) ||
         (n.d > g.bis && !kommt.some(b => b.wieder && b.svc === g.svc && hash.get(b.phone) === g.wer))
       )
-        this.ungewohnt(g.id);
+        this.speicher.ungewohnt(g.id);
   }
   // Bis zu drei freie Zeiten an verschiedenen Tagen rund um den passenden Tag, nur was der Kunde auch online buchen kann.
   // Zuerst die üblichen Zeiten des Kunden, der Rest möglichst zur selben Uhrzeit.
   freie(w, s, ziel, c) {
-    const now = this.now(),
-      rows = this.active(now);
+    const now = this.speicher.now(),
+      rows = this.speicher.active(now);
     if (!T.angeboten(s, now)) return [];
     const um = ziel < now.d ? now.d : ziel,
-      zeiten = this.gewohntVon(w.wer, w.svc)?.zeiten || [],
+      zeiten = this.speicher.gewohntVon(w.wer, w.svc)?.zeiten || [],
       passt = x => T.online(c, rows, x, s.plan);
     const l = T.gewohnt(rows, s, s.plan, zeiten, um, now, passt, Math.min(7, T.vorlauf(w.d, s.rhythmus))),
       ok = x => !l.some(y => y.d === x.d) && passt(x),
@@ -2220,12 +1875,12 @@ export class Salon extends DurableObject {
     return l.sort((a, b) => (a.d < b.d ? -1 : 1));
   }
   async folgeMail(r) {
-    const key = await this.secret('resend'),
-      erst = this.vorgemerkt().find(w => w.id === r.termin),
-      aus = erst && (await this.abmeldung(erst.email));
+    const key = await this.speicher.secret('resend'),
+      erst = this.speicher.vorgemerkt().find(w => w.id === r.termin),
+      aus = erst && (await this.speicher.abmeldung(erst.email));
     // Nach dem Warten neu lesen: Der Kunde kann sich inzwischen abgemeldet haben
-    const c = this.cfg(),
-      w = this.vorgemerkt().find(w => w.id === r.termin),
+    const c = this.speicher.cfg(),
+      w = this.speicher.vorgemerkt().find(w => w.id === r.termin),
       s = w && T.svc(w.svc);
     if (!w || !key || !this.erinnert(s, c)) return;
     const lang = c.sprachen.an.includes(w.lang) ? w.lang : c.sprachen.std,
@@ -2279,32 +1934,25 @@ export class Salon extends DurableObject {
       },
       r.id,
     );
-    this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id); // genau eine E-Mail, danach ist die Adresse weg
+    this.speicher.wiederLoeschen(w.id); // genau eine E-Mail, danach ist die Adresse weg
   }
   async deliver(r, x) {
     if (r.art === 'wieder') return this.folgeMail(r);
-    let c = this.cfg(),
-      b = this.byId(r.termin);
+    let c = this.speicher.cfg(),
+      b = this.speicher.byId(r.termin);
     if (r.art === 'refund') {
       const s = await D.stripe(
         this.env,
-        await this.secret('stripe'),
+        await this.speicher.secret('stripe'),
         'POST',
         '/refunds',
         { payment_intent: x.pi },
         're-' + x.pi,
       );
-      this.sql.exec(
-        'INSERT OR IGNORE INTO zahlungen (sid, zeit, betrag, art, termin) VALUES (?, ?, ?, ?, ?)',
-        s.id,
-        Date.now(),
-        -x.amount,
-        'zurück',
-        r.termin,
-      );
-      b = this.byId(r.termin);
+      this.speicher.zahlung(s.id, -x.amount, 'zurück', r.termin);
+      b = this.speicher.byId(r.termin);
       if (b?.err) {
-        this.save({ ...b, err: '' });
+        this.speicher.save({ ...b, err: '' });
         this.push();
       }
       return; // neu lesen, der Termin kann inzwischen gelöscht sein
@@ -2321,7 +1969,7 @@ export class Salon extends DurableObject {
       if (c.mail.aus) throw new D.DienstFehler('E-Mail ist ausgeschaltet.', 400); // stand noch im Ausgang, landet in der Liste zum Selberschicken
       if (b.mailTot) throw new D.DienstFehler('An diese E-Mail-Adresse kommt nichts an.', 400); // kam heraus, während die Nachricht noch wartete
       const cal = ['steht', 'verschoben', 'laenger'].includes(x.kind),
-        key = await this.secret('resend');
+        key = await this.speicher.secret('resend');
       if (!key) throw new D.DienstFehler('Der Resend-Schlüssel fehlt.', 400);
       const links = cal ? T.calendarLinks(b, this.titel(b, c), m.url) : null,
         s = c.salon,
@@ -2359,8 +2007,8 @@ export class Salon extends DurableObject {
         },
         r.id,
         id => {
-          const n = this.byId(r.termin);
-          if (n) this.save({ ...n, post: { ...n.post, [x.kind]: { id, st: 'raus', t: 0 } } });
+          const n = this.speicher.byId(r.termin);
+          if (n) this.speicher.save({ ...n, post: { ...n.post, [x.kind]: { id, st: 'raus', t: 0 } } });
         },
       );
     } else {
@@ -2374,7 +2022,7 @@ export class Salon extends DurableObject {
         ...(x.kind === 'laenger' ? N.laenge(b, t, lang) : {}),
         ...(x.kind === 'vorschlag' ? { alt: N.when(b.alt, t, lang), bis: N.bis(b.until, t, lang) } : {}),
       };
-      await D.waSend(this.env, await this.secret('wa'), c.wa.phoneId, {
+      await D.waSend(this.env, await this.speicher.secret('wa'), c.wa.phoneId, {
         to: T.phoneKey(b.phone).slice(1),
         template: v.name,
         lang: v.language,
@@ -2386,29 +2034,29 @@ export class Salon extends DurableObject {
 
   /* ---------- Wecker ---------- */
   nextTen() {
-    const n = this.now();
+    const n = this.speicher.now();
     return T.toMs(n.m < 600 ? n.d : T.add(n.d, 1), 600);
   }
   async wake() {
-    const a = this.sql
-        .exec(`SELECT MIN(until) m FROM termine WHERE until IS NOT NULL AND st IN (${sqlListe(MIT_FRIST)})`)
-        .one().m,
-      b = this.sql.exec('SELECT MIN(ab) m FROM ausgang').one().m;
-    const ki = this.kiOffen(this.cfg()).length ? (this.get('kiStand')?.ab ?? Date.now() + 2 * MIN) : Infinity; // falls die App mitten im Übersetzen neu startet
+    const a = this.speicher.naechsteFrist(),
+      b = this.speicher.ausgangAb();
+    const ki = this.kiOffen(this.speicher.cfg()).length
+      ? (this.speicher.get('kiStand')?.ab ?? Date.now() + 2 * MIN)
+      : Infinity; // falls die App mitten im Übersetzen neu startet
     const t = Math.max(Date.now() + 500, Math.min(a ?? Infinity, b ?? Infinity, ki, this.nextTen()));
     if ((await this.ctx.storage.getAlarm()) !== t) await this.ctx.storage.setAlarm(t);
   }
   async alarm() {
     if (this.halt) return this.ctx.storage.setAlarm(Date.now() + HOUR); // angehalten: nichts verschicken, nichts löschen, später wieder nachsehen
     this.begin();
-    for (const b of this.rows("st = 'pay' AND until <= ?", Date.now()))
+    for (const b of this.speicher.rows("st = 'pay' AND until <= ?", Date.now()))
       await this.expirePay(b).catch(() => {
-        const x = this.byId(b.id);
-        if (x?.st === 'pay') this.save({ ...x, until: Date.now() + 5 * MIN });
+        const x = this.speicher.byId(b.id);
+        if (x?.st === 'pay') this.speicher.save({ ...x, until: Date.now() + 5 * MIN });
       });
-    const n = this.now();
-    if (n.m >= 600 && this.get('tag') !== n.d) {
-      this.set('tag', n.d);
+    const n = this.speicher.now();
+    if (n.m >= 600 && this.speicher.get('tag') !== n.d) {
+      this.speicher.set('tag', n.d);
       this.remind(n);
       await this.folge(n).catch(e => console.error(e?.stack || e));
       this.clean(n);
@@ -2422,8 +2070,8 @@ export class Salon extends DurableObject {
   remind(n) {
     const next = this.naechster(n),
       morgen = T.add(n.d, 1),
-      c = this.cfg();
-    for (const b of this.rows("st = 'ok' AND d > ? AND d <= ?", n.d, next)) {
+      c = this.speicher.cfg();
+    for (const b of this.speicher.rows("st = 'ok' AND d > ? AND d <= ?", n.d, next)) {
       if (b.src === 'priv' || b.msg?.erinnerung) continue;
       const auto = this.mailAn(b, c) || (b.via === 'wa' && this.waOn(c));
       if (auto && b.d !== morgen) continue;
@@ -2434,27 +2082,14 @@ export class Salon extends DurableObject {
   // Kundendaten verschwinden von selbst: 30 Tage nach dem Termin, bei Nicht-Erscheinen mit Anzahlung nach 180 Tagen
   clean(n) {
     this.stammPflegen(n);
-    this.sql.exec(
-      "DELETE FROM termine WHERE d < ? AND NOT (st = 'no' AND json_extract(data, '$.pay') IS NOT NULL)",
-      T.add(n.d, -KEEP_DAYS),
-    );
-    this.sql.exec('DELETE FROM termine WHERE d < ?', T.add(n.d, -KEEP_PAID_DAYS));
-    // Beiseitegelegtes ohne Schlüssel: dieselben Fristen, höchstens aber 180 Tage
-    this.sql.exec(
-      "DELETE FROM beiseite WHERE art = 'termin' AND (d < ? OR (d < ? AND NOT (st = 'no' AND pay IS NOT NULL)))",
-      T.add(n.d, -KEEP_PAID_DAYS),
-      T.add(n.d, -KEEP_DAYS),
-    );
-    for (const x of this.get('beiseite', []))
+    this.speicher.fristenLoeschung(T.add(n.d, -KEEP_DAYS), T.add(n.d, -KEEP_PAID_DAYS));
+    for (const x of this.speicher.get('beiseite', []))
       if (x.am < T.toMs(n.d, n.m) - BEISEITE_TAGE * DAY) this.beiseiteWeg(x.satz);
-    this.sql.exec('DELETE FROM bremse WHERE bis < ?', Date.now());
-    this.sql.exec('DELETE FROM sitzungen WHERE bis < ?', Date.now());
-    this.sql.exec('DELETE FROM zahlungen WHERE zeit < ?', Date.now() - 2920 * DAY);
-    const c = this.cfg(),
+    const c = this.speicher.cfg(),
       away = c.away.filter(a => a.to >= T.add(n.d, -KEEP_DAYS)),
       tage = Object.fromEntries(Object.entries(c.tage).filter(([d]) => d >= n.d));
     if (away.length !== c.away.length || Object.keys(tage).length !== Object.keys(c.tage).length)
-      this.setCfg({ ...c, away, tage });
+      this.speicher.setCfg({ ...c, away, tage });
   }
 
   /* ---------- Kundendaten auf Wunsch löschen ---------- */
@@ -2466,22 +2101,27 @@ export class Salon extends DurableObject {
       [
         str(x.phone, 30),
         T.phoneOk(str(x.q, 30)) ? str(x.q, 30) : '',
-        ...[...this.rows(), ...this.stammleute()].map(b => b.phone),
+        ...[...this.speicher.rows(), ...this.speicher.stammleute()].map(b => b.phone),
       ]
         .filter(Boolean)
         .map(T.phoneKey),
     ))
-      m.set(p, await this.wer(p));
+      m.set(p, await this.speicher.wer(p));
     for (const e of new Set(
-      [x.email, x.q, ...this.rows().flatMap(b => [b.email, b.wieder?.email]), ...this.vorgemerkt().map(w => w.email)]
+      [
+        x.email,
+        x.q,
+        ...this.speicher.rows().flatMap(b => [b.email, b.wieder?.email]),
+        ...this.speicher.vorgemerkt().map(w => w.email),
+      ]
         .map(e => str(e, 120).toLowerCase())
         .filter(isMail),
     ))
-      m.set(e, await this.abmeldung(e));
+      m.set(e, await this.speicher.abmeldung(e));
     return m;
   }
   spuren(x, kennungen) {
-    const b0 = x.id ? this.byId(x.id) : null,
+    const b0 = x.id ? this.speicher.byId(x.id) : null,
       phone = str(x.phone, 30),
       email = str(x.email, 120).toLowerCase();
     must(!x.id || (b0 && b0.src !== 'priv' && b0.st !== 'hold'), 'Diesen Termin gibt es nicht mehr.', 409);
@@ -2491,8 +2131,12 @@ export class Salon extends DurableObject {
     const tel = new Set(phone ? [T.phoneKey(phone)] : []),
       mails = new Set(email ? [email] : []),
       da = new Set(),
-      alle = this.rows("st <> 'hold'").filter(b => b.src !== 'priv'),
-      vor = [...this.vorgemerkt(), ...this.gewohnte(), ...this.stammleute().map(k => ({ ...k, stamm: true }))],
+      alle = this.speicher.rows("st <> 'hold'").filter(b => b.src !== 'priv'),
+      vor = [
+        ...this.speicher.vorgemerkt(),
+        ...this.speicher.gewohnte(),
+        ...this.speicher.stammleute().map(k => ({ ...k, stamm: true })),
+      ],
       erinnerungen = new Set();
     for (let mehr = true; mehr;) {
       mehr = false;
@@ -2532,7 +2176,7 @@ export class Salon extends DurableObject {
   // Unscharfe Suche nach Name, Nummer oder E-Mail. Sie schlägt nur Kunden vor. Gelöscht wird immer über die genauen Angaben des gewählten Kunden.
   kundeFinden(x, c, kennungen) {
     const q = str(x.q, 120),
-      wert = y => globalThis.Suche.treffer(q, y),
+      wert = y => Suche.treffer(q, y),
       liste = [],
       da = new Set(),
       nummern = new Set();
@@ -2577,7 +2221,8 @@ export class Salon extends DurableObject {
     };
     nimm(
       gut(
-        this.rows("st <> 'hold'")
+        this.speicher
+          .rows("st <> 'hold'")
           .filter(b => b.src !== 'priv')
           .map(b => ({ id: b.id, d: b.d, name: b.name, phone: b.phone, email: [b.email, b.wieder?.email] })),
       ),
@@ -2585,12 +2230,12 @@ export class Salon extends DurableObject {
       y => ({ id: y.id }),
     );
     nimm(
-      gut(this.stammleute().map(k => ({ id: k.id, d: k.war?.d, name: k.name, phone: k.phone }))),
+      gut(this.speicher.stammleute().map(k => ({ id: k.id, d: k.war?.d, name: k.name, phone: k.phone }))),
       y => da.has(y.id),
       y => ({ phone: y.phone }),
     );
     nimm(
-      gut(this.vorgemerkt().map(w => ({ id: w.id, d: w.d, email: w.email }))),
+      gut(this.speicher.vorgemerkt().map(w => ({ id: w.id, d: w.d, email: w.email }))),
       y => da.has(y.id),
       y => ({ email: y.email }),
     );
@@ -2605,7 +2250,8 @@ export class Salon extends DurableObject {
       z = k && kennungen.get(k.email || T.phoneKey(q));
     if (z)
       nimm(
-        this.gewohnte()
+        this.speicher
+          .gewohnte()
           .filter(g => [g.wer, g.aus].includes(z))
           .map(g => [0, { id: g.id, ...k }]),
         y => da.has(y.id),
@@ -2623,10 +2269,7 @@ export class Salon extends DurableObject {
   }
   spurenZeigen(x, c, kennungen) {
     const { tel, termine, erinnerungen } = this.spuren(x, kennungen),
-      offen = code =>
-        code && this.sql.exec('SELECT 1 FROM gutscheine WHERE code = ? AND benutzt IS NULL', code).toArray().length
-          ? code
-          : undefined;
+      offen = code => (code && this.speicher.gutscheinOffen(code) ? code : undefined);
     return {
       termine: termine.map(b => ({
         id: b.id,
@@ -2691,19 +2334,19 @@ export class Salon extends DurableObject {
       betroffen = c.sperrliste.filter(s => tel.has(s.phone) && nummern.has(s.phone));
     must(weg.length || mailWeg.length || betroffen.length, 'Es ist nichts zum Löschen ausgewählt.');
     for (const b of weg) {
-      this.sql.exec("DELETE FROM ausgang WHERE termin = ? AND art <> 'refund'", b.id);
-      this.sql.exec('DELETE FROM bremse WHERE k = ?', 'wahl:' + b.id);
-      this.drop(b.id);
+      this.speicher.ausgangLeeren(b.id);
+      this.speicher.limitWeg('wahl:' + b.id);
+      this.speicher.drop(b.id);
     }
     for (const w of mailWeg) {
-      this.sql.exec('DELETE FROM ausgang WHERE termin = ?', w.id);
-      this.sql.exec('DELETE FROM wieder WHERE id = ?', w.id);
-      this.ungewohnt(w.id);
-      this.stammWeg(w.id);
+      this.speicher.ausgangLeeren(w.id);
+      this.speicher.wiederLoeschen(w.id);
+      this.speicher.ungewohnt(w.id);
+      this.speicher.stammWeg(w.id);
     }
     // Eine Sperre bleibt nur als Nummer, außer der Betrieb hebt sie gleich mit auf
     if (betroffen.length)
-      this.setCfg({
+      this.speicher.setCfg({
         ...c,
         sperrliste:
           x.entsperren === true
@@ -2716,64 +2359,61 @@ export class Salon extends DurableObject {
 
   /* ---------- Anzahlung über Stripe ---------- */
   async checkPay(b) {
-    await this.settle(await D.stripe(this.env, await this.secret('stripe'), 'GET', '/checkout/sessions/' + b.sid));
+    await this.settle(
+      await D.stripe(this.env, await this.speicher.secret('stripe'), 'GET', '/checkout/sessions/' + b.sid),
+    );
   }
   async expirePay(b) {
     if (!b.sid) {
       // Absturz zwischen Eintragen und Zahlungsseite: ohne Seite kann niemand zahlen
       if (Date.now() - b.created > 2 * MIN) {
-        this.drop(b.id);
+        this.speicher.drop(b.id);
         this.push();
       }
       return;
     }
-    const key = await this.secret('stripe');
+    const key = await this.speicher.secret('stripe');
     const s = await D.stripe(this.env, key, 'POST', `/checkout/sessions/${b.sid}/expire`, {}).catch(() =>
       D.stripe(this.env, key, 'GET', '/checkout/sessions/' + b.sid),
     );
     await this.settle(s);
   }
   async settle(s) {
-    const b = this.byId(s.metadata?.termin || s.client_reference_id);
+    const b = this.speicher.byId(s.metadata?.termin || s.client_reference_id);
     if (s.payment_status === 'paid') {
-      const neu =
-        this.sql.exec(
-          'INSERT OR IGNORE INTO zahlungen (sid, zeit, betrag, art, termin) VALUES (?, ?, ?, ?, ?)',
-          s.id,
-          Date.now(),
-          Math.round(s.amount_total / 100),
-          'anzahlung',
-          b?.id || null,
-        ).rowsWritten > 0;
+      const neu = this.speicher.zahlung(s.id, Math.round(s.amount_total / 100), 'anzahlung', b?.id || null);
       if (b?.st === 'pay') {
-        const x = this.save({ ...b, st: 'ok', until: null, pay: 'card', pi: s.payment_intent, url: '' });
+        const x = this.speicher.save({ ...b, st: 'ok', until: null, pay: 'card', pi: s.payment_intent, url: '' });
         this.notify(x, 'steht');
         await this.changed();
       } else if (neu) {
-        this.queue('refund', b?.id || null, { pi: s.payment_intent, amount: Math.round(s.amount_total / 100) });
+        this.speicher.queue('refund', b?.id || null, {
+          pi: s.payment_intent,
+          amount: Math.round(s.amount_total / 100),
+        });
         await this.changed();
       } // Termin gibt es nicht mehr: Geld zurück
     } else if (b?.st === 'pay') {
       if (s.status === 'expired') {
-        this.drop(b.id);
+        this.speicher.drop(b.id);
         await this.changed();
       } else if (s.status === 'complete') {
-        this.save({ ...b, until: Date.now() + 30 * MIN });
+        this.speicher.save({ ...b, until: Date.now() + 30 * MIN });
         await this.wake();
       } // Überweisung läuft noch
     }
   }
   async stripeHook(req) {
-    const secret = await this.secret('stripeHook'),
+    const secret = await this.speicher.secret('stripeHook'),
       raw = await req.text();
     this.begin();
     const ev = secret && raw.length < 200000 && (await D.stripeEvent(secret, req.headers.get('Stripe-Signature'), raw));
     if (!ev) return json({ error: 'Ungültige Signatur.' }, 400);
     const s = ev.data?.object;
     if (ev.type === 'checkout.session.async_payment_failed') {
-      const b = this.byId(s.metadata?.termin);
+      const b = this.speicher.byId(s.metadata?.termin);
       if (b?.st === 'pay') {
-        this.drop(b.id);
+        this.speicher.drop(b.id);
         await this.changed();
       }
     } else if (ev.type.startsWith('checkout.session.')) await this.settle(s);
@@ -2787,22 +2427,24 @@ export class Salon extends DurableObject {
       t = (k.match(/(?:^|;\s*)sitzung=([\w-]{20,60})/) || k.match(/(?:^|;\s*)[a-z]+_sitzung=([\w-]{20,60})/))?.[1];
     if (!t) return null;
     const h = await K.sha(t);
-    return (
-      this.sql.exec('SELECT hash FROM sitzungen WHERE hash = ? AND bis > ?', h, Date.now()).toArray()[0]?.hash || null
-    );
+    return this.speicher.sitzung(h);
   }
   async signIn() {
     const t = K.random(32);
-    this.sql.exec('INSERT INTO sitzungen (hash, bis) VALUES (?, ?)', await K.sha(t), Date.now() + SESSION);
+    this.speicher.sitzungAnlegen(await K.sha(t), Date.now() + SESSION);
     return json({ ok: true }, 200, {
       'Set-Cookie': `sitzung=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION / 1000}`,
     });
   }
   // Erster Start oder vergessenes Passwort: nur mit dem Code, den das Einrichtungsskript anzeigt. Jeder Code gilt einmal.
   async start(x, req) {
-    must(this.limit('start:' + (await this.who(req)), 10, HOUR), 'Zu viele Versuche. Bitte warte eine Stunde.', 429);
+    must(
+      this.speicher.limit('start:' + (await this.who(req)), 10, HOUR),
+      'Zu viele Versuche. Bitte warte eine Stunde.',
+      429,
+    );
     const want = this.env.SETUP_CODE || '',
-      used = this.get('codeBenutzt'),
+      used = this.speicher.get('codeBenutzt'),
       h = await K.sha('code:' + want);
     must(
       want.length >= 16 && used !== h && (await K.same(str(x.code, 80), want)),
@@ -2812,43 +2454,43 @@ export class Salon extends DurableObject {
     const pw = String(x.password ?? '');
     must(pw.length >= 10 && pw.length <= 200, 'Das Passwort braucht mindestens 10 Zeichen.');
     const p = await K.hashPassword(pw, this.env.APP_SECRET);
-    must(this.get('codeBenutzt') !== h, 'Dieser Einrichtungslink gilt nicht mehr.', 403);
-    this.set('passwort', p);
-    this.set('codeBenutzt', h);
-    this.sql.exec('DELETE FROM sitzungen');
+    must(this.speicher.get('codeBenutzt') !== h, 'Dieser Einrichtungslink gilt nicht mehr.', 403);
+    this.speicher.set('passwort', p);
+    this.speicher.set('codeBenutzt', h);
+    this.speicher.sitzungenWeg();
     return this.signIn();
   }
   async login(x, req) {
     const k = 'login:' + (await this.who(req)),
-      p = this.get('passwort');
-    must(this.limit(k, 8, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
+      p = this.speicher.get('passwort');
+    must(this.speicher.limit(k, 8, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
     must(
       p && (await K.checkPassword(String(x.password ?? '').slice(0, 200), this.env.APP_SECRET, p)),
       'Das Passwort stimmt nicht.',
       401,
     );
-    this.sql.exec('DELETE FROM bremse WHERE k = ?', k);
+    this.speicher.limitWeg(k);
     return this.signIn();
   }
   async verwaltung(origin) {
     if (this.env.HOST) origin = 'https://' + this.env.HOST; // nach einem Umzug gilt die neue Adresse, auch in alten Fenstern
-    let c = this.cfg();
-    const n = this.now();
+    let c = this.speicher.cfg();
+    const n = this.speicher.now();
     // Die Adresse, unter der der Betrieb die App öffnet, steht in allen Links an Kunden. Eine eigene Domain gewinnt gegen workers.dev.
     if (c.base !== origin && (!c.base || !origin.endsWith('.workers.dev'))) {
       c = { ...c, base: origin };
-      this.setCfg(c);
+      this.speicher.setCfg(c);
     }
-    if (!this.get('abo')) this.setAbo(K.random(24));
+    if (!this.speicher.get('abo')) this.speicher.setAbo(K.random(24));
     const { mail, wa, bot, ...rest } = c,
       offen = Object.fromEntries(this.kiOffen(c).map(x => [x.code, x.keys])),
-      ki = this.get('kiStand');
+      ki = this.speicher.get('kiStand');
     this.ctx.waitUntil(this.uebersetze()); // nach einem Update gleich nachholen, was fehlt
     return {
       ts: Date.now(),
       version: VERSION,
       cfg: { ...rest, mail, wa, bot },
-      has: Object.fromEntries(SECRETS.map(k => [k, this.has(k)])),
+      has: Object.fromEntries(SECRETS.map(k => [k, this.speicher.has(k)])),
       sprachen: this.sprachen(c),
       luecken: Object.fromEntries(
         c.sprachen.an
@@ -2856,7 +2498,7 @@ export class Salon extends DurableObject {
           .map(x => [x, this.paket(x, c).fehlt.filter(k => ki || !offen[x]?.includes(k)).length]),
       ),
       ki: { offen: Object.values(offen).flat().length, grund: ki?.grund || null },
-      sv: this.get('sv', 0),
+      sv: this.speicher.get('sv', 0),
       on: {
         mail: this.mailOn(c),
         wa: this.waOn(c),
@@ -2864,14 +2506,17 @@ export class Salon extends DurableObject {
         waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length,
         dep: this.depOn(c),
       },
-      probe: this.get('mailProbe')?.st && { st: this.get('mailProbe').st, grund: this.get('mailProbe').grund },
-      abo: `${c.base}/kalender/${this.aboSchluessel()}.ics`,
-      rows: this.rows('d >= ?', T.add(n.d, -KEEP_DAYS)).map(({ consent, ip, sid, pi, url, ...b }) => b),
-      offen: this.sql.exec("SELECT COUNT(*) n FROM ausgang WHERE art = 'refund'").one().n,
-      gesichert: this.get('gesichert'),
+      probe: this.speicher.get('mailProbe')?.st && {
+        st: this.speicher.get('mailProbe').st,
+        grund: this.speicher.get('mailProbe').grund,
+      },
+      abo: `${c.base}/kalender/${this.speicher.aboSchluessel()}.ics`,
+      rows: this.speicher.rows('d >= ?', T.add(n.d, -KEEP_DAYS)).map(({ consent, ip, sid, pi, url, ...b }) => b),
+      offen: this.speicher.rueckzahlungen(),
+      gesichert: this.speicher.get('gesichert'),
       leer: this.leer(),
-      stamm: this.stammleute(),
-      beiseite: this.get('beiseite', []).map(({ satz, am, termine }) => ({
+      stamm: this.speicher.stammleute(),
+      beiseite: this.speicher.get('beiseite', []).map(({ satz, am, termine }) => ({
         satz,
         am,
         termine,
@@ -2881,13 +2526,15 @@ export class Salon extends DurableObject {
   }
   async abo(p) {
     const t = p.match(/^\/kalender\/([\w-]{20,60})\.ics$/)?.[1],
-      want = this.aboSchluessel();
+      want = this.speicher.aboSchluessel();
     if (!t || !want || !(await K.same(t, want))) return new Response('Nicht gefunden', { status: 404 });
     const c = this.begin();
     return new Response(
       aboDatei(
         kennung(this.env),
-        this.rows('d >= ?', T.add(this.now().d, -KEEP_DAYS)).filter(b => [...IM_KALENDER, 'done'].includes(b.st)),
+        this.speicher
+          .rows('d >= ?', T.add(this.speicher.now().d, -KEEP_DAYS))
+          .filter(b => [...IM_KALENDER, 'done'].includes(b.st)),
         c.away,
         c.salon.name,
         c.aboNeutral,
@@ -2902,11 +2549,11 @@ export class Salon extends DurableObject {
     return this.back.id;
   } // [vorher] zum Rückgängigmachen, { id, neu } für neue Einträge
   async op(x, session) {
-    const c = this.cfg(),
-      now = this.now(),
-      rows = this.active(now),
+    const c = this.speicher.cfg(),
+      now = this.speicher.now(),
+      rows = this.speicher.active(now),
       id = x.id && String(x.id);
-    let b = id ? this.byId(id) : null,
+    let b = id ? this.speicher.byId(id) : null,
       undo = null,
       out = {};
     const need = (...st) =>
@@ -2916,7 +2563,7 @@ export class Salon extends DurableObject {
         409,
       );
     const gemerkt = () => {
-      const k = this.stammleute().find(k => k.id === x.stamm);
+      const k = this.speicher.stammleute().find(k => k.id === x.stamm);
       must(k, 'Diese Zeiten sind nicht mehr gemerkt.', 409);
       return k;
     };
@@ -2930,7 +2577,7 @@ export class Salon extends DurableObject {
         const vor = b.st === 'vor',
           da = vor && b.sperre && rows.find(r => r.id === b.sperre),
           z = da ? [b, da] : [b];
-        if (da) this.drop(da.id);
+        if (da) this.speicher.drop(da.id);
         const r = (vor ? da : will) && this.sperren(vor ? b.alt : { d: b.d, s: b.s }, T.span(b), neu);
         return { id: r?.id || null, z: r ? [{ id: r.id, neu: true }, ...z] : z };
       },
@@ -2953,7 +2600,7 @@ export class Salon extends DurableObject {
         const dur = x.dur ? laenge(x.dur) : svc.dur,
           plan = x.dur ? T.planen(dur) + svc.puf : svc.plan;
         free(x.d, x.s, plan);
-        b = this.save({
+        b = this.speicher.save({
           id: 'b' + K.random(9),
           token: K.random(),
           d: x.d,
@@ -2976,7 +2623,7 @@ export class Salon extends DurableObject {
           amount: 0,
         });
         if (!phone || T.mobil(phone)) this.notify(b, 'steht');
-        else this.save({ ...b, msg: { steht: 'weg' } }); // ans Festnetz geht keine Nachricht
+        else this.speicher.save({ ...b, msg: { steht: 'weg' } }); // ans Festnetz geht keine Nachricht
         out.id = b.id;
         if (!auto(b, 'steht')) undo = this.snap({ id: b.id, neu: true });
         break;
@@ -3011,7 +2658,7 @@ export class Salon extends DurableObject {
           need('ok');
           must(b.src === 'priv', 'Das ist ein Kundentermin.');
           undo = this.snap(b);
-          this.save({ ...b, ...daten, d: from, seq: (b.seq || 0) + 1 });
+          this.speicher.save({ ...b, ...daten, d: from, seq: (b.seq || 0) + 1 });
           break;
         }
         const tage = new Set();
@@ -3022,7 +2669,7 @@ export class Salon extends DurableObject {
         must(tage.size <= 160, 'Das sind zu viele Tage auf einmal. Bitte teil sie auf.');
         const serie = tage.size > 1 ? 's' + K.random(6) : undefined,
           neu = [...tage].map(d =>
-            this.save({
+            this.speicher.save({
               id: 'b' + K.random(9),
               d,
               ...daten,
@@ -3045,7 +2692,7 @@ export class Salon extends DurableObject {
         must(b.src === 'priv', 'Das ist ein Kundentermin.');
         const l = x.alle && b.serie ? rows.filter(r => r.serie === b.serie && r.st === 'ok' && r.d >= b.d) : [b];
         undo = this.snap(...l);
-        for (const r of l) this.save({ ...r, st: 'off' });
+        for (const r of l) this.speicher.save({ ...r, st: 'off' });
         break;
       }
       // tel: am Telefon mit dem Kunden geklärt, weil der Betrieb absagen muss
@@ -3062,7 +2709,7 @@ export class Salon extends DurableObject {
           break;
         }
         b = this.move(b, x.d, x.s);
-        if (x.tel && this.knapp(x.d, x.s)) b = this.save({ ...b, kulant: true });
+        if (x.tel && this.knapp(x.d, x.s)) b = this.speicher.save({ ...b, kulant: true });
         if (b.src === 'priv') break;
         if (b.msg.steht === 'offen') {
           const { steht, ...msg } = b.msg;
@@ -3102,7 +2749,7 @@ export class Salon extends DurableObject {
           bisher = offen ? b.bisher : b.dur,
           { laenger, ...msg } = b.msg || {};
         if (!kommt || !auto(b, 'laenger')) undo = this.snap(b);
-        b = this.save({ ...b, dur, dur0, plan: v.plan, bisher, msg, seq: (b.seq || 0) + 1 });
+        b = this.speicher.save({ ...b, dur, dur0, plan: v.plan, bisher, msg, seq: (b.seq || 0) + 1 });
         if (kommt && dur !== bisher) this.notify(b, 'laenger');
         break; // läuft der Termin schon, ist der Kunde da
       }
@@ -3121,7 +2768,7 @@ export class Salon extends DurableObject {
           alt = vor ? b.alt : { d: b.d, s: b.s },
           { id: sperre, z } = alteZeit(x, x.sperren !== false);
         // Von Hand geschickt, zählt die Frist erst, wenn WhatsApp geöffnet wurde. Bis dahin bleibt die Zeit bis kurz vorher frei gehalten.
-        b = this.save({
+        b = this.speicher.save({
           ...b,
           st: 'vor',
           d: x.d,
@@ -3145,7 +2792,7 @@ export class Salon extends DurableObject {
       case 'confirm':
         need('req');
         if (x.ohne === true || !auto(b, 'steht')) undo = this.snap(b);
-        b = this.save({
+        b = this.speicher.save({
           ...b,
           st: 'ok',
           until: null,
@@ -3166,12 +2813,12 @@ export class Salon extends DurableObject {
       case 'done':
         need('ok');
         undo = this.snap(b);
-        this.save({ ...b, st: 'done' });
+        this.speicher.save({ ...b, st: 'done' });
         break;
       case 'noshow':
         need('ok');
         undo = this.snap(b);
-        this.save({ ...b, st: 'no' });
+        this.speicher.save({ ...b, st: 'no' });
         break;
       // how: weg (nicht nötig), offen (doch nicht gesendet, kommt wieder in die Liste), sonst geöffnet
       case 'mark':
@@ -3179,7 +2826,7 @@ export class Salon extends DurableObject {
         must(b.msg?.[x.kind], 'Diese Nachricht gibt es nicht.');
         undo = this.snap(b);
         if (x.how === 'offen') {
-          this.save({
+          this.speicher.save({
             ...b,
             msg: { ...b.msg, [x.kind]: 'offen' },
             ...(x.kind === 'vorschlag' && b.st === 'vor' ? { until: T.toMs(b.d, b.s) - 3 * HOUR } : {}),
@@ -3197,16 +2844,16 @@ export class Salon extends DurableObject {
           this.geklaert({ ...b, msg: { ...b.msg, [x.kind]: 'weg' } });
           break;
         }
-        this.save({ ...b, msg: { ...b.msg, [x.kind]: x.how === 'weg' ? 'weg' : 'auf' }, err: '' });
+        this.speicher.save({ ...b, msg: { ...b.msg, [x.kind]: x.how === 'weg' ? 'weg' : 'auf' }, err: '' });
         break;
       case 'seen':
         need();
-        this.save({ ...b, news: '', err: '' });
+        this.speicher.save({ ...b, news: '', err: '' });
         break;
       case 'lang':
         need();
         must(c.sprachen.an.includes(x.lang), 'Diese Sprache ist nicht aktiv.');
-        this.save({ ...b, lang: x.lang });
+        this.speicher.save({ ...b, lang: x.lang });
         break;
       // Adresse nachtragen, zum Beispiel am Telefon erfragt. Ab dann gehen Nachrichten per E-Mail raus, wenn das eingerichtet ist.
       case 'email': {
@@ -3216,12 +2863,12 @@ export class Salon extends DurableObject {
         must(isMail(email), 'Bitte prüf die E-Mail-Adresse.');
         undo = this.snap(b);
         const { mailTot, ...r } = b;
-        this.save({ ...r, email });
+        this.speicher.save({ ...r, email });
         break;
       }
       case 'notiz':
         need();
-        this.save({ ...b, notiz: str(x.notiz, 300) });
+        this.speicher.save({ ...b, notiz: str(x.notiz, 300) });
         break;
       // Der Kunde hat zugestimmt, dass seine Zeiten länger bekannt bleiben, oder er möchte es nicht mehr
       case 'merken': {
@@ -3231,8 +2878,8 @@ export class Salon extends DurableObject {
           b.phone && T.phoneOk(b.phone) && b.name && b.name !== 'Telefonkunde',
           'Dafür braucht es Name und Handynummer.',
         );
-        if (!this.stammVon(b))
-          this.legeStamm({
+        if (!this.speicher.stammVon(b))
+          this.speicher.legeStamm({
             id: 'k' + K.random(9),
             name: b.name,
             phone: b.phone,
@@ -3249,7 +2896,12 @@ export class Salon extends DurableObject {
       case 'merkenNeu': {
         const k = gemerkt();
         if (k.v !== 2)
-          this.legeStamm({ ...k, v: 2, seit: now.d, je: k.war ? { [k.war.svc]: { d: k.war.d, s: k.war.s } } : {} });
+          this.speicher.legeStamm({
+            ...k,
+            v: 2,
+            seit: now.d,
+            je: k.war ? { [k.war.svc]: { d: k.war.d, s: k.war.s } } : {},
+          });
         break;
       }
       // Vereinbarter Rhythmus für ein Angebot. Ohne takt gilt wieder der des Angebots.
@@ -3261,11 +2913,11 @@ export class Salon extends DurableObject {
         const { takt, ...rest } = k.je?.[x.svc] || {},
           je = { ...k.je, [x.svc]: x.takt ? { ...rest, takt: { n: x.takt.n, e: x.takt.e } } : rest };
         if (!Object.keys(je[x.svc]).length) delete je[x.svc];
-        this.legeStamm({ ...k, je });
+        this.speicher.legeStamm({ ...k, je });
         break;
       }
       case 'merkenWeg':
-        this.stammWeg(str(x.stamm, 40));
+        this.speicher.stammWeg(str(x.stamm, 40));
         break;
       // Beginn oder Ende an den Concierge gemeldet. Die App öffnet WhatsApp oder SMS nur, gesendet wird dort von Hand.
       case 'concierge': {
@@ -3274,7 +2926,7 @@ export class Salon extends DurableObject {
         must(['beginn', 'ende'].includes(x.was), 'Ungültig.');
         must(x.was === 'beginn' || b.concierge?.beginn, 'Der Beginn ist noch nicht gemeldet.', 409);
         undo = this.snap(b);
-        b = this.save({ ...b, concierge: { ...(x.was === 'ende' ? b.concierge : {}), [x.was]: Date.now() } });
+        b = this.speicher.save({ ...b, concierge: { ...(x.was === 'ende' ? b.concierge : {}), [x.was]: Date.now() } });
         break;
       }
       // Gesperrte Nummern können online weder buchen noch verschieben. Bestehende Termine bleiben, bis der Betrieb sie absagt.
@@ -3282,7 +2934,7 @@ export class Salon extends DurableObject {
         const phone = T.phoneKey(String(b ? b.phone || '' : x.phone || ''));
         must(T.phoneOk(phone), 'Bitte prüf die Handynummer.');
         must(c.sperrliste.length < 500, 'Mehr als 500 Sperren gehen nicht.');
-        this.setCfg({
+        this.speicher.setCfg({
           ...c,
           sperrliste: [
             { phone, name: b ? b.name : str(x.name, 60), grund: str(x.grund, 120), seit: now.d },
@@ -3292,30 +2944,34 @@ export class Salon extends DurableObject {
         break;
       }
       case 'entsperren':
-        this.setCfg({ ...c, sperrliste: c.sperrliste.filter(s => s.phone !== x.phone) });
+        this.speicher.setCfg({ ...c, sperrliste: c.sperrliste.filter(s => s.phone !== x.phone) });
         break;
       case 'kundeFinden': {
         const k = await this.kennungen(x);
-        return json({ ok: true, ...this.kundeFinden(x, this.cfg(), k) });
+        return json({ ok: true, ...this.kundeFinden(x, this.speicher.cfg(), k) });
       }
       case 'kundeSuche': {
         const k = await this.kennungen(x);
-        return json({ ok: true, ...this.spurenZeigen(x, this.cfg(), k) });
+        return json({ ok: true, ...this.spurenZeigen(x, this.speicher.cfg(), k) });
       }
       case 'kundeLoeschen': {
         const k = await this.kennungen(x);
-        Object.assign(out, this.kundeLoeschen(x, this.cfg(), k));
+        Object.assign(out, this.kundeLoeschen(x, this.speicher.cfg(), k));
         break;
       }
       // Daten eines verlorenen Schlüssels: mit dem gefundenen zurückholen oder endgültig löschen
       case 'alteDaten':
-        must(this.limit('schluessel', 30, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
+        must(
+          this.speicher.limit('schluessel', 30, 15 * MIN),
+          'Zu viele Versuche. Bitte warte eine Viertelstunde.',
+          429,
+        );
         Object.assign(out, this.zurueckholen(str(x.schluessel, 80)));
         this.back = null;
         break;
       case 'alteDatenWeg':
         must(
-          this.get('beiseite', []).some(s => s.satz === x.satz),
+          this.speicher.get('beiseite', []).some(s => s.satz === x.satz),
           'Diese Daten gibt es nicht mehr.',
           409,
         );
@@ -3327,26 +2983,26 @@ export class Salon extends DurableObject {
         must(u && u.id === x.undo, 'Das lässt sich nicht mehr rückgängig machen.', 409);
         for (const r of u.rows) {
           if (r.neu) {
-            this.drop(r.id);
+            this.speicher.drop(r.id);
             continue;
           }
           must(
             r.src === 'priv' ||
               !T.active(r) ||
               r.d < now.d ||
-              !T.busy(this.active(now), r.d, r.id).some(([a, e]) => a < r.s + T.span(r) && e > r.s),
+              !T.busy(this.speicher.active(now), r.d, r.id).some(([a, e]) => a < r.s + T.span(r) && e > r.s),
             'Die alte Zeit ist inzwischen vergeben.',
             409,
           );
-          this.save(r.st === 'req' ? { ...r, until: Math.max(r.until || 0, Date.now() + 15 * MIN) } : r); // eine Anfrage läuft nicht im selben Moment ab
+          this.speicher.save(r.st === 'req' ? { ...r, until: Math.max(r.until || 0, Date.now() + 15 * MIN) } : r); // eine Anfrage läuft nicht im selben Moment ab
         }
-        if (u.tage) this.setCfg({ ...c, tage: u.tage });
+        if (u.tage) this.speicher.setCfg({ ...c, tage: u.tage });
         this.back = null;
         break;
       }
       case 'away': {
         must(isDay(x.from) && isDay(x.to) && x.from <= x.to && T.diff(x.from, x.to) < 400, 'Bitte prüf die Tage.');
-        this.setCfg({
+        this.speicher.setCfg({
           ...c,
           away: [
             ...c.away,
@@ -3356,7 +3012,7 @@ export class Salon extends DurableObject {
         break;
       }
       case 'awayDel':
-        this.setCfg({ ...c, away: c.away.filter(a => a.id !== x.away) });
+        this.speicher.setCfg({ ...c, away: c.away.filter(a => a.id !== x.away) });
         break;
       // Buchungsprofil für einen Tag oder eine Woche. Ohne profil gilt dort wieder der Standard.
       case 'profil': {
@@ -3376,7 +3032,7 @@ export class Salon extends DurableObject {
           else delete tage[d];
         undo = this.snap();
         this.back.tage = c.tage;
-        this.setCfg({ ...c, tage });
+        this.speicher.setCfg({ ...c, tage });
         break;
       }
       case 'cfg': {
@@ -3385,10 +3041,10 @@ export class Salon extends DurableObject {
           eigene = this.veraltet(c, n, true);
         if (x.fragen && eigene.length) return json({ ok: true, frage: eigene });
         if (!x.behalten) this.veraltet(c, n);
-        if (this.get('kiStand')?.grund === 'dienst') this.del('kiStand');
-        this.setCfg(n);
+        if (this.speicher.get('kiStand')?.grund === 'dienst') this.speicher.del('kiStand');
+        this.speicher.setCfg(n);
         this.bilder(n, bilder);
-        this.set('sv', this.get('sv', 0) + 1);
+        this.speicher.texteNeu();
         break;
       }
       case 'branche': {
@@ -3409,27 +3065,27 @@ export class Salon extends DurableObject {
           sprachen: { std: v.sprache, an: [v.sprache, ...c.sprachen.an.filter(s => !/^de/.test(s))] },
         };
         this.veraltet(c, n);
-        this.setCfg(n);
+        this.speicher.setCfg(n);
         this.bilder(n);
-        this.set('sv', this.get('sv', 0) + 1);
+        this.speicher.texteNeu();
         break;
       }
       case 'logo': {
         if (!x.daten) {
-          this.del('logo');
-          this.setCfg({ ...c, look: { ...c.look, logo: 0 } });
+          this.speicher.del('logo');
+          this.speicher.setCfg({ ...c, look: { ...c.look, logo: 0 } });
           break;
         }
-        this.set('logo', bildAus(x.daten, 400000));
-        this.setCfg({ ...c, look: { ...c.look, logo: Date.now() } });
+        this.speicher.set('logo', bildAus(x.daten, 400000));
+        this.speicher.setCfg({ ...c, look: { ...c.look, logo: Date.now() } });
         break;
       }
       case 'foto': {
         // Titelbild oder Porträt für Designs mit eigenem Auftakt, ohne daten wird es gelöscht
         must(['titel', 'portrait'].includes(x.art), 'Ungültig.');
-        if (x.daten) this.set(x.art, bildAus(x.daten, 400000));
-        else this.del(x.art);
-        this.setCfg({
+        if (x.daten) this.speicher.set(x.art, bildAus(x.daten, 400000));
+        else this.speicher.del(x.art);
+        this.speicher.setCfg({
           ...c,
           look: { ...c.look, [x.art]: x.daten ? Date.now() : 0, ...(x.art === 'titel' ? { titelPos: 50 } : {}) },
         });
@@ -3463,8 +3119,11 @@ export class Salon extends DurableObject {
         const e = this.eigen(code)?.texte || {},
           ki = this.kiTexte(code, c);
         for (const k in neu) if (!(k in e) && ki[k] === neu[k]) delete neu[k]; // was die KI geschrieben hat, wird durch Herunterladen und Einfügen nicht zu einem eigenen Text
-        this.set('sprache:' + code, { meta: { code, name: str(p.meta.name, 40), flagge: p.meta.flagge }, texte: neu });
-        this.set('sv', this.get('sv', 0) + 1);
+        this.speicher.set('sprache:' + code, {
+          meta: { code, name: str(p.meta.name, 40), flagge: p.meta.flagge },
+          texte: neu,
+        });
+        this.speicher.texteNeu();
         break;
       }
       case 'spracheText': {
@@ -3485,28 +3144,28 @@ export class Salon extends DurableObject {
           );
           e.texte[x.key] = t;
         }
-        this.set('sprache:' + x.code, e);
-        this.set('sv', this.get('sv', 0) + 1);
+        this.speicher.set('sprache:' + x.code, e);
+        this.speicher.texteNeu();
         break;
       }
       case 'kiJetzt': {
         // auf Wunsch gleich noch einmal, auch was die KI schon aufgegeben hatte
         must(
-          this.limit('kiJetzt', 10, HOUR),
+          this.speicher.limit('kiJetzt', 10, HOUR),
           'Das hast du gerade schon ein paar Mal versucht. Bitte warte eine Stunde.',
           429,
         );
-        this.del('kiStand');
+        this.speicher.del('kiStand');
         for (const code of this.kiZiele(c))
-          this.set('ki:' + code, Object.fromEntries(Object.entries(this.ki(code)).filter(([, v]) => v.text)));
-        this.set('sv', this.get('sv', 0) + 1);
+          this.speicher.set('ki:' + code, Object.fromEntries(Object.entries(this.ki(code)).filter(([, v]) => v.text)));
+        this.speicher.texteNeu();
         break;
       }
       case 'spracheWeg': {
         must(PAKETE[x.code] || !c.sprachen.an.includes(x.code), 'Schalte die Sprache zuerst aus.');
-        this.del('sprache:' + x.code);
-        if (!PAKETE[x.code]) this.del('ki:' + x.code);
-        this.set('sv', this.get('sv', 0) + 1);
+        this.speicher.del('sprache:' + x.code);
+        if (!PAKETE[x.code]) this.speicher.del('ki:' + x.code);
+        this.speicher.texteNeu();
         break;
       }
       case 'secret': {
@@ -3515,17 +3174,17 @@ export class Salon extends DurableObject {
           next = { ...c };
         if (x.name === 'resend') next.mail = { ...c.mail, ok: false };
         if (x.name === 'wa') next.wa = { ...c.wa, on: false };
-        if (!v && ['resend', 'resendHook'].includes(x.name) && this.has('resendHook')) {
+        if (!v && ['resend', 'resendHook'].includes(x.name) && this.speicher.has('resendHook')) {
           out.weg = await this.meldenAus(c);
           if (x.name === 'resendHook') break;
         }
         if (!v) {
-          this.del('geheim:' + x.name);
+          this.speicher.del('geheim:' + x.name);
           if (x.name === 'stripe') {
-            this.del('geheim:stripeHook');
+            this.speicher.del('geheim:stripeHook');
             next.dep = { ...c.dep, on: false };
           }
-          this.setCfg(next);
+          this.speicher.setCfg(next);
           break;
         }
         must(!/\s/.test(v) && v.length >= 10, 'Das sieht nicht wie ein vollständiger Schlüssel aus.');
@@ -3535,7 +3194,7 @@ export class Salon extends DurableObject {
         if (x.name === 'stripe') {
           must(/^(sk|rk)_(test|live)_/.test(v), 'Ein geheimer Stripe-Schlüssel beginnt mit sk_ oder rk_.');
           must(
-            !this.sql.exec("SELECT 1 FROM termine WHERE st = 'pay' LIMIT 1").toArray().length,
+            !this.speicher.rows("st = 'pay'").length,
             'Gerade bezahlt jemand. Bitte versuch es in ein paar Minuten noch einmal.',
             409,
           );
@@ -3548,27 +3207,27 @@ export class Salon extends DurableObject {
               'checkout.session.expired',
             ],
           });
-          this.set('geheim:stripeHook', await K.seal(this.env.APP_SECRET, h.secret));
+          this.speicher.set('geheim:stripeHook', await K.seal(this.env.APP_SECRET, h.secret));
         }
-        this.set('geheim:' + x.name, await K.seal(this.env.APP_SECRET, v));
-        this.setCfg({
-          ...this.cfg(),
+        this.speicher.set('geheim:' + x.name, await K.seal(this.env.APP_SECRET, v));
+        this.speicher.setCfg({
+          ...this.speicher.cfg(),
           ...(x.name === 'resend' ? { mail: next.mail } : {}),
           ...(x.name === 'wa' ? { wa: next.wa } : {}),
         });
         break;
       }
       case 'mailTest': {
-        const key = await this.secret('resend');
+        const key = await this.speicher.secret('resend');
         must(key, 'Trag zuerst den Resend-Schlüssel ein.');
         must(c.mail.from, 'Trag zuerst den Absender ein.');
         must(isMail(c.salon.email), 'Trag zuerst bei „Dein Betrieb“ deine eigene E-Mail-Adresse ein.');
         const titel = 'Testmail aus deiner Termin-App',
           text = `Wenn du das liest, funktionieren die E-Mails von ${c.salon.name} an deine Kunden. So sehen sie aus, der Termin unten ist nur ein Beispiel.`;
-        must(this.limit('mailtest', 10, HOUR), 'Zu viele Testmails. Bitte warte eine Stunde.', 429);
+        must(this.speicher.limit('mailtest', 10, HOUR), 'Zu viele Testmails. Bitte warte eine Stunde.', 429);
         const { grund } = await this.meldenAn(key, c);
-        out.melden = !grund || this.has('resendHook');
-        this.del('mailProbe'); // vor dem Verschicken, damit auch die Testmail gemeldet wird
+        out.melden = !grund || this.speicher.has('resendHook');
+        this.speicher.del('mailProbe'); // vor dem Verschicken, damit auch die Testmail gemeldet wird
         await this.sende(
           key,
           {
@@ -3579,29 +3238,29 @@ export class Salon extends DurableObject {
             html: this.brief(
               c,
               { lang: 'de', titel, text, knopf: 'Zur Kundenseite', url: c.base + '/' },
-              { d: T.add(this.now().d, 1), s: 600, lang: 'de', ...this.dienst(c.services[0]) },
+              { d: T.add(this.speicher.now().d, 1), s: 600, lang: 'de', ...this.dienst(c.services[0]) },
               this.texte('de', c),
             ),
           },
           undefined,
-          id => this.set('mailProbe', { id, st: 'raus', t: 0 }),
+          id => this.speicher.set('mailProbe', { id, st: 'raus', t: 0 }),
         );
         const eigene = !/@resend\.dev>?$/i.test(c.mail.from);
-        const n = this.cfg();
-        this.setCfg({ ...n, mail: { ...n.mail, ok: eigene } });
+        const n = this.speicher.cfg();
+        this.speicher.setCfg({ ...n, mail: { ...n.mail, ok: eigene } });
         out.eigene = eigene;
         break;
       }
       case 'mailMelden': {
-        const key = await this.secret('resend');
+        const key = await this.speicher.secret('resend');
         must(key, 'Trag zuerst den Resend-Schlüssel ein.');
-        must(this.limit('melden', 20, HOUR), 'Zu viele Versuche. Bitte warte eine Stunde.', 429);
+        must(this.speicher.limit('melden', 20, HOUR), 'Zu viele Versuche. Bitte warte eine Stunde.', 429);
         out.melden = await this.meldenAn(key, c);
         break;
       }
       case 'waTemplates':
       case 'waCheck': {
-        const key = await this.secret('wa');
+        const key = await this.speicher.secret('wa');
         must(key && c.wa.phoneId && c.wa.wabaId, 'Trag zuerst alle drei Angaben von Meta ein.');
         const have = new Map(
           (await D.waStatus(this.env, key, c.wa.wabaId)).data?.map(t => [t.name + ' ' + t.language, t.status]) || [],
@@ -3621,23 +3280,23 @@ export class Salon extends DurableObject {
         }
         const ok = frei.length,
           all = l.length;
-        this.set('waOk', frei);
+        this.speicher.set('waOk', frei);
         Object.assign(out, { ok, all });
         break;
       }
       case 'aboNeu':
-        this.setAbo(K.random(24));
+        this.speicher.setAbo(K.random(24));
         break;
       case 'password': {
-        must(this.limit('pw', 8, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
+        must(this.speicher.limit('pw', 8, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
         must(
-          await K.checkPassword(String(x.old ?? '').slice(0, 200), this.env.APP_SECRET, this.get('passwort')),
+          await K.checkPassword(String(x.old ?? '').slice(0, 200), this.env.APP_SECRET, this.speicher.get('passwort')),
           'Das bisherige Passwort stimmt nicht.',
         );
         const pw = String(x.password ?? '');
         must(pw.length >= 10 && pw.length <= 200, 'Das neue Passwort braucht mindestens 10 Zeichen.');
-        this.set('passwort', await K.hashPassword(pw, this.env.APP_SECRET));
-        this.sql.exec('DELETE FROM sitzungen WHERE hash <> ?', session);
+        this.speicher.set('passwort', await K.hashPassword(pw, this.env.APP_SECRET));
+        this.speicher.sitzungenWeg(session);
         break;
       }
       case 'testTag': {
@@ -3657,7 +3316,7 @@ export class Salon extends DurableObject {
         // ein Besuch, der schon war
         must(this.env.LOKAL === '1', 'Das kennt die App nicht.');
         const s = T.svc(x.svc);
-        this.save({
+        this.speicher.save({
           id: 'b' + K.random(9),
           token: K.random(),
           d: x.d,
@@ -3683,17 +3342,17 @@ export class Salon extends DurableObject {
       case 'testAlt': {
         must(this.env.LOKAL === '1', 'Das kennt die App nicht.');
         const { profile, std, tage, ...alt } = c;
-        this.legeCfg({ ...alt, prof: { part: x.part, max: x.max } });
+        this.speicher.legeCfg({ ...alt, prof: { part: x.part, max: x.max } });
         break;
       } // Einstellungen wie vor 2.8
       case 'testFrist':
         must(this.env.LOKAL === '1', 'Das kennt die App nicht.');
         need('vor', 'req');
-        this.save({ ...b, until: Date.now() - 1 + (x.ms || 0) });
+        this.speicher.save({ ...b, until: Date.now() - 1 + (x.ms || 0) });
         this.begin();
         break; // ms: so lange läuft die Frist noch
       case 'logout':
-        this.sql.exec('DELETE FROM sitzungen WHERE hash = ?', session);
+        this.speicher.sitzungWeg(session);
         return json({ ok: true }, 200, { 'Set-Cookie': 'sitzung=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
       default:
         throw new Nein('Das kennt die App nicht.');
@@ -3703,7 +3362,7 @@ export class Salon extends DurableObject {
   }
   // WhatsApp-Vorlagen für alle aktiven Sprachen. Der Name enthält eine Prüfsumme: Ändert sich ein Text, braucht es eine neue Freigabe.
   vorlagen(c) {
-    const merk = [this.get('sv', 0), c.salon.name, c.base, c.sprachen.an.join()].join('|');
+    const merk = [this.speicher.get('sv', 0), c.salon.name, c.base, c.sprachen.an.join()].join('|');
     if (this.wv?.merk === merk) return this.wv.l;
     const l = c.sprachen.an.flatMap(code => {
       const t = this.texte(code, c);
@@ -3766,17 +3425,16 @@ export class Salon extends DurableObject {
         r.push(name);
         if (nurSehen) continue;
         for (const k of weg) delete e.texte[k];
-        this.set('sprache:' + code, e);
+        this.speicher.set('sprache:' + code, e);
       }
     }
     return r;
   }
   // Neue Bilder zu Angeboten speichern und löschen, was zu keinem Angebot mehr gehört
   bilder(c, neu = {}) {
-    for (const id in neu) this.set('bild:' + id, neu[id]);
+    for (const id in neu) this.speicher.set('bild:' + id, neu[id]);
     const da = new Set(c.services.filter(s => s.bild).map(s => 'bild:' + s.id));
-    for (const { k } of this.sql.exec("SELECT k FROM werte WHERE k LIKE 'bild:%'").toArray())
-      if (!da.has(k)) this.del(k);
+    for (const k in this.speicher.werte('bild:')) if (!da.has(k)) this.speicher.del(k);
   }
   // Prüft jede Einstellung einzeln und übernimmt nur Bekanntes. Neue Bilder kommen nach bilder, gespeichert werden sie erst, wenn alles stimmt.
   patch(c, set, bilder = {}) {
@@ -3924,7 +3582,7 @@ export class Salon extends DurableObject {
           const { von, bis, pause } = s;
           must((!von && !bis) || (isDay(von) && isDay(bis) && von <= bis), `Bitte prüf den Zeitraum bei „${name}“.`);
           must(
-            !von || T.diff(this.now().d, von) <= 365,
+            !von || T.diff(this.speicher.now().d, von) <= 365,
             `Der Zeitraum bei „${name}“ beginnt erst in mehr als einem Jahr.`,
           );
           must(
@@ -3975,7 +3633,10 @@ export class Salon extends DurableObject {
       } else if (k === 'dep') {
         const a = Number(v?.amount ?? n.dep.amount);
         must(Number.isInteger(a) && a >= 1 && a <= 200, 'Bitte prüf die Höhe der Anzahlung.');
-        must(!v.on || (this.has('stripe') && this.has('stripeHook')), 'Trag zuerst den Stripe-Schlüssel ein.');
+        must(
+          !v.on || (this.speicher.has('stripe') && this.speicher.has('stripeHook')),
+          'Trag zuerst den Stripe-Schlüssel ein.',
+        );
         n.dep = { on: v.on === true, amount: a };
       } else if (k === 'wa') {
         const f = x => {
@@ -3987,11 +3648,11 @@ export class Salon extends DurableObject {
           wabaId = f(v.wabaId ?? n.wa.wabaId),
           gleich = phoneId === c.wa.phoneId && wabaId === c.wa.wabaId;
         must(
-          !v.on || (gleich && this.has('wa') && this.waOn({ ...c, wa: { ...c.wa, on: true } })),
+          !v.on || (gleich && this.speicher.has('wa') && this.waOn({ ...c, wa: { ...c.wa, on: true } })),
           'Erst müssen alle Vorlagen von Meta freigegeben sein.',
         );
         n.wa = { on: v.on === true, phoneId, wabaId };
-        if (!gleich) this.del('waOk');
+        if (!gleich) this.speicher.del('waOk');
       } else if (k === 'bot') n.bot = { site: str(v?.site, 80) };
       else throw new Nein('Unbekannte Einstellung.');
     }
