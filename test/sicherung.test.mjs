@@ -13,7 +13,7 @@ const PNG =
   resend = 're_nur_ein_test_123456';
 let A, B;
 try {
-  A = await installation(8797);
+  A = await installation();
   await A.gut(A.op('branche', { branche: 'friseur' }));
   await A.gut(
     A.op('cfg', {
@@ -134,7 +134,7 @@ try {
   await A.weg(); // Totalverlust
 
   // Frische Installation. Der alte Link führt ins Leere, bis die Sicherung eingespielt ist.
-  B = await installation(8798);
+  B = await installation();
   a.notEqual(B.schluessel, A.schluessel);
   a.notEqual(B.appSecret, A.appSecret);
   a.equal((await B.req('/api/t/' + token)).s, 404);

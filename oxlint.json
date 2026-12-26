@@ -106,12 +106,6 @@
         "browser": true,
         "node": true
       }
-    },
-    {
-      "files": ["oberflaeche/verwaltung/einrichtung.jsx"],
-      "rules": {
-        "react/jsx-key": "off"
-      }
     }
   ]
 }

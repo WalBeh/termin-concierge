@@ -59,52 +59,62 @@ export function Einrichtung() {
       [
         'Was machst du?',
         'Damit füllt die App Angebote, Zeiten und Fragen sinnvoll vor. Alles lässt sich danach ändern.',
-        <Branche danach={w} />,
+        () => <Branche danach={w} />,
       ],
       [
         'Dein Betrieb',
         'Name und Adresse stehen auf der Seite und im Impressum.',
-        <Betrieb kurz knopf="Weiter" danach={w} />,
+        () => <Betrieb kurz knopf="Weiter" danach={w} />,
       ],
       [
         'Angebote und Preise',
         'Das wählen deine Kunden aus. Alles hier sind Beispiele, tipp sie an und trag deine ein.',
-        <div className="grid gap-5">
-          <Leistungen />
-          <Button size="lg" onClick={w}>
-            Weiter
-          </Button>
-        </div>,
+        () => (
+          <div className="grid gap-5">
+            <Leistungen />
+            <Button size="lg" onClick={w}>
+              Weiter
+            </Button>
+          </div>
+        ),
       ],
-      ['Zeitplanung', 'Wie lange ein Termin dauert und wie dicht du planst.', <Planung knopf="Weiter" danach={w} />],
-      ['Öffnungszeiten', 'Nur in diesen Zeiten kann jemand buchen.', <Zeiten knopf="Weiter" danach={w} />],
-      ['Aussehen', 'So sehen deine Kunden die Seite.', <Aussehen knopf="Weiter" danach={w} />],
+      [
+        'Zeitplanung',
+        'Wie lange ein Termin dauert und wie dicht du planst.',
+        () => <Planung knopf="Weiter" danach={w} />,
+      ],
+      ['Öffnungszeiten', 'Nur in diesen Zeiten kann jemand buchen.', () => <Zeiten knopf="Weiter" danach={w} />],
+      ['Aussehen', 'So sehen deine Kunden die Seite.', () => <Aussehen knopf="Weiter" danach={w} />],
       [
         'E-Mail an Kunden',
         'Freiwillig. Damit gehen Bestätigung und Erinnerung von selbst raus. Ohne E-Mail schreibst du deinen Kunden mit einem Tipp per WhatsApp.',
-        <div className="grid gap-5">
-          <EMail />
-          <Button variant={on.mail ? 'default' : 'secondary'} size="lg" onClick={w}>
-            {on.mail ? 'Weiter' : 'Später machen'}
-          </Button>
-        </div>,
+        () => (
+          <div className="grid gap-5">
+            <EMail />
+            <Button variant={on.mail ? 'default' : 'secondary'} size="lg" onClick={w}>
+              {on.mail ? 'Weiter' : 'Später machen'}
+            </Button>
+          </div>
+        ),
       ],
       [
         'Bereit!',
         'Probier es einmal selbst aus. Wenn du willst, können Kunden danach online buchen. Du kannst das jederzeit wieder ausschalten.',
-        <div className="grid gap-2">
-          <Teilen />
-          <div className="mt-3 border-t" />
-          <Button
-            size="lg"
-            onClick={() => tu('cfg', { set: { web: true, setup: 9 } }, { ok: 'Kunden können jetzt online buchen.' })}
-          >
-            Online-Buchung einschalten
-          </Button>
-          <Button variant="secondary" size="lg" onClick={() => weiter(9)}>
-            Erst einmal nur für mich
-          </Button>
-        </div>,
+        () => (
+          <div className="grid gap-2">
+            <Teilen />
+            <div className="mt-3 border-t" />
+            <Button
+              size="lg"
+              onClick={() => tu('cfg', { set: { web: true, setup: 9 } }, { ok: 'Kunden können jetzt online buchen.' })}
+            >
+              Online-Buchung einschalten
+            </Button>
+            <Button variant="secondary" size="lg" onClick={() => weiter(9)}>
+              Erst einmal nur für mich
+            </Button>
+          </div>
+        ),
       ],
     ],
     s = S[Math.min(n, 7)];
@@ -116,7 +126,7 @@ export function Einrichtung() {
         <h1 className="text-3xl font-bold">{s[0]}</h1>
         <p>{s[1]}</p>
       </div>
-      <Card key={n}>{s[2]}</Card>
+      <Card key={n}>{s[2]()}</Card>
       {n === 0 &&
         leer &&
         (alt ? (

@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import a from 'node:assert/strict';
 import { brauchbar, lies } from '../src/uebersetzer.js';
-import { T, installation, warte } from './umgebung.mjs';
+import { T, installation, lausche, warte } from './umgebung.mjs';
 
 // Was als Übersetzung durchgeht
 for (const [q, t, code, ok] of [
@@ -83,10 +83,11 @@ const ki = createServer((q, r) => {
       ],
     });
   });
-}).listen(8896, '127.0.0.1');
+});
+const kiPort = await lausche(ki);
 let app;
 try {
-  app = await installation(8895, { dienste: 'http://127.0.0.1:8896' });
+  app = await installation({ dienste: `http://127.0.0.1:${kiPort}` });
   const { gut, op, req, verwaltung } = app;
   const sprache = async c => gut(req('/api/sprache/' + c)),
     text = async (c, k) => (await sprache(c)).texte['inhalt.leistung.' + k],

@@ -1,8 +1,10 @@
-require('../gemeinsam/logic.js');
-require('../gemeinsam/branchen.js');
-require('../gemeinsam/suche.js');
-const T = globalThis.Termin,
-  a = require('assert');
+import a from 'node:assert';
+import '../gemeinsam/logic.js';
+import '../gemeinsam/branchen.js';
+import '../gemeinsam/suche.js';
+import '../gemeinsam/sprache.js';
+import '../gemeinsam/kunden.js';
+const T = globalThis.Termin;
 T.configure({ ...T.DEFAULTS, services: globalThis.Branchen.BRANCHEN[0].services });
 const now = { d: '2027-01-12', m: 620 },
   C = [{ name: 'Mehmet Yıldız', svc: 'bartschnitt' }, { name: 'Elif Kaya' }, { name: 'Martina Fink' }];
@@ -291,7 +293,7 @@ console.log('Sprachen ok');
   a.equal(z(k, 30)[1], 35);
   T.configure({ ...o, sicher: -50 });
   a.equal(z({ ...k, plan: 20 }, 30)[1], 20, 'nie weniger als bisher');
-  const S = globalThis.Sprache || (require('../gemeinsam/sprache.js'), globalThis.Sprache),
+  const S = globalThis.Sprache,
     x = { 'zeit.minuten': '{n} Min.', 'zeit.stunden': '{n} Std.' };
   a.deepEqual(
     [45, 60, 90, 120, 130, 150].map(n => S.dauer(x, n, 'de')),
@@ -502,7 +504,6 @@ console.log('Sprachen ok');
 }
 // Kunden am Telefon
 {
-  require('../gemeinsam/kunden.js');
   const K = globalThis.Kunden,
     n = { d: '2027-01-20', m: 600 },
     R = (d, s, name, phone, x = {}) => ({

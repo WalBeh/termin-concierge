@@ -11,7 +11,7 @@ const browser = await chromium
     console.error('Kein Browser für den Test gefunden. Bitte einmal ausführen: npx playwright install chromium');
     process.exit(1);
   });
-const app = await installation(8799);
+const app = await installation();
 
 let tag = T.wien(Date.now()).d;
 do tag = T.add(tag, 1);
@@ -19,8 +19,8 @@ while (!T.hours(tag));
 const trageEin = (name, s) =>
   app.gut(app.op('add', { d: tag, s, svc: 'herren', name, phone: '0664 12345' + String(s).padStart(4, '0') }));
 
-async function seite(pfad, { angemeldet, vorher } = {}) {
-  const kontext = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-AT' });
+async function seite(pfad, { angemeldet, vorher, viewport = { width: 1280, height: 900 } } = {}) {
+  const kontext = await browser.newContext({ viewport, locale: 'de-AT' });
   if (angemeldet) {
     const r = await app.req('/api/login', { password: 'geheim-geheim' });
     const [name, value] = r.h.get('set-cookie').split(';')[0].split('=');
@@ -36,7 +36,17 @@ async function seite(pfad, { angemeldet, vorher } = {}) {
 }
 
 try {
-  await app.gut(app.op('branche', { branche: 'friseur' }));
+  // Ersteinrichtung: Schritt 1 wählt die Branche und wechselt sauber zu Schritt 2
+  {
+    const p = await seite('/admin', { angemeldet: true });
+    await p.getByRole('heading', { name: 'Was machst du?' }).waitFor();
+    await p.getByRole('radio', { name: /Friseur/ }).click();
+    await p.getByRole('button', { name: 'Weiter' }).click();
+    await p.getByRole('heading', { name: 'Dein Betrieb' }).waitFor();
+    a.deepEqual(p.fehler, []);
+    await p.context().close();
+  }
+
   await app.gut(app.op('cfg', { set: { setup: 9, web: true, salon: { name: 'Salon Test' } } }));
 
   // Ein offener Termin verschwindet, weil ihn jemand an einem zweiten Gerät rückgängig macht: Das Blatt geht zu, die Seite bleibt
@@ -76,6 +86,72 @@ try {
     await p.getByText('Die Kundendaten sind gelöscht.').waitFor();
     await p.getByRole('dialog').waitFor({ state: 'detached' });
     a(await p.getByRole('navigation').first().isVisible(), 'Verwaltung ist noch da');
+    a.deepEqual(p.fehler, []);
+    await p.context().close();
+  }
+
+  // Schnelleingabe am Telefon: Satz mit Name, Tag und Uhrzeit legt den Termin direkt an
+  {
+    const p = await seite('/admin#kalender', { angemeldet: true, viewport: { width: 1400, height: 900 } }),
+      feld = p.getByLabel('Name oder Nummer, auch mit Angebot und Zeit');
+    await feld.fill(`Klara ${T.dateText(tag)} 11:00`);
+    await p.locator('[data-slot="zeit"]').first().click();
+    await p.getByText(/Klara:/).waitFor();
+    a(
+      (await app.verwaltung()).rows.some(b => b.name === 'Klara' && b.d === tag && b.s === 660 && b.st === 'ok'),
+      'Termin aus Freitext eingetragen',
+    );
+    a.deepEqual(p.fehler, []);
+    await p.context().close();
+  }
+
+  // Artikel zum Mitnehmen: zweimal hintereinander speichern behält dieselbe Server-ID (kein verwaistes Duplikat)
+  {
+    const p = await seite('/admin#einstellungen/produkte', { angemeldet: true });
+    await p.getByRole('button', { name: 'Artikel dazu' }).click();
+    await p.getByLabel('Artikel').last().fill('Haarwachs');
+    await p.getByLabel('Preis Haarwachs').fill('16,50');
+    await p.getByRole('button', { name: 'Speichern' }).click();
+    await p.getByText('Gespeichert.').waitFor();
+    const liste1 = (await app.verwaltung()).cfg.produkte.liste,
+      wachs1 = liste1.find(x => x.name === 'Haarwachs');
+    a(wachs1?.id, 'Server hat ID vergeben');
+    await p.getByLabel('Preis Haarwachs').fill('17,00');
+    await p.getByRole('button', { name: 'Speichern' }).click();
+    await p.getByText('Gespeichert.').waitFor();
+    const liste2 = (await app.verwaltung()).cfg.produkte.liste,
+      wachs2 = liste2.filter(x => x.name === 'Haarwachs');
+    a.equal(wachs2.length, 1);
+    a.equal(wachs2[0].id, wachs1.id, 'ID bleibt beim zweiten Speichern erhalten');
+    a.equal(wachs2[0].price, 17);
+    await p.getByRole('button', { name: 'Kalender', exact: true }).click();
+    await p.waitForURL(/#kalender/);
+    a.equal(await p.getByRole('alertdialog').count(), 0, 'kein falscher Ungespeichert-Dialog nach 17,00');
+    a.deepEqual(p.fehler, []);
+    await p.context().close();
+  }
+
+  // Handy-Buchung in 3 Schritten (Angebot → Tag → Uhrzeit → Formular) + Browser-Zurück gibt die reservierte Zeit wieder frei
+  {
+    const p = await seite('/', { viewport: { width: 390, height: 844 } });
+    await p.locator('[data-angebot="bart"]').click();
+    await p.locator('[data-tag][data-art="frei"]').first().click();
+    await p.locator('[data-zeit]').first().waitFor();
+    const vorHold = (await app.req('/api/state')).j.busy.length;
+    await p.locator('[data-zeit]').first().click();
+    await p.locator('input[autocomplete="name"]').waitFor();
+    a.equal((await app.req('/api/state')).j.busy.length, vorHold + 1, 'Zeit ist kurz reserviert');
+    await p.goBack();
+    await p.locator('[data-zeit]').first().waitFor();
+    for (let i = 0; i < 20; i++) {
+      if ((await app.req('/api/state')).j.busy.length === vorHold) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    a.equal((await app.req('/api/state')).j.busy.length, vorHold, 'Zurück gibt die Reservierung frei');
+    await p.goBack();
+    await p.locator('#h-wann').waitFor();
+    await p.goBack();
+    await p.locator('[data-angebot="bart"]').waitFor();
     a.deepEqual(p.fehler, []);
     await p.context().close();
   }

@@ -7,10 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import a from 'node:assert/strict';
 import { MELDUNGEN } from '../src/dienste.js';
-import '../gemeinsam/logic.js';
-const T = globalThis.Termin,
-  PORT = 8791,
-  DIENSTE = 8792,
+import { T, freierPort, lausche } from './umgebung.mjs';
+const PORT = await freierPort(),
   U = `http://127.0.0.1:${PORT}`,
   daten = mkdtempSync(join(tmpdir(), 'termine-'));
 const SECRET = 'nur-fuer-tests-0123456789-0123456789',
@@ -84,7 +82,8 @@ const mock = createServer((q, r) => {
     if (dienst === 'graph' && q.method === 'GET') return out({ data: vorlagen });
     out({ id: 'x' + post.length });
   });
-}).listen(DIENSTE);
+});
+const DIENSTE = await lausche(mock);
 let vorlagen = [];
 // Resend: höchstens ein Eintrag wie im kostenlosen Tarif, und Meldungen mit derselben Unterschrift wie dort
 const HAKEN = 'whsec_' + randomBytes(24).toString('base64'),
@@ -115,6 +114,7 @@ const melde = (type, email_id, data = {}, { vor = 0, alt = 0, secret = HAKEN } =
 const KUNDEN = randomBytes(32).toString('base64url');
 let proc;
 async function hoch(code) {
+  const inspector = await freierPort();
   proc = spawn(
     'npx',
     [
@@ -124,6 +124,8 @@ async function hoch(code) {
       PORT,
       '--ip',
       '127.0.0.1',
+      '--inspector-port',
+      inspector,
       '--persist-to',
       daten,
       '--var',

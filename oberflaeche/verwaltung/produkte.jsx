@@ -1,6 +1,6 @@
 // Artikel zum Mitnehmen (im Code „produkte“): Kunden wählen sie beim Buchen dazu.
 import { Plus, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Schalter } from '@/components/feld';
@@ -13,25 +13,34 @@ import { Form, Speichern } from './teile.jsx';
 export function Produkte() {
   const { cfg, tu } = useApp(),
     naechsterKey = useRef(0),
+    gesendet = useRef(null),
     neuKey = () => `_neu_${++naechsterKey.current}`,
     [l, set] = useState(() => cfg.produkte.liste.map(p => ({ ...p, _k: p.id || neuKey(), price: preisText(p.price) }))),
     an = (k, y) => set(l.map(p => (p._k === k ? { ...p, ...y } : p))),
-    gesichert = useOffen(l);
-  const sichern = (ein, ok) =>
-    tu(
-      'cfg',
-      {
-        set: {
-          produkte: {
-            an: ein,
-            liste: l.map(({ _k, ...p }) => ({ ...p, price: preisZahl(p.price) })),
-          },
-        },
-      },
-      { ok },
-    ).then(r => {
-      if (r) gesichert();
-    });
+    gesichert = useOffen(l.map(({ name, icon, price }) => [name, icon, price]));
+
+  // Übernimmt nur die vom Server neu vergebenen IDs passend zum gespeicherten Stand; _k und eingetippte Preis-Schreibweisen (z. B. „16,50“) bleiben unberührt.
+  useEffect(() => {
+    const w = gesendet.current,
+      srv = cfg.produkte.liste;
+    if (!w || srv.length !== w.length) return;
+    if (!srv.every((p, i) => p.name === w[i].name && p.price === w[i].price)) return;
+    gesendet.current = null;
+    const idZuKey = new Map(w.map((g, i) => [g._k, srv[i].id]));
+    set(alt => alt.map(p => (!p.id && idZuKey.has(p._k) ? { ...p, id: idZuKey.get(p._k) } : p)));
+  }, [cfg.produkte.liste]);
+
+  const sichern = async (ein, ok) => {
+    const liste = l.map(({ _k, ...p }) => ({ ...p, price: preisZahl(p.price) }));
+    gesendet.current = l.map((p, i) => ({
+      _k: p._k,
+      name: p.name.trim(),
+      price: Math.round((liste[i].price ?? NaN) * 100) / 100,
+    }));
+    const r = await tu('cfg', { set: { produkte: { an: ein, liste } } }, { ok });
+    if (r) gesichert();
+    else gesendet.current = null;
+  };
   return (
     <div className="grid gap-5">
       <Schalter

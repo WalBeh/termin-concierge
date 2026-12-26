@@ -14,7 +14,7 @@
     "seite": "npm --prefix docs-site ci --no-audit --no-fund && node webseite/bauen.mjs",
     "seite:ansehen": "node webseite/ansehen.mjs",
     "formatieren": "prettier --write .",
-    "test": "prettier --check . && node test/code.test.mjs && node test/logic.test.js && node test/bestand.test.mjs && node test/doku.test.mjs && node test/einrichten.test.mjs && node test/schluessel.test.mjs && node test/anfragen.test.mjs && node test/sicherung.test.mjs && node test/uebersetzen.test.mjs && node test/server.test.mjs && node test/oberflaeche.test.mjs",
+    "test": "prettier --check . && node test/code.test.mjs && node test/logic.test.mjs && node test/bestand.test.mjs && node test/doku.test.mjs && node test/einrichten.test.mjs && node test/schluessel.test.mjs && node test/anfragen.test.mjs && node test/sicherung.test.mjs && node test/uebersetzen.test.mjs && node test/server.test.mjs && node test/oberflaeche.test.mjs",
     "einrichten": "node einrichten.mjs"
   },
   "devDependencies": {

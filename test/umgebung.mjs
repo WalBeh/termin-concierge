@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -11,11 +12,38 @@ export const T = globalThis.Termin,
   zufall = () => randomBytes(32).toString('base64url'),
   warte = ms => new Promise(r => setTimeout(r, ms));
 
-export async function installation(
-  port,
-  { schluessel = zufall(), appSecret = zufall(), dienste = 'http://127.0.0.1:9' } = {},
-) {
-  const daten = mkdtempSync(join(tmpdir(), 'termine-')),
+const vergeben = new Set();
+export const freierPort = () =>
+  new Promise((ok, nein) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(e => {
+        if (e) return nein(e);
+        if (vergeben.has(port)) return freierPort().then(ok, nein);
+        vergeben.add(port);
+        ok(port);
+      });
+    }).on('error', nein);
+  });
+export const lausche = server =>
+  new Promise((ok, nein) => {
+    server.once('error', nein);
+    server.listen(0, '127.0.0.1', () => {
+      server.removeListener('error', nein);
+      ok(server.address().port);
+    });
+  });
+
+export async function installation(port, opt) {
+  if (port && typeof port === 'object') {
+    opt = port;
+    port = 0;
+  }
+  const { schluessel = zufall(), appSecret = zufall(), dienste = 'http://127.0.0.1:9' } = opt || {};
+  port = port || (await freierPort());
+  const inspector = await freierPort(),
+    daten = mkdtempSync(join(tmpdir(), 'termine-')),
     U = `http://127.0.0.1:${port}`,
     code = 'code-' + zufall();
   let cookie = '',
@@ -30,7 +58,7 @@ export async function installation(
       '--ip',
       '127.0.0.1',
       '--inspector-port',
-      port + 100,
+      inspector,
       '--persist-to',
       daten,
       '--var',

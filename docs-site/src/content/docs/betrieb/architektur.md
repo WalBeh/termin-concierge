@@ -69,12 +69,12 @@ Drei Regeln gelten überall:
 | --- | --- |
 | `src/` | Server, E-Mail, WhatsApp, Stripe |
 | `src/salon/` | Regeln des Servers, je Thema eine Datei |
-| `gemeinsam/` | Zeitlogik, Branchenvorlagen und Texte für Browser und Server |
-| `oberflaeche/` | Kundenseite, Verwaltung und Designs (React, Tailwind) |
+| `gemeinsam/` | Zeitlogik (`zeit.js`, `stand.js`, `verfuegbarkeit.js`, `vorschlaege.js`, `eingabe.js`, `kalender-links.js`), Zustände, Kundensuche, Branchenvorlagen und Texte für Browser und Server |
+| `oberflaeche/` | Kundenseite (`kunde/`), Verwaltung (`verwaltung/`) und Designs (`designs/`) in React und Tailwind |
 | `sprachen/` | Sprachpakete als Markdown |
 | `docs-site/` | diese Dokumentation (Astro, Starlight) |
 | `public/` | fertig gebautes Ergebnis, nicht von Hand ändern |
-| `test/` | Tests mit nachgestellten Diensten |
+| `test/` | Tests mit nachgestellten Diensten (freie lokale Ports) |
 
 ## Bauen und testen
 
