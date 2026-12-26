@@ -17,6 +17,7 @@ jobs:
       url: ${{ steps.online.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - run: npm ci --no-audit --no-fund
       - run: npm run seite
         env:
           SEITE_URL: ${{ vars.SEITE_URL }} # leer: https://walbeh.github.io/termin-concierge
