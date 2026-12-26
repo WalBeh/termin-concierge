@@ -968,6 +968,7 @@ try {
       q = await gut(ich(k, 'zusagen', { d: nah, s: 960 }));
       a.equal(q.late, false);
     }
+    await gut(op('cfg', { set: { cancel: 48 } }));
     // Freigabe von Meta fehlt nur für die neue Vorlage: der Rest läuft weiter
     await gut(
       op('cfg', {
@@ -1124,7 +1125,7 @@ try {
       halb = async d => (await req('/api/state')).j.halb[d],
       voll = new Set((await verwaltung()).rows.map(b => b.d)),
       tage = [];
-    for (let d = T.add(W, 3); tage.length < 3; d = T.add(d, 1))
+    for (let d = T.add(W, 4); tage.length < 3; d = T.add(d, 1))
       if (T.hours(d) && T.wd(d) < 6 && !voll.has(d)) tage.push(d);
     const [A, B, C] = tage;
     let nr = 0;
