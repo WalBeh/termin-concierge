@@ -2,6 +2,8 @@
 
 Online-Terminbuchung für kleine Betriebe: Kunden buchen selbst, der Betrieb verwaltet alles unter `/admin`. Passt für Friseur, Arzt, Werkstatt, Handwerk, Beratung und andere.
 
+Auch wechselnde Orte gehen: Ein Angebot kann eine eigene Adresse und einen Zeitraum haben, zum Beispiel Unterricht bei einem Musiker auf Tour ([Angebot nur in einem Zeitraum](docs-site/src/content/docs/einstellungen/angebot.md#nur-in-einem-zeitraum)).
+
 ## Ausrichtung
 
 - **Weniger organisieren, nicht weniger Betreuung.** Kunden buchen online, oder der Betrieb trägt sie am Telefon und beim Bezahlen ein. Beides zählt gleich viel.
