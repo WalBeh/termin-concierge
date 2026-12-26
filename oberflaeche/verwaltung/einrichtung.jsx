@@ -7,10 +7,13 @@ import { ItemMedia } from '@/components/ui/item';
 import { Progress } from '@/components/ui/progress';
 import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
 import { Piktogramm } from '@/components/piktogramm';
-import { Leistungen, Planung } from './angebot.jsx';
-import { Aussehen, Betrieb } from './auftritt.jsx';
-import { EMail, Zeiten } from './einstellungen.jsx';
+import { Leistungen } from './angebot.jsx';
+import { Aussehen } from './aussehen.jsx';
+import { Betrieb } from './betrieb.jsx';
+import { EMail } from './email.jsx';
+import { Planung } from './planung.jsx';
 import { Einspielen } from './sicherung.jsx';
+import { Zeiten } from './zeiten.jsx';
 import { B, useApp } from './kern.js';
 import { Teilen } from './teilen.jsx';
 function Branche({ danach }) {

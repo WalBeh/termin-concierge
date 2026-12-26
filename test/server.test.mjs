@@ -549,6 +549,10 @@ try {
   }
   // Andere Branche: eigene Dauer, Puffer, Adresse, Fragen, Produkte, mehrere Plätze, Logo
   await gut(op('branche', { branche: 'handwerk' }));
+  for (const leerPreis of [null, '', '   ', false, true, [], [5], {}]) {
+    const r = await op('cfg', { set: { produkte: { an: true, liste: [{ name: 'Steckdose', price: leerPreis }] } } });
+    a.equal(r.s, 400, `leerer oder ungültiger Artikelpreis (${JSON.stringify(leerPreis)}) muss abgelehnt werden`);
+  }
   await gut(
     op('cfg', {
       set: {

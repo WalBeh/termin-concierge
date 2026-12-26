@@ -1,20 +1,22 @@
 // Schnell eintragen, während der Kunde am Telefon ist: Name oder Nummer, vorgeschlagene Zeit antippen, fertig.
-import { ChevronRight, Lock, MapPin, Phone, UserRound, UserRoundPlus, X } from 'lucide-react';
+import { Lock, MapPin, Phone, UserRound, UserRoundPlus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item';
+import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Monat, balken } from '@/components/monat';
 import { Flagge, Piktogramm } from '@/components/piktogramm';
 import { jetzt } from '@/lib/server';
 import { cn } from '@/lib/utils';
-import { Reservieren } from './reservieren.jsx';
-import { K, T, alleN, dauer, kurz, now, regel, stand, tagKurz, tagText, takt, useApp, wann } from './kern.js';
-import { Merken, Rhythmus } from './merken.jsx';
+import { ImKalender } from './eintragen-kalender.jsx';
+import { Karte, Treffer } from './eintragen-kunde.jsx';
+import { K, T, dauer, now, regel, stand, takt, useApp, wann } from './kern.js';
+import { Merken } from './merken.jsx';
 import { Mitteilen, wege } from './nachricht.jsx';
+import { Reservieren } from './reservieren.jsx';
 import { DauerWahl } from './verlaengern.jsx';
+
 // kasse: gerade abgeschlossener Termin, von dem aus gerechnet wird. cust: gewählter Kunde, neu: ausdrücklich niemand aus der Liste, tage und teil: angetippter Wunsch, sicht: passend, frei oder kalender
 const LEER = {
   text: '',
@@ -35,10 +37,99 @@ const LEER = {
   mehr: false,
   was: false,
 };
-export const Chip = ({ an, className, ...p }) => (
+const Chip = ({ an, className, ...p }) => (
   <Button size="sm" variant={an ? 'default' : 'outline'} aria-pressed={!!an} className={className} {...p} />
 );
 const Reihe = ({ className, ...p }) => <div role="group" className={cn('flex flex-wrap gap-2', className)} {...p} />;
+
+// Rechnet die vorgeschlagenen Zeiten und den passenden Hinweistext für den aktuellen Stand aus.
+function vorschlaege({
+  sicht,
+  rows,
+  dur,
+  n,
+  s,
+  leistung,
+  q,
+  p,
+  fix,
+  gewuenscht,
+  getipptWunsch,
+  zeiten,
+  muster,
+  kasse,
+  ziel,
+  spaeter,
+  c,
+}) {
+  let r = [],
+    at = null,
+    hit = false,
+    info;
+  const rund = () => {
+    const mo = T.weekOf(ziel);
+    return T.quick(
+      rows,
+      dur,
+      n,
+      { days: [ziel, ...[0, 1, 2, 3, 4, 5].map(i => T.add(mo, i)).filter(d => d !== ziel)] },
+      6,
+      null,
+      s,
+    ).list;
+  };
+  if (sicht === 'frei') {
+    r = K.naechste(rows, dur, n, s, q.mehr ? 18 : 6);
+    info = 'Die nächsten freien Zeiten:';
+  } else if (sicht === 'passend') {
+    if (fix) {
+      hit = T.isFree(rows, fix.d, fix.s, dur, n);
+      const m = T.quick(rows, dur, n, { days: [fix.d], at: fix.s }).list;
+      r = hit ? [fix, ...m.filter(x => x.s !== fix.s || x.d !== fix.d)].slice(0, 6) : m;
+      at = fix.s;
+    } else if (gewuenscht) {
+      const x = T.quick(
+        rows,
+        dur,
+        n,
+        {
+          ...(p.hasTime ? p : {}),
+          ...(getipptWunsch
+            ? {
+                at: null,
+                ...K.wunsch(
+                  q.tage,
+                  q.teil,
+                  q.tage.length || spaeter ? (spaeter ? (T.weekOf(ziel) < n.d ? n.d : T.weekOf(ziel)) : n.d) : null,
+                ),
+              }
+            : {}),
+        },
+        6,
+        null,
+        s,
+      );
+      r = x.list;
+      hit = x.hit;
+      at = getipptWunsch ? null : p.at;
+      info = at == null && x.exact === false ? 'Da ist nichts frei. Am nächsten dran:' : 'Das passt zum Wunsch:';
+    } else if (zeiten.length) {
+      r = K.passend(rows, leistung, dur, zeiten, ziel, jetzt(), s);
+      if (!r.length) r = rund();
+      info = `${muster.length ? 'Passt zu den üblichen Zeiten' : 'Ähnlich wie beim letzten Mal'}${spaeter ? `, rund um den ${T.dateText(ziel)}` : ''}:`;
+    } else if (q.wieder || kasse) {
+      r = rund();
+      info = `Rund um den ${T.dateText(ziel)}:`;
+    } else
+      info = c ? 'Übliche Zeiten sind nicht bekannt. Frag, wann es am besten passt:' : 'Frag, wann es am besten passt:';
+  }
+  if (hit) info = `${T.hm(at)} Uhr ist frei. Zeit antippen, fertig.`;
+  else if (at != null) info = `${T.hm(at)} Uhr geht nicht. Am nächsten dran:`;
+  const leer =
+    !r.length &&
+    (sicht === 'frei' || (sicht === 'passend' && (fix || gewuenscht || q.wieder || kasse || zeiten.length)));
+  return { r, hit, info, leer };
+}
 
 // Ein Termin für Kunden oder eine Zeit für dich selbst
 export function Eintragen({ start, tag, onFertig }) {
@@ -72,187 +163,7 @@ export function Eintragen({ start, tag, onFertig }) {
     </Tabs>
   );
 }
-const heisst = k => k.name || k.phone || 'Telefonkunde';
-// Eine Zeile je Treffer, mit allem, woran man die richtige Person erkennt
-function Treffer({ k, onWahl }) {
-  const text = [
-    k.name && k.phone,
-    k.kommt ? `kommt ${wann(k.kommt)}` : k.war && `zuletzt ${T.dateText(k.war.d)}`,
-    k.gesperrt && 'online gesperrt',
-  ]
-    .filter(Boolean)
-    .join(', ');
-  return (
-    <Item asChild>
-      <button type="button" onClick={onWahl}>
-        <ItemContent>
-          <ItemTitle className="break-words">{heisst(k)}</ItemTitle>
-          {text && <ItemDescription className="break-words">{text}</ItemDescription>}
-        </ItemContent>
-        <ItemActions>
-          <ChevronRight className="size-5 text-muted-foreground" />
-        </ItemActions>
-      </button>
-    </Item>
-  );
-}
-// Was man am Telefon über den Kunden wissen möchte. Ältere Termine sind gelöscht, das steht dann ehrlich da.
-function Karte({ k, svc, faellig, muster, onWeg }) {
-  const oft = K.abstand(k, svc, now()),
-    folgt = k.termine.some(b => b.svc === svc && T.active(b) && !K.besucht(b, now()));
-  const { oeffne, tu } = useApp(),
-    art = { req: 'Hat schon angefragt', vor: 'Vorschlag ist noch offen' }[k.kommt?.st] || 'Hat schon einen Termin';
-  return (
-    <section aria-label="Kunde" data-slot="kunde" className="grid gap-2 rounded-xl border bg-card px-4 py-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="grid min-w-0">
-          <b className="font-display text-lg leading-tight break-words">{heisst(k)}</b>
-          {k.name && k.phone && <span className="text-muted-foreground tabular-nums">{k.phone}</span>}
-        </div>
-        <Button variant="ghost" size="sm" className="-mt-1.5 -mr-2" aria-label="Jemand anderer" onClick={onWeg}>
-          Wechseln
-        </Button>
-      </div>
-      <p>
-        {k.vage && k.war ? (
-          'Nur ein Vorname, ohne Nummer. Das können mehrere sein, deshalb schlägt die App keine Zeiten vor.'
-        ) : k.war ? (
-          <>
-            Zuletzt da:{' '}
-            <b className="font-medium">
-              {T.DAYS[T.wd(k.war.d)]}, {T.dateText(k.war.d)}, {T.hm(k.war.s)} Uhr
-            </b>
-            , {k.war.sname || T.svc(k.war.svc)?.name}
-          </>
-        ) : (
-          'In den letzten 30 Tagen nicht da. Ältere Besuche merkt sich die App nur mit Zustimmung.'
-        )}
-        {muster.length > 0 && (
-          <>
-            <br />
-            Kommt meist: <b className="font-medium">{muster.join(', ')}</b>
-          </>
-        )}
-        {oft && (
-          <>
-            <br />
-            Kam zuletzt etwa {alleN(oft)}.
-          </>
-        )}
-        {faellig && !folgt && (
-          <>
-            <br />
-            {faellig.vorbei ? 'Fällig seit' : 'Wieder fällig um den'}{' '}
-            <b className="font-medium">{T.dateText(faellig.am)}</b>, {alleN(faellig.takt)},{' '}
-            {faellig.eigen ? 'so vereinbart' : 'wie beim Angebot üblich'}
-          </>
-        )}
-      </p>
-      {k.stamm && (
-        <p className="text-sm text-muted-foreground">
-          Zeiten gemerkt, zugestimmt am {tagKurz(k.stamm.seit)}.{' '}
-          <Button
-            variant="link"
-            className="text-sm"
-            onClick={() => tu('merkenWeg', { stamm: k.stamm.id }, { ok: 'Die gemerkten Zeiten sind gelöscht.' })}
-          >
-            Nicht mehr merken
-          </Button>
-        </p>
-      )}
-      {k.stamm && <Rhythmus key={k.stamm.id + svc} k={k.stamm} svc={svc} />}
-      {k.notiz && <p className="text-sm break-words text-muted-foreground">Notiz: {k.notiz}</p>}
-      {k.kommt && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-warnung-flaeche px-3 py-2 text-warnung">
-          <span>
-            <b className="font-semibold">{art}:</b> {kurz(k.kommt)}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-foreground"
-            aria-label="Termin ansehen oder ändern"
-            onClick={() => oeffne(k.kommt.id)}
-          >
-            Ändern
-          </Button>
-        </div>
-      )}
-      {(k.gefehlt > 0 || k.gesperrt) && (
-        <p className="text-warnung">
-          {[
-            k.gefehlt > 0 && `${k.gefehlt === 1 ? 'Einmal' : `${k.gefehlt}-mal`} nicht gekommen.`,
-            k.gesperrt &&
-              `Online gesperrt${k.gesperrt.grund ? `: ${k.gesperrt.grund}` : ''}. Du selbst kannst eintragen.`,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-        </p>
-      )}
-    </section>
-  );
-}
-// Tag im Monat wählen, dann stehen alle freien Zeiten da
-function ImKalender({ rows, dur, n, tag, setTag, zeit }) {
-  const [alle, setAlle] = useState(false),
-    bis = T.add(n.d, 400);
-  if (!tag)
-    return (
-      <Monat
-        immer
-        von={n.d}
-        bis={bis}
-        start={n.d}
-        heute={n.d}
-        onTag={setTag}
-        info={d => {
-          if (d < n.d || d > bis) return null;
-          const x = balken(rows, d, n),
-            z = x ? T.daySlots(rows, d, dur, n, 0).length : 0;
-          return !x
-            ? { art: 'zu', text: 'geschlossen' }
-            : { art: !z ? 'voll' : x.frei < 0.4 ? 'wenig' : 'viel', zu: x.zu, text: z ? 'frei' : 'nichts frei' };
-        }}
-      />
-    );
-  const l = T.daySlots(rows, tag, dur, n, 0),
-    kurz = l.length > 12 ? l.filter(x => x.s % 30 === 0 || T.waste(rows, x.d, x.s, dur).touch) : l;
-  return (
-    <div className="grid gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <b className="font-medium">{tagText(tag)}</b>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setAlle(false);
-            setTag(null);
-          }}
-        >
-          Anderer Tag
-        </Button>
-      </div>
-      {l.length ? (
-        <div className="grid grid-cols-4 gap-2">
-          {(alle ? l : kurz).map(x => (
-            <Button key={x.s} variant="outline" className="px-0 text-lg tabular-nums" onClick={() => zeit(x)}>
-              {T.hm(x.s)}
-            </Button>
-          ))}
-        </div>
-      ) : (
-        <p className="text-muted-foreground">
-          {T.hours(tag) ? 'An diesem Tag ist nichts mehr frei.' : 'An diesem Tag ist zu.'}
-        </p>
-      )}
-      {!alle && kurz.length < l.length && (
-        <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setAlle(true)}>
-          Alle Zeiten zeigen
-        </Button>
-      )}
-    </div>
-  );
-}
+
 function FuerKunden({ start, onFertig }) {
   const { rows, tu, cfg, sprachen, stamm } = useApp(),
     n = now(),
@@ -329,72 +240,25 @@ function FuerKunden({ start, onFertig }) {
     ziel = q.wieder ? T.wiederAm(n.d, q.wieder) : dran > n.d ? dran : n.d,
     spaeter = ziel > n.d;
   const sicht = q.sicht || (fix || gewuenscht || q.wieder || kasse || zeiten.length ? 'passend' : 'frei');
-  let r = [],
-    at = null,
-    hit = false,
-    info;
-  const rund = () => {
-    const mo = T.weekOf(ziel);
-    return T.quick(
-      rows,
-      dur,
-      n,
-      { days: [ziel, ...[0, 1, 2, 3, 4, 5].map(i => T.add(mo, i)).filter(d => d !== ziel)] },
-      6,
-      null,
-      s,
-    ).list;
-  };
-  if (sicht === 'frei') {
-    r = K.naechste(rows, dur, n, s, q.mehr ? 18 : 6);
-    info = 'Die nächsten freien Zeiten:';
-  } else if (sicht === 'passend') {
-    if (fix) {
-      hit = T.isFree(rows, fix.d, fix.s, dur, n);
-      const m = T.quick(rows, dur, n, { days: [fix.d], at: fix.s }).list;
-      r = hit ? [fix, ...m.filter(x => x.s !== fix.s || x.d !== fix.d)].slice(0, 6) : m;
-      at = fix.s;
-    } else if (gewuenscht) {
-      const x = T.quick(
-        rows,
-        dur,
-        n,
-        {
-          ...(p.hasTime ? p : {}),
-          ...(getipptWunsch
-            ? {
-                at: null,
-                ...K.wunsch(
-                  q.tage,
-                  q.teil,
-                  q.tage.length || spaeter ? (spaeter ? (T.weekOf(ziel) < n.d ? n.d : T.weekOf(ziel)) : n.d) : null,
-                ),
-              }
-            : {}),
-        },
-        6,
-        null,
-        s,
-      );
-      r = x.list;
-      hit = x.hit;
-      at = getipptWunsch ? null : p.at;
-      info = at == null && x.exact === false ? 'Da ist nichts frei. Am nächsten dran:' : 'Das passt zum Wunsch:';
-    } else if (zeiten.length) {
-      r = K.passend(rows, leistung, dur, zeiten, ziel, jetzt(), s);
-      if (!r.length) r = rund();
-      info = `${muster.length ? 'Passt zu den üblichen Zeiten' : 'Ähnlich wie beim letzten Mal'}${spaeter ? `, rund um den ${T.dateText(ziel)}` : ''}:`;
-    } else if (q.wieder || kasse) {
-      r = rund();
-      info = `Rund um den ${T.dateText(ziel)}:`;
-    } else
-      info = c ? 'Übliche Zeiten sind nicht bekannt. Frag, wann es am besten passt:' : 'Frag, wann es am besten passt:';
-  }
-  if (hit) info = `${T.hm(at)} Uhr ist frei. Zeit antippen, fertig.`;
-  else if (at != null) info = `${T.hm(at)} Uhr geht nicht. Am nächsten dran:`;
-  const leer =
-    !r.length &&
-    (sicht === 'frei' || (sicht === 'passend' && (fix || gewuenscht || q.wieder || kasse || zeiten.length)));
+  const { r, hit, info, leer } = vorschlaege({
+    sicht,
+    rows,
+    dur,
+    n,
+    s,
+    leistung,
+    q,
+    p,
+    fix,
+    gewuenscht,
+    getipptWunsch,
+    zeiten,
+    muster,
+    kasse,
+    ziel,
+    spaeter,
+    c,
+  });
 
   async function nimm(x) {
     if (laeuft.current || unklar || zuFrueh()) return;
