@@ -50,6 +50,7 @@ import { Sperrliste } from './sperre.jsx';
 import { Sicherung } from './sicherung.jsx';
 import { AlteDaten } from './schluessel.jsx';
 import { Form, Link, Speichern } from './teile.jsx';
+import { IM_KALENDER } from '#/zustand.js';
 
 const ZEIT = [];
 for (let m = 0; m <= 1440; m += 15) ZEIT.push([m, T.hm(m)]);
@@ -480,7 +481,7 @@ export function Urlaub() {
     n = now(),
     [w, set] = useState({ from: T.add(n.d, 1), to: T.add(n.d, 1), note: 'Urlaub' }),
     len = T.diff(w.from, w.to) + 1,
-    hit = rows.filter(b => ['ok', 'req', 'vor'].includes(b.st) && b.src !== 'priv' && b.d >= w.from && b.d <= w.to);
+    hit = rows.filter(b => IM_KALENDER.includes(b.st) && b.src !== 'priv' && b.d >= w.from && b.d <= w.to);
   const gesichert = useOffen(w);
   return (
     <div className="grid gap-4">

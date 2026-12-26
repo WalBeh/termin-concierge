@@ -1,0 +1,2573 @@
+{
+ "hinweis": "Datenbank von Version 2.29.1 mit erfundenen Daten im Jahr 2099. Nie neu erzeugen: test/bestand.test.mjs prüft damit, dass jede spätere Version alte Daten lesen kann. Die Schlüssel gelten nur hier.",
+ "schluessel": "08-ckmznticgSK4pNa8nymWik0SACfFKap5phxBTo5I",
+ "alterSchluessel": "49AMYlqmbQ7BiPIdVmaShTeLEd3TncvWH-gwgfP1JWE",
+ "appSecret": "5lQgrxLiX9_QhVwvts9xl4fUvd1sjCgXmO4m-pfkOq4",
+ "passwort": "nur-fuer-tests",
+ "tabellen": {
+  "termine": [
+   {
+    "id": "bOISnNGnusVni",
+    "token": null,
+    "d": "2099-06-15",
+    "s": 600,
+    "st": "ok",
+    "until": null,
+    "data": "{\"dur\":30,\"plan\":33,\"z\":\"k1.BoznXfmt6b9EQEuZewUBOYE5VQJU7yHtsmL0ubn91/305R8NiqKCJD8u5qi8GiAaxbXSvcR5b5NYYbn6flXq/dcdZIakAIBzbJ99ogf/ZaGdEahYIxiuIXxj/wpKxgLDiyR2a0+Q4ypwInL1tJKo8MLSYDTGSSl1lY8JfrdD56phTYipq8chClG/9aDid4zlW44cFJORQSye35rEGuCy9oEI6s+8+n4puGr2hR0ueERV+u8El3+E9mjdFC283gJdbWphMr0gVtP96g0=\"}"
+   },
+   {
+    "id": "bKHs9JC1XRdc4",
+    "token": null,
+    "d": "2099-06-15",
+    "s": 660,
+    "st": "ok",
+    "until": null,
+    "data": "{\"dur\":30,\"plan\":33,\"z\":\"k1.DVCP3Mch5KmckqOWNqO/d1Zs0AZPV07DfxdqReP1kTsNbVd4cMn/dEMAdTPo5l3YdsFbIgMALFCqPXYmeyiJSxANwJz0JOnuhgwFi44Tau9KiIYIbEFHaKWIUp+wBI8s3sJY+W78K14jHEhOnGpNrisV6EvUO/VpvYeE0HybsbPT52kHHwMTzwyL+Ljzs9tn03fotG4sj7ayyF/jniwpFlxI2ghnp4AN4zujiaHUVexq+AHH0ijVur7BBZ2MAvn5y0508CL24w+iRqby\"}"
+   },
+   {
+    "id": "b-X8rH8QostUa",
+    "token": null,
+    "d": "2099-06-16",
+    "s": 600,
+    "st": "ok",
+    "until": null,
+    "data": "{\"dur\":30,\"plan\":33,\"z\":\"k1.2MyqK0qzrrCLwEXXQfo/3TCblnICqmOAYItMCOidxdUSs28wJY7uibj9SlJ5SDy2Oc2tTCtH3MU98UyboSQQQ/0nImSHhoWzn7e0Tc3Dfkh889ckO/3UWIvgFhMYR5+Tu+EGWlQxT5+UMmxHToSgF+H1It12chB5CQYX3sKQdA7k07rHsC1IJ9MR+j3niecDezTXAJ1pCSAlAhIbuoL68+cP0Ebz4TptVqpxXqyOLu39Oko7xZIwn6hZbpzIusPMviMCARTCjX/N/LNz\"}"
+   },
+   {
+    "id": "b3yj5lRUKelUz",
+    "token": null,
+    "d": "2099-06-17",
+    "s": 480,
+    "st": "ok",
+    "until": null,
+    "data": "{\"dur\":60,\"z\":\"k1.+BEIul2E/NDM3B40RA5sGOm3te6xwwAy0U6zAAAljJWb5YfNU2cqGXljQerhh2jDO31WN3EWvuFvPd9B4q8JZwiOxZmlAKcd84NMZaRt9BaASXivYn0T1nJvC4tru57zJboR4QJazsk5yj9a4fvx8Ll95vVaiNGMuqLUsWqtfMTVKsz27acgbnNWh72ocoERyEawXrVwnrif+Trg0lA8o9yZJPq2C+2oIM8x2qKIaTC3p4UWFHyYB67r4w2H/IfZOPhX\"}"
+   },
+   {
+    "id": "neuok",
+    "token": "k1.WksIgynZGXjE3AZgDd_bvrFb3UqH-z1Qsx50upktwHk",
+    "d": "2099-06-15",
+    "s": 600,
+    "st": "ok",
+    "until": null,
+    "data": "{\"pay\":null,\"dur\":30,\"plan\":33,\"z\":\"k1.sl3/eBx8JuRvlGd540vMOf0AfuvjqSloBO8GA2batx0xD96Wq+sx0RcQ6uaJbMCpxg+F645Jz1QtF45kYBiz8OCpIaRKHLpwhyUbGumjq9c0pweC/KsO8HQzKoSZzUOn+xBDgBcrg/TpdyX1O9Q8PUZ95jEY4hFEcf1FRCVgHhmndcXtcryqYYFPLlSoNrbo12PsY71VFqJUApZNYh2SxULTcBp9Amt+cj8kX2ooxNSlkUY3KmyG1A1TLwMsmQkDYMWf4krRiOYPH2Li0VY3WX8nqOKet9+kyz+FFTBz61B9Rbau286Ih5A7sD7h+6xXzGnSVnSuYhrpn40MKSmZbQHHNi1hYPQ4zxyxTjJWyLFRmymJYcyh+iOF6DDsbKmtPie76icu1EeYzpjFhFQT+/0P65W1f31fmjyRsBsQ6hrhQV57FI00Qemo2NIjIckMpJedbxKdRMT3qYwqQ7ZrqktXVydG4kgsngeRKiOZojHOsoOQWEOqEXNd7TFHU8Dbfm6aQ82rhoBeBO3ugHKJEaYLn0bmJj3oJ/Zq6/53vaLt4iK8PDz6m5f+SkjPCNX7p2iHXV2P52M7WSw=\"}"
+   },
+   {
+    "id": "neureq",
+    "token": "k1.QQmp2qof_IviY_IPr0dtcF0lWYNniQX50M-2FM0spmg",
+    "d": "2099-06-15",
+    "s": 660,
+    "st": "req",
+    "until": 4070908800000,
+    "data": "{\"pay\":null,\"dur\":30,\"plan\":33,\"z\":\"k1.8Ms4ByF/uLxExBvz14xu8e2eYXQqDzWwRj7Fg5MhX4YHhOhtWrPkt6yhqywZ3VBf3jJmsJTIABQ/f0hQkc/Wypg/CcIXT/qM7wjcI0BH5Qdo5lC/4K2XTVnJpXXde1zB8vPKl03ESUxcy4hlpLUBafVLNcQEvw3TpN/QxnarzPzzMwv+xfvg4EMg+YIi5jTo58SmBQI7zLeiC9Cui3WTHLFZBgOHteSB5+1DZBRk3hDFl54zd08gNSPEn8zAKJ427SvTaH3x12ApEW+U5lAFCGQGah0XQC+Nzmng9uZIw+Udg9QZ+g22UVZARNjxvVOdIjWUPw6a0StojeszcHqkZAN4cFh5rJGB7bkOYxo4K96lHDXM5asicnYNp3SOHWlPG8GUF6bkUbj6JYQn2TYzrsHCrJuEGnCfZkueY9bU\"}"
+   },
+   {
+    "id": "neuvor",
+    "token": "k1.pzrdNIezP0OGGtkXW1qYNbf1hpIQtmdv80m9aSufYW0",
+    "d": "2099-06-16",
+    "s": 600,
+    "st": "vor",
+    "until": 4070908800000,
+    "data": "{\"pay\":null,\"dur\":30,\"plan\":33,\"z\":\"k1.ODMg/gZ7vJf4FvjdG2Q+F9zG3uK4vqHXufvZgRHcwilbrL1I1SfDpLx78es94VFZHb9e2nMAJkV3JXMsSkptJuZOt4tDn72HIEthy3hLiv7j2NCIo2aELtmyd1m1JQqp4AMkNYGhHbuZE9kgt0iOELwp0JLUuWYhpJ54cLg53xG/r7v44N4beysbjFJrJCBKIdyTkjaaHC8S+h7lzsdLv7+IU/Gyetn3yEoHUdrxVJi9fSwtQHN3kngY/42sO49Yj5gbupmAyFzCynrEYGHyR2Z8PTP6InBY6X8AbLx6SCC8XyoMIli3G+nJzAsoLqhMkfrAXLBjL8xEn82MPiCVeezQedLlYjcL5nfyN09xI2S1Fbdax2iq3nki8cUWWO5hcWm6aH6nyZlfPGZUfWd6YRB8xMsLXPm/A9MSVwFCWSNNVovhZnM3BtSXtbKN8fYU6rAPV6E9SDHiRIO+QbG86l+ZpNASRQYvFiHjpiQfVJFxwpsvEztC\"}"
+   },
+   {
+    "id": "neudone",
+    "token": "k1.dNMWrx6fxdrTA6eQq_eLTB-Lc8tCS2Em7hfWF2cXwYQ",
+    "d": "2099-06-15",
+    "s": 780,
+    "st": "done",
+    "until": null,
+    "data": "{\"pay\":null,\"dur\":30,\"plan\":33,\"z\":\"k1.BTCSSBZ/vEInHBgw1SlA0TZkcyYVWRifgCtSUvBOapV9JC9a4lEGIpKtcIt/4yl9oHOV1gSIdSPiVIM4WwLyEy/4SqRPNx6LjTng/d/2mOPBQfb78C9u9Br4YPWh8S9na2vub7XoILW/BZEKIZnUmQANcucWPufAreh1N5xruCxCszqF4F5wiuDNvDDVeFinwqki3TAdJu6O3EREvJWWqWnwxeWFnvrqjNbLXzCwOWbBNNC7jv9wGUclxHlii66xKbOOUZvptJtmLrXeaUWRXB3+KMfH7av8W19fvOz9b+sGvqyncqdSQiopZATPWr0UKVLJ9p2ik9mrmd7WPyWd6m1mhSHUv/QS/vdCsCy77DAg277YMnS9/kcf4BamyhNKux0cPitjjUvt5DQwLsYDZsOwI53ijl87iAXh8C+jXEFUTgSg+DIqgSU=\"}"
+   },
+   {
+    "id": "neuno",
+    "token": "k1.zxDV8TRteqREsLZFpTiPC9hJbijJv88GOmHr_CuZnbs",
+    "d": "2099-06-15",
+    "s": 840,
+    "st": "no",
+    "until": null,
+    "data": "{\"pay\":\"card\",\"dur\":30,\"plan\":33,\"z\":\"k1.bLFdhkRl+nItLUCKZRvd7Ke75FoUbHdHxV91vaLW2n3/cH8buWZnxtMMuN3piBzYBJAkSNiX/i/dpEHbdEFq0n83KW9Ajrjb2jnHtcMOQp+s5H8hwmFnPa6rmEBIbAyDfROuJLTow3EhOGD3KiOA6ZPPvfe/lL5nzn4wB5I6Ws+IohXSG24F1BBoJ4Efuj0NPbaFbTD1PVRmFEJe9yAcY5OvoQoa/mxFHvjd5Sfiw1a2LAN/mipN72o5FWoTr6I4ckXiboGBvMbZ6SpKMrTiAv2jd0ZcpWXXR57oS+hFQZoljiZS8p/O9H0qG1ZXDcVvfjIdsBsg6h6OFq81aQC4j2NOyKmBBMqeTUrhuufcjtYILnlFl1HFFAhUHZ+7baYO+a32L6ARtkQYl0zma7jm6+ZiGxm9/ODYxB8rWsvR5MOfQ+2fCaQVoWdIfKutd42PvOENTM2Xn5ZLtcjs\"}"
+   },
+   {
+    "id": "neuoff",
+    "token": "k1.JTR6UDMMYA6le93r1M6FjRAoG0qtbEtPDmwvUBH7hoI",
+    "d": "2099-06-15",
+    "s": 900,
+    "st": "off",
+    "until": null,
+    "data": "{\"pay\":null,\"dur\":30,\"plan\":33,\"z\":\"k1.2g8i1HmYKpugGrNgHuN9w21XLs3SHdIrFe02WbKdZ+7Q4T5rldxP3maRMBP9vCTzsmRXl+JVtQLjxKbw4FY90gvAQld6FPxcV2ol0mSG1wVY/MN2DRPSdDBFO3ZgVWdZ45SuRiDoU9KwbpWSGOeVjLMw8S5hBElDS0NDts5swMbsZ/CMlVo178KyaqCitB6a8JsSqE71mx6WuGAOf7+lpFIOefHqpL6UMMJ+VaQ8QaqgXirt3B25XHLwexZq5t8h+FqPGGA3rxKKqKAB/+NqwxnOtE97tQ/MgCaueaAFRMfcLXsborp3vEcIocGcLln998JJOHmrZXS88cNysBs9M/RfXfqHd5Oje1uMQJ4WXNA8mp6cKL14rof8DI9H/EWGD/rRD56BVbn47s4QgBJHYmD28pWWOx+zDKAQ54rlVyN2SKs5/XmR1BebySLmipCkNlIoSkWTU+D2o/tKR0gVQnKZdijEVwSGBgvK5WK4roefHzw30S5SMgCN38pPAoKFlnksUHwUTA==\"}"
+   },
+   {
+    "id": "neupriv",
+    "token": null,
+    "d": "2099-06-17",
+    "s": 480,
+    "st": "ok",
+    "until": null,
+    "data": "{\"dur\":60,\"z\":\"k1.MyqRGPuPd6cI7XcwSJKBwX0d1jJuxMcWt34ARiemVBU6FBY38qniO0qGgfiY8eUn1PC661GjlWFEQGapzNtBOVELudRB2cL1JqQhOz84lBkSueMoDMOlA8uk653EmCbaHl7YcdgSgu2B93W5khtszUDvsUXkTEq6C9LHJDJASRyMZxfRoBKWrm3hPJjTLOpOCru9rqQ/FiI=\"}"
+   }
+  ],
+  "werte": [
+   {
+    "k": "schluesselProbe",
+    "v": "\"k1.4h3jIuhvxaJlkrYIwcSukDnbUnH16OdbGklIDPHMqUSyC7M=\""
+   },
+   {
+    "k": "passwort",
+    "v": "\"f7aNNjRB2EfVyB2_Nt-jgw.148190eae7c17bd037e4db8d7ef3fbbffa8e49bb3c49efdf72b46a85d3da6bfc\""
+   },
+   {
+    "k": "codeBenutzt",
+    "v": "\"892c95053ecca345835415c056e2123975aa7dbf897edd704374b1f17442ae05\""
+   },
+   {
+    "k": "cfg",
+    "v": "{\"open\":{\"1\":[540,1020],\"2\":[540,1020],\"3\":[540,1020],\"4\":[540,1020],\"5\":[540,1020]},\"cancel\":48,\"away\":[],\"frei\":true,\"land\":\"AT\",\"plaetze\":1,\"slot\":60,\"sicher\":10,\"v\":2,\"branche\":\"friseur\",\"services\":[{\"id\":\"herren\",\"name\":\"Herrenschnitt\",\"icon\":\"scissors\",\"dur\":null,\"price\":45,\"puf\":0,\"ab\":false,\"ort\":\"hier\",\"info\":\"\"},{\"id\":\"bartschnitt\",\"name\":\"Schnitt & Bart\",\"icon\":\"user-round\",\"dur\":null,\"price\":58,\"puf\":0,\"ab\":false,\"ort\":\"hier\",\"info\":\"\"},{\"id\":\"bart\",\"name\":\"Bart\",\"icon\":\"smile\",\"dur\":null,\"price\":28,\"puf\":0,\"ab\":false,\"ort\":\"hier\",\"info\":\"\"},{\"id\":\"kinder\",\"name\":\"Kinderschnitt\",\"icon\":\"baby\",\"dur\":null,\"price\":25,\"puf\":0,\"ab\":false,\"ort\":\"hier\",\"info\":\"\"},{\"id\":\"damen\",\"name\":\"Damenschnitt\",\"icon\":\"sparkles\",\"dur\":null,\"price\":62,\"puf\":0,\"ab\":false,\"ort\":\"hier\",\"info\":\"\"},{\"id\":\"farbe\",\"name\":\"Farbe & Schnitt\",\"icon\":\"palette\",\"dur\":null,\"price\":95,\"puf\":0,\"ab\":false,\"ort\":\"hier\",\"info\":\"\"}],\"felder\":[],\"produkte\":{\"an\":false,\"liste\":[{\"id\":\"shampoo\",\"name\":\"Shampoo\",\"icon\":\"droplets\",\"price\":14},{\"id\":\"bartoel\",\"name\":\"Bartöl\",\"icon\":\"droplet\",\"price\":18}]},\"prof\":{\"max\":0},\"profile\":[{\"id\":\"offen\",\"name\":\"Alles offen\",\"farbe\":\"gruen\",\"vm\":null,\"nm\":null},{\"id\":\"vormittag\",\"name\":\"Nur vormittags\",\"farbe\":\"gelb\",\"vm\":null,\"nm\":0},{\"id\":\"nachmittag\",\"name\":\"Nur nachmittags\",\"farbe\":\"blau\",\"vm\":0,\"nm\":null},{\"id\":\"ruhig\",\"name\":\"Ruhiger Nachmittag\",\"farbe\":\"lila\",\"vm\":null,\"nm\":2}],\"std\":\"offen\",\"tage\":{},\"web\":true,\"setup\":9,\"salon\":{\"name\":\"Salon Test\",\"slogan\":\"\",\"ueber\":\"\",\"taetigkeit\":\"Friseur und Perückenmacher (Stylist)\",\"kammer\":\"Wirtschaftskammer Österreich\",\"owner\":\"Erika Muster\",\"street\":\"Musterstraße 1\",\"city\":\"6900 Musterstadt\",\"phone\":\"05572 1\",\"whatsapp\":\"\",\"email\":\"salon@muster.example\",\"uid\":\"\"},\"look\":{\"design\":\"shadcn\",\"farbe\":\"#2546c7\",\"icon\":\"scissors\",\"logo\":1798279057457,\"titel\":0,\"titelPos\":50,\"portrait\":0},\"sprachen\":{\"std\":\"de\",\"an\":[\"de\"]},\"mail\":{\"from\":\"\",\"ok\":false,\"aus\":false},\"dep\":{\"on\":false,\"amount\":20},\"wa\":{\"on\":false,\"phoneId\":\"\",\"wabaId\":\"\"},\"bot\":{\"site\":\"\"},\"base\":\"https://termine.example\",\"concierge\":\"k1.qng219S40wE7cJv3ENhKine8OcG3dnQYZ5M3BrmtGM1P5lUz/I3wnEjOU+qBbp3c4ZK01v4nYbW58nOataWntGWMU7evAVhE4g==\",\"sperrliste\":\"k1./1C3qOOHpsaJZsKTN9ZnecJ1Q4rvV9Le2uwrFsoZV1ZMAEfIG49IhrBFZcjhi6lO9lND+qpXyEmlN1bkBxAv/m/T0lDKw/ki/mtDgXt8hJXZJls8d10tJyOiyoOHbSBxpI98IPgVArP3dl08\",\"anfrageFrist\":48,\"adrSpaet\":false,\"aboNeutral\":false,\"uebersetzen\":true}"
+   },
+   {
+    "k": "sv",
+    "v": "3"
+   },
+   {
+    "k": "sprache:de",
+    "v": "{\"meta\":{\"code\":\"de\",\"name\":\"Deutsch\"},\"texte\":{\"app.start\":\"Heim\"}}"
+   },
+   {
+    "k": "geheim:bot",
+    "v": "\"n2F1MWriLMA9f0LW.fUbJGoFUV/Td/P9Qofw5QhWrdB0mUoHUUIIuOSF/pteWlKFe9mw=\""
+   },
+   {
+    "k": "logo",
+    "v": "{\"typ\":\"image/png\",\"b64\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"}"
+   },
+   {
+    "k": "beiseite",
+    "v": "[{\"satz\":\"aiU_y9N0m\",\"am\":1798279057477,\"probe\":\"k1.u+zXJxfP6qzLP06j1JCVpCFqr0GtQwIB22FwTgByuCAVV3A=\",\"termine\":7}]"
+   },
+   {
+    "k": "abo",
+    "v": "\"k1.d0osceOKeekcYgUqp8f3WmnMNqBU3nhpS8PbnHfe7WGvXVdJpTaR4nMGh3RXYLchgFQYZ6zsSKP3QnFkSQc=\""
+   },
+   {
+    "k": "gesichert",
+    "v": "1798279057483"
+   }
+  ],
+  "sitzungen": [],
+  "bremse": [],
+  "ausgang": [
+   {
+    "id": "nalt",
+    "art": "refund",
+    "termin": "altno",
+    "data": "{\"pi\":\"pi_test\",\"amount\":20}",
+    "ab": 4070908800000,
+    "versuche": 0
+   },
+   {
+    "id": "nneu",
+    "art": "refund",
+    "termin": "neuno",
+    "data": "{\"pi\":\"pi_test\",\"amount\":20}",
+    "ab": 4070908800000,
+    "versuche": 0
+   }
+  ],
+  "gutscheine": [
+   {
+    "code": "GS-ALTTEST",
+    "betrag": 20,
+    "erstellt": 1766700000000,
+    "benutzt": null
+   },
+   {
+    "code": "GS-NEUTEST",
+    "betrag": 20,
+    "erstellt": 1766700000000,
+    "benutzt": null
+   }
+  ],
+  "zahlungen": [
+   {
+    "sid": "cs_alt",
+    "zeit": 4070908800000,
+    "betrag": 20,
+    "art": "anzahlung",
+    "termin": "altno"
+   },
+   {
+    "sid": "cs_neu",
+    "zeit": 4070908800000,
+    "betrag": 20,
+    "art": "anzahlung",
+    "termin": "neuno"
+   }
+  ],
+  "wieder": [
+   {
+    "id": "neuw1",
+    "email": "k1.SX-Gf7FSXKz5WRsZ2ZcEUDWwiUItaNh9n_PkViz3dVY",
+    "data": "{\"z\":\"k1.MBlZ1IO9XUwM5k/RVsaOaZQ3bL5H2ETcac0Bk1UlUcjr+oNMIQlnmsLS1TTTqIm/sPeTGymBu7/gH0KAt3rwRzoqfc1vlAqLeUxyqmooNXTTa9T1G82mrE6uPKSJ9n4iGXAlkddFLXqZ6fWs4UNr5DZk776Na9ivUVXTjLao66JH1T86LKm8E31qofFKFG444b0eFMM7GJe08LykiV76pbyjcrQydiuAPw==\"}"
+   }
+  ],
+  "gewohnt": [
+   {
+    "id": "neug1",
+    "bis": "2099-12-31",
+    "data": "\"k1.NWsqIHY0HowSiqTNIqiZS3bVvSkfMY8Raq5R/MevpPPffP4BuIV3fLjDfA6ZuB/AMmSA6uUiPyqcjfm3VXDwQ2EqfHrWZ0o3XcZsT31qXLaSI/YpT8lBek7oWW2C4GcoUUGJ7OpHyrP2N6o=\""
+   }
+  ],
+  "stamm": [
+   {
+    "id": "neuk1",
+    "data": "\"k1.tUVeEAurEGgq0FUR1iLN7xL3vfRwL28LRdpJxXd49UOPyxWmOyYknsMM9+MKb9U54dw1eMb0kv4vl8ZESPjWPt8W5xLoBo4sLwIhCGOPQg35SnqTcFym+iA7cQJuNeqhVZZ9Xe2Ap/9kN2jgzpKfTm305Ia/ERYg9u1gUlc9j39Sm1KB8q5JrVZb6lGJB28HURevswxdOnw7kxSCZe04657ANoN0n050ypRCLZZf4DhPGT2GmGZzhuguOJYM8mfn9pdGlT40miX7Dz4tEVbbKTxHMAk7owQIiZTGSpRpwHt5cU1w+cZdaDWMx795PtCPHKCZHC4gFQ==\""
+   },
+   {
+    "id": "neuk0",
+    "data": "\"k1./aCJxqQsnRjYIs+JBX5b+1Il7j3cyF7+01PTFQd9IIyDZWfZcHbJGhzmYglzzJ3urXCUa4Fb6Ra4/s8ceaL4W8Y9rbqJ3l5UGjb89I2kXGfMvXy9T9qB0nTuYc4mGq1nlVKFPMPepFFBgQ/uMBVEzUGuiog98TYR3iShVPRRhIP0ZQUSkvHg\""
+   }
+  ],
+  "beiseite": [
+   {
+    "satz": "aiU_y9N0m",
+    "art": "termin",
+    "id": "altok",
+    "d": "2099-06-15",
+    "st": "ok",
+    "pay": null,
+    "data": "{\"id\":\"altok\",\"token\":\"k1.-JvegVDVAthqCL0L8KMG9UnvPtEqy0xR-fzPjk0cklQ\",\"d\":\"2099-06-15\",\"s\":600,\"st\":\"ok\",\"until\":null,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.cI3m2pW9hEYjGM8FcX/TdrZMGoALYbtzOyf+8ukKX6qv+ZdPbnEBQELu/F+dZuknC7/MJr6X5rl7q3TkRuWapd//y24aOkSOQaHpy6XwH0goGtlZXgfYmpNNlYHj9NbBnF3fIk9qi5ETqmKbNV4jNLUHbWXUOdgWWcaemLFh9SZ34HaXtTza0zBV7zVI3TfkYxQQyCTEi7NZJjJNZI1OcQ8j907wXCzPEfRrZiaqnDA+0qUxQa50FtzadurR0aPXNZnhmalpMUvq8XdxGcYxKnkgjaiSl1jrF7kCxnBLqE2Af8Y5G/O39oeyOGzJy9MsZh8iEuIMuOHtxOgJKMt7I6xiTM2CJz6MFbNr+zDaOEqCaDH15xzpc8beVDZcOzXCKLyEZEgl3dpB4EiAMoX3CPKXkFOiBpRGjeL5iRv1qoIkG+rjEfIQYMVazgamUCxFMcQ3dOV0iLeKJJ4DO6vtG3vYFCvqAaxE/YMVphOQ7QbCBaSFRZGDIoaWMYVvQVVrNS9udSxWwQAdWzX7d78IQkKafwTbxCkAbG3k+rN1VyFDxNpqNes3Gl3MpydamKnOlu9MhOPk2ANhwaM=\\\"}\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "termin",
+    "id": "altreq",
+    "d": "2099-06-15",
+    "st": "req",
+    "pay": null,
+    "data": "{\"id\":\"altreq\",\"token\":\"k1.wRc3V6k_oURsftOcEXlV8ytbu7b9UI1tyKhw2U69874\",\"d\":\"2099-06-15\",\"s\":660,\"st\":\"req\",\"until\":4070908800000,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.93mX0L9Vl3kEnXuWsSWKSefOtzO7bs6y8/kSxMfK/Fs0MZdXhoEaf0zHTrXSyEbVFh6fgZ3c7W6xZ/orfEhT1GzkVGT7f2FkKV0J8M1XO6MwB0XMDLFYGWI2iJW2fMnV66NczCyvIzqmQPDoRYK+O2D466b6NDKlBe321sR6HqUw/fC+Bs4mDeIZtHT6fOkIaGbXsW1OoNCZHCGTxHxD3Ku96NoMk72pdAy5HduDHc6FS/IygNJm/mqpS5zysjX9YA6Pc+yiTk5rBcQRssZG4TuaTdoFzDgH6BtNZaU7cVUqGdT1z1ZA1SxxPfnoosJlqmvru+SpQLxz9bpLyim9wJQutAAsOoX+u6mKQ1v64LuHw1TsKUx+r90M6XbJ5jYgpmgY8PM0k92GzSAugEFYn4yeqWfqrRpB5kkwFN+s\\\"}\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "termin",
+    "id": "altvor",
+    "d": "2099-06-16",
+    "st": "vor",
+    "pay": null,
+    "data": "{\"id\":\"altvor\",\"token\":\"k1.aga_1Y1QEWPJQtMBSU4PRX9DdTD5xNV7cV3FEBojXj8\",\"d\":\"2099-06-16\",\"s\":600,\"st\":\"vor\",\"until\":4070908800000,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.FTxaHgxr6Nnsb1YK7IAHGHUfbS+Dw8SacEiHls9VQ/oofAmiXus48sp2vNT9YpAZGgT0CGLNDT1+CGD/unP230m7uTG59eIvSOvUCv6Iugr0BSHSM9ZBNId/0PYaSdmdSNmlS2cEpkXNjAPO5j8M/7tS5l5ZYbuD6EpfZFL3muDslwgaVc+/N+Dn/sApq+6LXm4u0iEtp19kR4R12O21UDwGcuR2i8vgUl0xg3WTOYN5RvZlortxlFr1x99PnywCnUqMdbPngLjqueGHjdxzkuaO7+zSUqryQ9oCV1SEK1EzvFpQ+8Cce1FaXLn/nn98rsSsFRbU8h0joMSL9eVwFaceZIdBOBSnlcBg8t23h1GTfFU53jQ6suOlIJEThnMRu9BGfj61Yb2Ra0foHJ/BGQWy8JS+1QNu3hRwejeCg6Xu5hRCi8VF8gKdY3SxyoUZ8rEPxuA1xbx2Q129TtGVK2W8ULjBkkRxizMobJLPEoL65NTTM3Rw\\\"}\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "termin",
+    "id": "altdone",
+    "d": "2099-06-15",
+    "st": "done",
+    "pay": null,
+    "data": "{\"id\":\"altdone\",\"token\":\"k1.r8BRnEb_GT9x2qpIWVTP9jGBlNyn3vzKrNp-wksRmIU\",\"d\":\"2099-06-15\",\"s\":780,\"st\":\"done\",\"until\":null,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.F1B1ayWsiErE3cmeKT9h6UbN1dbsv2Mrs5NaH6kI8CU2QZSWthjbJHxAxfY6HGTY0hRoK46Sk5xkfo6kHn762sEzamMXRGZfvALFr3KAR1YUQncDKVyfk9Y/oYNczVbHJYhlsCiaerI5a9NRAZ9YvGnWfSQtVbUSzyQd/IG8YOyyw1jhzano3YRxWLyRipd4xkndMzcUkHK77HF0yJ4RAZbRdOx+LQ/a4RRGKqRkXlGUuKaQKZOi375jNusDyjhlaY+VRUxAtOZaIO75yJolV4Gg32ZooeGkiOBzqKdXJVmKTq/+OrleN7+H72042JYOAiVNaZ+gdzA0AUgXBMNSPxX4e/0zhGAlIeE+AauI6gofO5fMGUPBuc8C+TnTsxdlJDj63M21zOY7XkFAaL8boosjTqLfqO3vpi2ssDHB8BlaS/dgxW7nC/M=\\\"}\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "termin",
+    "id": "altno",
+    "d": "2099-06-15",
+    "st": "no",
+    "pay": "card",
+    "data": "{\"id\":\"altno\",\"token\":\"k1.NWZxCrsOszZgG9JUr5iDRzBreMG3zi8k5ZRRASUS46M\",\"d\":\"2099-06-15\",\"s\":840,\"st\":\"no\",\"until\":null,\"data\":\"{\\\"pay\\\":\\\"card\\\",\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.N3AJspJThX99Y3PxawofeDVNmv1AZDJL5Z77lZPuv/gEdn87aSjFCGAjKpScP8VoFkMe/Wm8KCjOqg6Wmc5yzekY3az6Ylw5/zGZPcoDLfcFe/fKB91nux5Egbq0bljJBb3fUn1eDaVHDonXY1WUo8LEY+iEKH1uGxfxNoSfgcN/2xrfyzVQ9NvQ1zFTP7inPmfu2+gqI5ZKXGe2hhiAiI+0ROZNbs3ZeOuO3aQ19Zfh9WmNEeQ1XGvl9je8yJ1/3UMfwUlTosvbbwKehzJ2j2u6CKkT/9RK/JRoOcLAHKNAbP4hw05r+pk7Y7yMNwnLbT20q7xX4x70/lPE2g/E120uQlj5nBQrXKaysZd1kb7qJLdCO5pGLz0saV+LABx3XwNqay6Vs368XQmQISNZ/mvOIyH2j0uuASt4fMIa+KmmTlovZjAhCZ2Waa44rDQJW4RaANOMvIEvwdck\\\"}\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "termin",
+    "id": "altoff",
+    "d": "2099-06-15",
+    "st": "off",
+    "pay": null,
+    "data": "{\"id\":\"altoff\",\"token\":\"k1.8mizIRghGzIatgm2gHDx6xwvNUCf27-svdkudjPj8ow\",\"d\":\"2099-06-15\",\"s\":900,\"st\":\"off\",\"until\":null,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.jq91EwbstNbHaRYwJAKWhAVndirykf36Cw61MdKQYXArkOHve+LSSD7t+oLeFlYMJk0v1YLYEyvnAfVE8oHv9lqCkj2Ms8z8zOBiGSPVyCzCdh1BB39p5EHQMd87cNxfLYImdFePYD6af4nWuYgAYEQXlHCgYi10kf5zqdujgvbmLHNs1IrFaR9mssqK/0+7RVcl6SyR2JOy5XrAo8Viscba9hnf7dKOQ2uxhhKEqWDZzyNVk3ZmuSGrDDdpfPuV0mWyc1RHmpYDtudKcEsjPDbAO0LpJLZ5qodm0kQNV1X+6AO8yeMZ/jjGXfe54ON6sh9HhS3qFBDivmHBIzjvthO1tk/VQlT9gMx+fVY1+UKgHRB1cdOf6EMVkmQKgFBUfTH3S9xnaCW1TWAbNwiJogQHneA2LGTArraewAvDRAJHazOMWjvfG1QweSh2itQrZ+SPcTpoZ0co1qWwKk7A2lrRahi+SNxOtEKUHI9+kj1UlfjCS/33T3WLaFxH+wlXef4Z9b23dw==\\\"}\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "termin",
+    "id": "altpriv",
+    "d": "2099-06-17",
+    "st": "ok",
+    "pay": null,
+    "data": "{\"id\":\"altpriv\",\"token\":null,\"d\":\"2099-06-17\",\"s\":480,\"st\":\"ok\",\"until\":null,\"data\":\"{\\\"dur\\\":60,\\\"z\\\":\\\"k1.hbaoyEN25H124xPq/UPWq7FJLQ/CTCAsrA0LdFOUHiljoTpBrEWHzcTaiH8cjK8WJgdseDpRKoZlyIlV/mhqTwodctWL0UTGGLYtx0GCp6gHGi3Qwwrpoy3IGzBu3lbzExPZDIps8wKIQXYnfhrPL478tb074BM08tZ3jj7MMi+XhSUBLWPdhQFb8TzUXs1N3pILmeHJYvo=\\\"}\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "wieder",
+    "id": "altw1",
+    "d": "2026-12-26",
+    "st": "",
+    "pay": null,
+    "data": "{\"id\":\"altw1\",\"email\":\"k1.gcXvX9u9iSDDIf2WD6QvwhF4n-VNh23O5o9DWt5w5l8\",\"data\":\"{\\\"z\\\":\\\"k1.nHiEB/kFsiLUCyFQKgDfzFqppVeW/Z4WwRX/iFZAcyZnEPIdOiyp2s8XVAfE9B/3eHiDdlZqfL2Vg6OK7L8weeEEWi8ClL3OjiBCXdzqjSwPqI12w83Tl/25B55aI24CcoJOum3styU1fW/aqDDGSfYdWeuuCesPtK2wx+FaC1Ngq87vYB1Jo00AZxyErKB1Bri6rRlPqsmPLnb1pJXcvWG7Cfc8SL6aFA==\\\"}\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "gewohnt",
+    "id": "altg1",
+    "d": "2026-12-26",
+    "st": "",
+    "pay": null,
+    "data": "{\"id\":\"altg1\",\"bis\":\"2099-12-31\",\"data\":\"\\\"k1.5Coai2OZBkBZ3uPsVmitl+yhbIpyv8N4dG6pzpdR8h4yPhclWqDjhoi0y3DtW7k7jyxvbXmog6g+qVga3X9mCxytuH4JXjE49S8PmIjN+Z6wRnr8gwQpridOvaJT+V34s1y4SO9pLPb7G9w=\\\"\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "stamm",
+    "id": "altk1",
+    "d": "2026-12-26",
+    "st": "",
+    "pay": null,
+    "data": "{\"id\":\"altk1\",\"data\":\"\\\"k1.PEtJygs6AwoxQdzTwSZ0qlxOf/uQds9KCJm91034ANITo5Ean8T6bjkGwwkY+2YJxKj1hBSeVXq2H7rvlHIQ5Nizfsc7+ps2IPE2amZLdPqhPE6kb5AugYcpMPVAj4B+PvzYJzIZQIUm+umPtSdWbSBNY7bvijhdhJL1oZNtONIRVgeGOQ69iW4NNIZEpCR/q8UQLCrZrIzBAqOyuo/gbZhb8L2VWjsQkxcGqpGf48lBbl05TFSehgftQdc9AYtu7vFo8XtROrDtB/XU07WKUgxj7+MbuV9YKqAgJejihLiQSunqePVyqHVx/8SUhWLKp0K+yNXT3g==\\\"\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "stamm",
+    "id": "altk0",
+    "d": "2026-12-26",
+    "st": "",
+    "pay": null,
+    "data": "{\"id\":\"altk0\",\"data\":\"\\\"k1.C+UrsNGG8Xae16NsA2UXjeOlfVH6Xt0m7NpaU5b70P/ozwhaY+UOGh6l3NKAsfORp0etgiT1vKZEYvcc57/KelxbowIwh76f5ikcT2f1FPTf77up1TsFIdvkuuBhgBNBCuaVsDo/wtXhPzRgt9lZNv/gwaBxyEa50taETIxZTeFa02gRDwOo\\\"\"}"
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "cfg",
+    "id": "sperrliste",
+    "d": "2026-12-26",
+    "st": "",
+    "pay": null,
+    "data": "\"k1.b7+wHe7pYyU5C1Hs+PBazefE4HDYR2KWMVeRHlVQ175I1cNPrHtwOexrC7aUyfzqiXSyNVTEGaCBqNj40UJC1d+KahIgox/uhnwhsWww3L8nQ86rvZLqQkkaFAqa4H/W89RdBzHEtOHiMEuELeTqolHThcTipQ==\""
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "cfg",
+    "id": "concierge",
+    "d": "2026-12-26",
+    "st": "",
+    "pay": null,
+    "data": "\"k1.J0uJ1HbLhb8E/ih8NavardmVFsxVdf/oYDACSKigWmmltknfHYLWFan93iEdCX23eZtiHBiqOMIidsnqag/4D5JfaD7mrD3YKhfX4CBOnp8gP7el\""
+   },
+   {
+    "satz": "aiU_y9N0m",
+    "art": "kennung",
+    "id": "kennung",
+    "d": "2026-12-26",
+    "st": "",
+    "pay": null,
+    "data": "\"k1.4o7v4gdrHv2uqD/YnTVuFF25+2n7u4RTWSs6pDXxPcHDSEZYk4NIeaJcNuBbwqJEt/I=\""
+   }
+  ]
+ },
+ "erwartet": {
+  "verwaltung": {
+   "rows": [
+    {
+     "dur": 30,
+     "plan": 33,
+     "name": "Alter Termin, Name nicht lesbar",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1798279057477,
+     "msg": {},
+     "statt": "altok",
+     "id": "bOISnNGnusVni",
+     "token": null,
+     "d": "2099-06-15",
+     "s": 600,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal ok",
+     "phone": "0664 5553311",
+     "email": "joerg@muster.example",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "notiz": "Notiz mit Umlaut ä",
+     "wieder": {
+      "email": "joerg@muster.example",
+      "seit": 1766700000000
+     },
+     "id": "neuok",
+     "token": "neutoken-ok-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 600,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "plan": 33,
+     "name": "Alter Termin, Name nicht lesbar",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1798279057477,
+     "msg": {},
+     "statt": "altreq",
+     "id": "bKHs9JC1XRdc4",
+     "token": null,
+     "d": "2099-06-15",
+     "s": 660,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal req",
+     "phone": "0664 5553312",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {},
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "id": "neureq",
+     "token": "neutoken-req-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 660,
+     "st": "req",
+     "until": 4070908800000
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Merkmal Mia",
+     "phone": "0664 5553314",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "tel",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "id": "neudone",
+     "token": "neutoken-done-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 780,
+     "st": "done",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal no",
+     "phone": "0664 5553315",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": "card",
+     "amount": 20,
+     "news": "",
+     "id": "neuno",
+     "token": "neutoken-no-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 840,
+     "st": "no",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal off",
+     "phone": "0664 5553316",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "end": {
+      "by": "betrieb",
+      "how": "voucher",
+      "code": "GS-NEUTEST"
+     },
+     "id": "neuoff",
+     "token": "neutoken-off-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 900,
+     "st": "off",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "plan": 33,
+     "name": "Alter Termin, Name nicht lesbar",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1798279057477,
+     "msg": {},
+     "statt": "altvor",
+     "id": "b-X8rH8QostUa",
+     "token": null,
+     "d": "2099-06-16",
+     "s": 600,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal vor",
+     "phone": "0664 5553313",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "alt": {
+      "d": "2099-06-15",
+      "s": 720
+     },
+     "runde": 1,
+     "id": "neuvor",
+     "token": "neutoken-vor-0123456789abcdef",
+     "d": "2099-06-16",
+     "s": 600,
+     "st": "vor",
+     "until": 4070908800000
+    },
+    {
+     "dur": 60,
+     "name": "Alter Termin, Name nicht lesbar",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1798279057477,
+     "msg": {},
+     "statt": "altpriv",
+     "id": "b3yj5lRUKelUz",
+     "token": null,
+     "d": "2099-06-17",
+     "s": 480,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 60,
+     "name": "Privat",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1766700000000,
+     "msg": {},
+     "id": "neupriv",
+     "token": null,
+     "d": "2099-06-17",
+     "s": 480,
+     "st": "ok",
+     "until": null
+    }
+   ],
+   "stamm": [
+    {
+     "name": "Merkmal Mia",
+     "phone": "0664 5553314",
+     "lang": "de",
+     "seit": "2099-01-01",
+     "v": 2,
+     "war": {
+      "d": "2099-05-01",
+      "s": 600,
+      "svc": "bart"
+     },
+     "zeiten": [
+      [
+       5,
+       600,
+       "bart"
+      ]
+     ],
+     "je": {
+      "bart": {
+       "d": "2099-05-01",
+       "s": 600,
+       "takt": {
+        "n": 5,
+        "e": "w"
+       }
+      }
+     },
+     "id": "neuk1"
+    },
+    {
+     "name": "Alte Regel",
+     "phone": "0664 5553317",
+     "lang": "de",
+     "seit": "2099-01-01",
+     "war": null,
+     "zeiten": [
+      [
+       1,
+       1080
+      ]
+     ],
+     "id": "neuk0"
+    }
+   ],
+   "cfg": {
+    "open": {
+     "1": [
+      540,
+      1020
+     ],
+     "2": [
+      540,
+      1020
+     ],
+     "3": [
+      540,
+      1020
+     ],
+     "4": [
+      540,
+      1020
+     ],
+     "5": [
+      540,
+      1020
+     ]
+    },
+    "cancel": 48,
+    "away": [],
+    "frei": true,
+    "land": "AT",
+    "plaetze": 1,
+    "slot": 60,
+    "sicher": 10,
+    "v": 2,
+    "branche": "friseur",
+    "services": [
+     {
+      "id": "herren",
+      "name": "Herrenschnitt",
+      "icon": "scissors",
+      "dur": null,
+      "price": 45,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "bartschnitt",
+      "name": "Schnitt & Bart",
+      "icon": "user-round",
+      "dur": null,
+      "price": 58,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "bart",
+      "name": "Bart",
+      "icon": "smile",
+      "dur": null,
+      "price": 28,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "kinder",
+      "name": "Kinderschnitt",
+      "icon": "baby",
+      "dur": null,
+      "price": 25,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "damen",
+      "name": "Damenschnitt",
+      "icon": "sparkles",
+      "dur": null,
+      "price": 62,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "farbe",
+      "name": "Farbe & Schnitt",
+      "icon": "palette",
+      "dur": null,
+      "price": 95,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     }
+    ],
+    "felder": [],
+    "produkte": {
+     "an": false,
+     "liste": [
+      {
+       "id": "shampoo",
+       "name": "Shampoo",
+       "icon": "droplets",
+       "price": 14
+      },
+      {
+       "id": "bartoel",
+       "name": "Bartöl",
+       "icon": "droplet",
+       "price": 18
+      }
+     ]
+    },
+    "prof": {
+     "max": 0
+    },
+    "profile": [
+     {
+      "id": "offen",
+      "name": "Alles offen",
+      "farbe": "gruen",
+      "vm": null,
+      "nm": null
+     },
+     {
+      "id": "vormittag",
+      "name": "Nur vormittags",
+      "farbe": "gelb",
+      "vm": null,
+      "nm": 0
+     },
+     {
+      "id": "nachmittag",
+      "name": "Nur nachmittags",
+      "farbe": "blau",
+      "vm": 0,
+      "nm": null
+     },
+     {
+      "id": "ruhig",
+      "name": "Ruhiger Nachmittag",
+      "farbe": "lila",
+      "vm": null,
+      "nm": 2
+     }
+    ],
+    "std": "offen",
+    "tage": {},
+    "web": true,
+    "setup": 9,
+    "salon": {
+     "name": "Salon Test",
+     "slogan": "",
+     "ueber": "",
+     "taetigkeit": "Friseur und Perückenmacher (Stylist)",
+     "kammer": "Wirtschaftskammer Österreich",
+     "owner": "Erika Muster",
+     "street": "Musterstraße 1",
+     "city": "6900 Musterstadt",
+     "phone": "05572 1",
+     "whatsapp": "",
+     "email": "salon@muster.example",
+     "uid": ""
+    },
+    "look": {
+     "design": "shadcn",
+     "farbe": "#2546c7",
+     "icon": "scissors",
+     "logo": 1798279057457,
+     "titel": 0,
+     "titelPos": 50,
+     "portrait": 0
+    },
+    "sprachen": {
+     "std": "de",
+     "an": [
+      "de"
+     ]
+    },
+    "dep": {
+     "on": false,
+     "amount": 20
+    },
+    "base": "https://termine.example",
+    "concierge": {
+     "an": false,
+     "phone": "",
+     "adr": true,
+     "weg": "wa"
+    },
+    "sperrliste": [
+     {
+      "phone": "+436645553318",
+      "name": "Neu Gesperrt",
+      "grund": "",
+      "seit": "2026-12-26"
+     }
+    ],
+    "anfrageFrist": 48,
+    "adrSpaet": false,
+    "aboNeutral": false,
+    "uebersetzen": true,
+    "mail": {
+     "from": "",
+     "ok": false,
+     "aus": false
+    },
+    "wa": {
+     "on": false,
+     "phoneId": "",
+     "wabaId": ""
+    },
+    "bot": {
+     "site": ""
+    }
+   },
+   "abo": "https://termine.example/kalender/DOoudLU5qTn3-s-vcVyX-TA72G6UvMik.ics",
+   "beiseite": [
+    {
+     "satz": "aiU_y9N0m",
+     "am": 1798279057477,
+     "termine": 7,
+     "bis": 1813831057477
+    }
+   ],
+   "offen": 2,
+   "has": {
+    "resend": false,
+    "stripe": false,
+    "stripeHook": false,
+    "wa": false,
+    "bot": true,
+    "resendHook": false
+   }
+  },
+  "sicherung": {
+   "cfg": {
+    "open": {
+     "1": [
+      540,
+      1020
+     ],
+     "2": [
+      540,
+      1020
+     ],
+     "3": [
+      540,
+      1020
+     ],
+     "4": [
+      540,
+      1020
+     ],
+     "5": [
+      540,
+      1020
+     ]
+    },
+    "cancel": 48,
+    "away": [],
+    "frei": true,
+    "land": "AT",
+    "plaetze": 1,
+    "slot": 60,
+    "sicher": 10,
+    "v": 2,
+    "branche": "friseur",
+    "services": [
+     {
+      "id": "herren",
+      "name": "Herrenschnitt",
+      "icon": "scissors",
+      "dur": null,
+      "price": 45,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "bartschnitt",
+      "name": "Schnitt & Bart",
+      "icon": "user-round",
+      "dur": null,
+      "price": 58,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "bart",
+      "name": "Bart",
+      "icon": "smile",
+      "dur": null,
+      "price": 28,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "kinder",
+      "name": "Kinderschnitt",
+      "icon": "baby",
+      "dur": null,
+      "price": 25,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "damen",
+      "name": "Damenschnitt",
+      "icon": "sparkles",
+      "dur": null,
+      "price": 62,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     },
+     {
+      "id": "farbe",
+      "name": "Farbe & Schnitt",
+      "icon": "palette",
+      "dur": null,
+      "price": 95,
+      "puf": 0,
+      "ab": false,
+      "ort": "hier",
+      "info": ""
+     }
+    ],
+    "felder": [],
+    "produkte": {
+     "an": false,
+     "liste": [
+      {
+       "id": "shampoo",
+       "name": "Shampoo",
+       "icon": "droplets",
+       "price": 14
+      },
+      {
+       "id": "bartoel",
+       "name": "Bartöl",
+       "icon": "droplet",
+       "price": 18
+      }
+     ]
+    },
+    "prof": {
+     "max": 0
+    },
+    "profile": [
+     {
+      "id": "offen",
+      "name": "Alles offen",
+      "farbe": "gruen",
+      "vm": null,
+      "nm": null
+     },
+     {
+      "id": "vormittag",
+      "name": "Nur vormittags",
+      "farbe": "gelb",
+      "vm": null,
+      "nm": 0
+     },
+     {
+      "id": "nachmittag",
+      "name": "Nur nachmittags",
+      "farbe": "blau",
+      "vm": 0,
+      "nm": null
+     },
+     {
+      "id": "ruhig",
+      "name": "Ruhiger Nachmittag",
+      "farbe": "lila",
+      "vm": null,
+      "nm": 2
+     }
+    ],
+    "std": "offen",
+    "tage": {},
+    "web": true,
+    "setup": 9,
+    "salon": {
+     "name": "Salon Test",
+     "slogan": "",
+     "ueber": "",
+     "taetigkeit": "Friseur und Perückenmacher (Stylist)",
+     "kammer": "Wirtschaftskammer Österreich",
+     "owner": "Erika Muster",
+     "street": "Musterstraße 1",
+     "city": "6900 Musterstadt",
+     "phone": "05572 1",
+     "whatsapp": "",
+     "email": "salon@muster.example",
+     "uid": ""
+    },
+    "look": {
+     "design": "shadcn",
+     "farbe": "#2546c7",
+     "icon": "scissors",
+     "logo": 1798279057457,
+     "titel": 0,
+     "titelPos": 50,
+     "portrait": 0
+    },
+    "sprachen": {
+     "std": "de",
+     "an": [
+      "de"
+     ]
+    },
+    "mail": {
+     "from": "",
+     "ok": false,
+     "aus": false
+    },
+    "dep": {
+     "on": false,
+     "amount": 20
+    },
+    "wa": {
+     "on": false,
+     "phoneId": "",
+     "wabaId": ""
+    },
+    "bot": {
+     "site": ""
+    },
+    "base": "https://termine.example",
+    "concierge": {
+     "an": false,
+     "phone": "",
+     "adr": true,
+     "weg": "wa"
+    },
+    "sperrliste": [
+     {
+      "phone": "+436645553318",
+      "name": "Neu Gesperrt",
+      "grund": "",
+      "seit": "2026-12-26"
+     }
+    ],
+    "anfrageFrist": 48,
+    "adrSpaet": false,
+    "aboNeutral": false,
+    "uebersetzen": true
+   },
+   "abo": "DOoudLU5qTn3-s-vcVyX-TA72G6UvMik",
+   "kennung": "5lQgrxLiX9_QhVwvts9xl4fUvd1sjCgXmO4m-pfkOq4",
+   "sprachen": {
+    "sprache:de": {
+     "meta": {
+      "code": "de",
+      "name": "Deutsch"
+     },
+     "texte": {
+      "app.start": "Heim"
+     }
+    }
+   },
+   "termine": [
+    {
+     "dur": 30,
+     "plan": 33,
+     "name": "Alter Termin, Name nicht lesbar",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1798279057477,
+     "msg": {},
+     "statt": "altok",
+     "id": "bOISnNGnusVni",
+     "token": null,
+     "d": "2099-06-15",
+     "s": 600,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal ok",
+     "phone": "0664 5553311",
+     "email": "joerg@muster.example",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "notiz": "Notiz mit Umlaut ä",
+     "wieder": {
+      "email": "joerg@muster.example",
+      "seit": 1766700000000
+     },
+     "id": "neuok",
+     "token": "neutoken-ok-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 600,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "plan": 33,
+     "name": "Alter Termin, Name nicht lesbar",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1798279057477,
+     "msg": {},
+     "statt": "altreq",
+     "id": "bKHs9JC1XRdc4",
+     "token": null,
+     "d": "2099-06-15",
+     "s": 660,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal req",
+     "phone": "0664 5553312",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {},
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "id": "neureq",
+     "token": "neutoken-req-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 660,
+     "st": "req",
+     "until": 4070908800000
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Merkmal Mia",
+     "phone": "0664 5553314",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "tel",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "id": "neudone",
+     "token": "neutoken-done-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 780,
+     "st": "done",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal no",
+     "phone": "0664 5553315",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": "card",
+     "amount": 20,
+     "news": "",
+     "pi": "pi_test",
+     "id": "neuno",
+     "token": "neutoken-no-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 840,
+     "st": "no",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal off",
+     "phone": "0664 5553316",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "end": {
+      "by": "betrieb",
+      "how": "voucher",
+      "code": "GS-NEUTEST"
+     },
+     "id": "neuoff",
+     "token": "neutoken-off-0123456789abcdef",
+     "d": "2099-06-15",
+     "s": 900,
+     "st": "off",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "plan": 33,
+     "name": "Alter Termin, Name nicht lesbar",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1798279057477,
+     "msg": {},
+     "statt": "altvor",
+     "id": "b-X8rH8QostUa",
+     "token": null,
+     "d": "2099-06-16",
+     "s": 600,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 30,
+     "puf": 0,
+     "plan": 33,
+     "svc": "bart",
+     "sname": "Bart",
+     "price": 15,
+     "ab": false,
+     "ort": "hier",
+     "name": "Jörg Ünal vor",
+     "phone": "0664 5553313",
+     "email": "",
+     "lang": "de",
+     "via": "wa",
+     "src": "web",
+     "created": 1766700000000,
+     "msg": {
+      "steht": "auto"
+     },
+     "pay": null,
+     "amount": 0,
+     "news": "",
+     "alt": {
+      "d": "2099-06-15",
+      "s": 720
+     },
+     "runde": 1,
+     "id": "neuvor",
+     "token": "neutoken-vor-0123456789abcdef",
+     "d": "2099-06-16",
+     "s": 600,
+     "st": "vor",
+     "until": 4070908800000
+    },
+    {
+     "dur": 60,
+     "name": "Alter Termin, Name nicht lesbar",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1798279057477,
+     "msg": {},
+     "statt": "altpriv",
+     "id": "b3yj5lRUKelUz",
+     "token": null,
+     "d": "2099-06-17",
+     "s": 480,
+     "st": "ok",
+     "until": null
+    },
+    {
+     "dur": 60,
+     "name": "Privat",
+     "svc": null,
+     "sname": "Privat",
+     "phone": "",
+     "src": "priv",
+     "created": 1766700000000,
+     "msg": {},
+     "id": "neupriv",
+     "token": null,
+     "d": "2099-06-17",
+     "s": 480,
+     "st": "ok",
+     "until": null
+    }
+   ],
+   "wieder": [
+    {
+     "email": "wieder@muster.example",
+     "seit": 1766700000000,
+     "wer": "kennung-w",
+     "svc": "bart",
+     "lang": "de",
+     "d": "2099-06-01",
+     "s": 600,
+     "termin": "neufort",
+     "id": "neuw1"
+    }
+   ],
+   "gewohnt": [
+    {
+     "wer": "kennung-g",
+     "aus": "kennung-aus",
+     "svc": "bart",
+     "zeiten": [
+      [
+       1,
+       600
+      ],
+      [
+       2,
+       720
+      ]
+     ],
+     "id": "neug1",
+     "bis": "2099-12-31"
+    }
+   ],
+   "stamm": [
+    {
+     "name": "Merkmal Mia",
+     "phone": "0664 5553314",
+     "lang": "de",
+     "seit": "2099-01-01",
+     "v": 2,
+     "war": {
+      "d": "2099-05-01",
+      "s": 600,
+      "svc": "bart"
+     },
+     "zeiten": [
+      [
+       5,
+       600,
+       "bart"
+      ]
+     ],
+     "je": {
+      "bart": {
+       "d": "2099-05-01",
+       "s": 600,
+       "takt": {
+        "n": 5,
+        "e": "w"
+       }
+      }
+     },
+     "id": "neuk1"
+    },
+    {
+     "name": "Alte Regel",
+     "phone": "0664 5553317",
+     "lang": "de",
+     "seit": "2099-01-01",
+     "war": null,
+     "zeiten": [
+      [
+       1,
+       1080
+      ]
+     ],
+     "id": "neuk0"
+    }
+   ],
+   "ausgang": [
+    {
+     "id": "nalt",
+     "art": "refund",
+     "termin": "altno",
+     "data": "{\"pi\":\"pi_test\",\"amount\":20}",
+     "ab": 4070908800000,
+     "versuche": 0
+    },
+    {
+     "id": "nneu",
+     "art": "refund",
+     "termin": "neuno",
+     "data": "{\"pi\":\"pi_test\",\"amount\":20}",
+     "ab": 4070908800000,
+     "versuche": 0
+    }
+   ],
+   "gutscheine": [
+    {
+     "code": "GS-ALTTEST",
+     "betrag": 20,
+     "erstellt": 1766700000000,
+     "benutzt": null
+    },
+    {
+     "code": "GS-NEUTEST",
+     "betrag": 20,
+     "erstellt": 1766700000000,
+     "benutzt": null
+    }
+   ],
+   "zahlungen": [
+    {
+     "sid": "cs_alt",
+     "zeit": 4070908800000,
+     "betrag": 20,
+     "art": "anzahlung",
+     "termin": "altno"
+    },
+    {
+     "sid": "cs_neu",
+     "zeit": 4070908800000,
+     "betrag": 20,
+     "art": "anzahlung",
+     "termin": "neuno"
+    }
+   ],
+   "beiseite": [
+    {
+     "satz": "aiU_y9N0m",
+     "art": "termin",
+     "id": "altok",
+     "d": "2099-06-15",
+     "st": "ok",
+     "pay": null,
+     "data": "{\"id\":\"altok\",\"token\":\"k1.-JvegVDVAthqCL0L8KMG9UnvPtEqy0xR-fzPjk0cklQ\",\"d\":\"2099-06-15\",\"s\":600,\"st\":\"ok\",\"until\":null,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.cI3m2pW9hEYjGM8FcX/TdrZMGoALYbtzOyf+8ukKX6qv+ZdPbnEBQELu/F+dZuknC7/MJr6X5rl7q3TkRuWapd//y24aOkSOQaHpy6XwH0goGtlZXgfYmpNNlYHj9NbBnF3fIk9qi5ETqmKbNV4jNLUHbWXUOdgWWcaemLFh9SZ34HaXtTza0zBV7zVI3TfkYxQQyCTEi7NZJjJNZI1OcQ8j907wXCzPEfRrZiaqnDA+0qUxQa50FtzadurR0aPXNZnhmalpMUvq8XdxGcYxKnkgjaiSl1jrF7kCxnBLqE2Af8Y5G/O39oeyOGzJy9MsZh8iEuIMuOHtxOgJKMt7I6xiTM2CJz6MFbNr+zDaOEqCaDH15xzpc8beVDZcOzXCKLyEZEgl3dpB4EiAMoX3CPKXkFOiBpRGjeL5iRv1qoIkG+rjEfIQYMVazgamUCxFMcQ3dOV0iLeKJJ4DO6vtG3vYFCvqAaxE/YMVphOQ7QbCBaSFRZGDIoaWMYVvQVVrNS9udSxWwQAdWzX7d78IQkKafwTbxCkAbG3k+rN1VyFDxNpqNes3Gl3MpydamKnOlu9MhOPk2ANhwaM=\\\"}\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "termin",
+     "id": "altreq",
+     "d": "2099-06-15",
+     "st": "req",
+     "pay": null,
+     "data": "{\"id\":\"altreq\",\"token\":\"k1.wRc3V6k_oURsftOcEXlV8ytbu7b9UI1tyKhw2U69874\",\"d\":\"2099-06-15\",\"s\":660,\"st\":\"req\",\"until\":4070908800000,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.93mX0L9Vl3kEnXuWsSWKSefOtzO7bs6y8/kSxMfK/Fs0MZdXhoEaf0zHTrXSyEbVFh6fgZ3c7W6xZ/orfEhT1GzkVGT7f2FkKV0J8M1XO6MwB0XMDLFYGWI2iJW2fMnV66NczCyvIzqmQPDoRYK+O2D466b6NDKlBe321sR6HqUw/fC+Bs4mDeIZtHT6fOkIaGbXsW1OoNCZHCGTxHxD3Ku96NoMk72pdAy5HduDHc6FS/IygNJm/mqpS5zysjX9YA6Pc+yiTk5rBcQRssZG4TuaTdoFzDgH6BtNZaU7cVUqGdT1z1ZA1SxxPfnoosJlqmvru+SpQLxz9bpLyim9wJQutAAsOoX+u6mKQ1v64LuHw1TsKUx+r90M6XbJ5jYgpmgY8PM0k92GzSAugEFYn4yeqWfqrRpB5kkwFN+s\\\"}\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "termin",
+     "id": "altvor",
+     "d": "2099-06-16",
+     "st": "vor",
+     "pay": null,
+     "data": "{\"id\":\"altvor\",\"token\":\"k1.aga_1Y1QEWPJQtMBSU4PRX9DdTD5xNV7cV3FEBojXj8\",\"d\":\"2099-06-16\",\"s\":600,\"st\":\"vor\",\"until\":4070908800000,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.FTxaHgxr6Nnsb1YK7IAHGHUfbS+Dw8SacEiHls9VQ/oofAmiXus48sp2vNT9YpAZGgT0CGLNDT1+CGD/unP230m7uTG59eIvSOvUCv6Iugr0BSHSM9ZBNId/0PYaSdmdSNmlS2cEpkXNjAPO5j8M/7tS5l5ZYbuD6EpfZFL3muDslwgaVc+/N+Dn/sApq+6LXm4u0iEtp19kR4R12O21UDwGcuR2i8vgUl0xg3WTOYN5RvZlortxlFr1x99PnywCnUqMdbPngLjqueGHjdxzkuaO7+zSUqryQ9oCV1SEK1EzvFpQ+8Cce1FaXLn/nn98rsSsFRbU8h0joMSL9eVwFaceZIdBOBSnlcBg8t23h1GTfFU53jQ6suOlIJEThnMRu9BGfj61Yb2Ra0foHJ/BGQWy8JS+1QNu3hRwejeCg6Xu5hRCi8VF8gKdY3SxyoUZ8rEPxuA1xbx2Q129TtGVK2W8ULjBkkRxizMobJLPEoL65NTTM3Rw\\\"}\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "termin",
+     "id": "altdone",
+     "d": "2099-06-15",
+     "st": "done",
+     "pay": null,
+     "data": "{\"id\":\"altdone\",\"token\":\"k1.r8BRnEb_GT9x2qpIWVTP9jGBlNyn3vzKrNp-wksRmIU\",\"d\":\"2099-06-15\",\"s\":780,\"st\":\"done\",\"until\":null,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.F1B1ayWsiErE3cmeKT9h6UbN1dbsv2Mrs5NaH6kI8CU2QZSWthjbJHxAxfY6HGTY0hRoK46Sk5xkfo6kHn762sEzamMXRGZfvALFr3KAR1YUQncDKVyfk9Y/oYNczVbHJYhlsCiaerI5a9NRAZ9YvGnWfSQtVbUSzyQd/IG8YOyyw1jhzano3YRxWLyRipd4xkndMzcUkHK77HF0yJ4RAZbRdOx+LQ/a4RRGKqRkXlGUuKaQKZOi375jNusDyjhlaY+VRUxAtOZaIO75yJolV4Gg32ZooeGkiOBzqKdXJVmKTq/+OrleN7+H72042JYOAiVNaZ+gdzA0AUgXBMNSPxX4e/0zhGAlIeE+AauI6gofO5fMGUPBuc8C+TnTsxdlJDj63M21zOY7XkFAaL8boosjTqLfqO3vpi2ssDHB8BlaS/dgxW7nC/M=\\\"}\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "termin",
+     "id": "altno",
+     "d": "2099-06-15",
+     "st": "no",
+     "pay": "card",
+     "data": "{\"id\":\"altno\",\"token\":\"k1.NWZxCrsOszZgG9JUr5iDRzBreMG3zi8k5ZRRASUS46M\",\"d\":\"2099-06-15\",\"s\":840,\"st\":\"no\",\"until\":null,\"data\":\"{\\\"pay\\\":\\\"card\\\",\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.N3AJspJThX99Y3PxawofeDVNmv1AZDJL5Z77lZPuv/gEdn87aSjFCGAjKpScP8VoFkMe/Wm8KCjOqg6Wmc5yzekY3az6Ylw5/zGZPcoDLfcFe/fKB91nux5Egbq0bljJBb3fUn1eDaVHDonXY1WUo8LEY+iEKH1uGxfxNoSfgcN/2xrfyzVQ9NvQ1zFTP7inPmfu2+gqI5ZKXGe2hhiAiI+0ROZNbs3ZeOuO3aQ19Zfh9WmNEeQ1XGvl9je8yJ1/3UMfwUlTosvbbwKehzJ2j2u6CKkT/9RK/JRoOcLAHKNAbP4hw05r+pk7Y7yMNwnLbT20q7xX4x70/lPE2g/E120uQlj5nBQrXKaysZd1kb7qJLdCO5pGLz0saV+LABx3XwNqay6Vs368XQmQISNZ/mvOIyH2j0uuASt4fMIa+KmmTlovZjAhCZ2Waa44rDQJW4RaANOMvIEvwdck\\\"}\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "termin",
+     "id": "altoff",
+     "d": "2099-06-15",
+     "st": "off",
+     "pay": null,
+     "data": "{\"id\":\"altoff\",\"token\":\"k1.8mizIRghGzIatgm2gHDx6xwvNUCf27-svdkudjPj8ow\",\"d\":\"2099-06-15\",\"s\":900,\"st\":\"off\",\"until\":null,\"data\":\"{\\\"pay\\\":null,\\\"dur\\\":30,\\\"plan\\\":33,\\\"z\\\":\\\"k1.jq91EwbstNbHaRYwJAKWhAVndirykf36Cw61MdKQYXArkOHve+LSSD7t+oLeFlYMJk0v1YLYEyvnAfVE8oHv9lqCkj2Ms8z8zOBiGSPVyCzCdh1BB39p5EHQMd87cNxfLYImdFePYD6af4nWuYgAYEQXlHCgYi10kf5zqdujgvbmLHNs1IrFaR9mssqK/0+7RVcl6SyR2JOy5XrAo8Viscba9hnf7dKOQ2uxhhKEqWDZzyNVk3ZmuSGrDDdpfPuV0mWyc1RHmpYDtudKcEsjPDbAO0LpJLZ5qodm0kQNV1X+6AO8yeMZ/jjGXfe54ON6sh9HhS3qFBDivmHBIzjvthO1tk/VQlT9gMx+fVY1+UKgHRB1cdOf6EMVkmQKgFBUfTH3S9xnaCW1TWAbNwiJogQHneA2LGTArraewAvDRAJHazOMWjvfG1QweSh2itQrZ+SPcTpoZ0co1qWwKk7A2lrRahi+SNxOtEKUHI9+kj1UlfjCS/33T3WLaFxH+wlXef4Z9b23dw==\\\"}\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "termin",
+     "id": "altpriv",
+     "d": "2099-06-17",
+     "st": "ok",
+     "pay": null,
+     "data": "{\"id\":\"altpriv\",\"token\":null,\"d\":\"2099-06-17\",\"s\":480,\"st\":\"ok\",\"until\":null,\"data\":\"{\\\"dur\\\":60,\\\"z\\\":\\\"k1.hbaoyEN25H124xPq/UPWq7FJLQ/CTCAsrA0LdFOUHiljoTpBrEWHzcTaiH8cjK8WJgdseDpRKoZlyIlV/mhqTwodctWL0UTGGLYtx0GCp6gHGi3Qwwrpoy3IGzBu3lbzExPZDIps8wKIQXYnfhrPL478tb074BM08tZ3jj7MMi+XhSUBLWPdhQFb8TzUXs1N3pILmeHJYvo=\\\"}\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "wieder",
+     "id": "altw1",
+     "d": "2026-12-26",
+     "st": "",
+     "pay": null,
+     "data": "{\"id\":\"altw1\",\"email\":\"k1.gcXvX9u9iSDDIf2WD6QvwhF4n-VNh23O5o9DWt5w5l8\",\"data\":\"{\\\"z\\\":\\\"k1.nHiEB/kFsiLUCyFQKgDfzFqppVeW/Z4WwRX/iFZAcyZnEPIdOiyp2s8XVAfE9B/3eHiDdlZqfL2Vg6OK7L8weeEEWi8ClL3OjiBCXdzqjSwPqI12w83Tl/25B55aI24CcoJOum3styU1fW/aqDDGSfYdWeuuCesPtK2wx+FaC1Ngq87vYB1Jo00AZxyErKB1Bri6rRlPqsmPLnb1pJXcvWG7Cfc8SL6aFA==\\\"}\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "gewohnt",
+     "id": "altg1",
+     "d": "2026-12-26",
+     "st": "",
+     "pay": null,
+     "data": "{\"id\":\"altg1\",\"bis\":\"2099-12-31\",\"data\":\"\\\"k1.5Coai2OZBkBZ3uPsVmitl+yhbIpyv8N4dG6pzpdR8h4yPhclWqDjhoi0y3DtW7k7jyxvbXmog6g+qVga3X9mCxytuH4JXjE49S8PmIjN+Z6wRnr8gwQpridOvaJT+V34s1y4SO9pLPb7G9w=\\\"\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "stamm",
+     "id": "altk1",
+     "d": "2026-12-26",
+     "st": "",
+     "pay": null,
+     "data": "{\"id\":\"altk1\",\"data\":\"\\\"k1.PEtJygs6AwoxQdzTwSZ0qlxOf/uQds9KCJm91034ANITo5Ean8T6bjkGwwkY+2YJxKj1hBSeVXq2H7rvlHIQ5Nizfsc7+ps2IPE2amZLdPqhPE6kb5AugYcpMPVAj4B+PvzYJzIZQIUm+umPtSdWbSBNY7bvijhdhJL1oZNtONIRVgeGOQ69iW4NNIZEpCR/q8UQLCrZrIzBAqOyuo/gbZhb8L2VWjsQkxcGqpGf48lBbl05TFSehgftQdc9AYtu7vFo8XtROrDtB/XU07WKUgxj7+MbuV9YKqAgJejihLiQSunqePVyqHVx/8SUhWLKp0K+yNXT3g==\\\"\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "stamm",
+     "id": "altk0",
+     "d": "2026-12-26",
+     "st": "",
+     "pay": null,
+     "data": "{\"id\":\"altk0\",\"data\":\"\\\"k1.C+UrsNGG8Xae16NsA2UXjeOlfVH6Xt0m7NpaU5b70P/ozwhaY+UOGh6l3NKAsfORp0etgiT1vKZEYvcc57/KelxbowIwh76f5ikcT2f1FPTf77up1TsFIdvkuuBhgBNBCuaVsDo/wtXhPzRgt9lZNv/gwaBxyEa50taETIxZTeFa02gRDwOo\\\"\"}"
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "cfg",
+     "id": "sperrliste",
+     "d": "2026-12-26",
+     "st": "",
+     "pay": null,
+     "data": "\"k1.b7+wHe7pYyU5C1Hs+PBazefE4HDYR2KWMVeRHlVQ175I1cNPrHtwOexrC7aUyfzqiXSyNVTEGaCBqNj40UJC1d+KahIgox/uhnwhsWww3L8nQ86rvZLqQkkaFAqa4H/W89RdBzHEtOHiMEuELeTqolHThcTipQ==\""
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "cfg",
+     "id": "concierge",
+     "d": "2026-12-26",
+     "st": "",
+     "pay": null,
+     "data": "\"k1.J0uJ1HbLhb8E/ih8NavardmVFsxVdf/oYDACSKigWmmltknfHYLWFan93iEdCX23eZtiHBiqOMIidsnqag/4D5JfaD7mrD3YKhfX4CBOnp8gP7el\""
+    },
+    {
+     "satz": "aiU_y9N0m",
+     "art": "kennung",
+     "id": "kennung",
+     "d": "2026-12-26",
+     "st": "",
+     "pay": null,
+     "data": "\"k1.4o7v4gdrHv2uqD/YnTVuFF25+2n7u4RTWSs6pDXxPcHDSEZYk4NIeaJcNuBbwqJEt/I=\""
+    }
+   ],
+   "saetze": [
+    {
+     "satz": "aiU_y9N0m",
+     "am": 1798279057477,
+     "probe": "k1.u+zXJxfP6qzLP06j1JCVpCFqr0GtQwIB22FwTgByuCAVV3A=",
+     "termine": 7
+    }
+   ]
+  },
+  "zurueckgeholt": {
+   "antwort": {
+    "anzahl": 7,
+    "doppelt": [
+     {
+      "d": "2099-06-15",
+      "s": 780,
+      "name": "Merkmal Mia"
+     },
+     {
+      "d": "2099-06-15",
+      "s": 600,
+      "name": "Jörg Ünal ok"
+     },
+     {
+      "d": "2099-06-17",
+      "s": 480,
+      "name": "Privat"
+     },
+     {
+      "d": "2099-06-15",
+      "s": 660,
+      "name": "Jörg Ünal req"
+     },
+     {
+      "d": "2099-06-16",
+      "s": 600,
+      "name": "Jörg Ünal vor"
+     }
+    ]
+   },
+   "sicherung": {
+    "cfg": {
+     "open": {
+      "1": [
+       540,
+       1020
+      ],
+      "2": [
+       540,
+       1020
+      ],
+      "3": [
+       540,
+       1020
+      ],
+      "4": [
+       540,
+       1020
+      ],
+      "5": [
+       540,
+       1020
+      ]
+     },
+     "cancel": 48,
+     "away": [],
+     "frei": true,
+     "land": "AT",
+     "plaetze": 1,
+     "slot": 60,
+     "sicher": 10,
+     "v": 2,
+     "branche": "friseur",
+     "services": [
+      {
+       "id": "herren",
+       "name": "Herrenschnitt",
+       "icon": "scissors",
+       "dur": null,
+       "price": 45,
+       "puf": 0,
+       "ab": false,
+       "ort": "hier",
+       "info": ""
+      },
+      {
+       "id": "bartschnitt",
+       "name": "Schnitt & Bart",
+       "icon": "user-round",
+       "dur": null,
+       "price": 58,
+       "puf": 0,
+       "ab": false,
+       "ort": "hier",
+       "info": ""
+      },
+      {
+       "id": "bart",
+       "name": "Bart",
+       "icon": "smile",
+       "dur": null,
+       "price": 28,
+       "puf": 0,
+       "ab": false,
+       "ort": "hier",
+       "info": ""
+      },
+      {
+       "id": "kinder",
+       "name": "Kinderschnitt",
+       "icon": "baby",
+       "dur": null,
+       "price": 25,
+       "puf": 0,
+       "ab": false,
+       "ort": "hier",
+       "info": ""
+      },
+      {
+       "id": "damen",
+       "name": "Damenschnitt",
+       "icon": "sparkles",
+       "dur": null,
+       "price": 62,
+       "puf": 0,
+       "ab": false,
+       "ort": "hier",
+       "info": ""
+      },
+      {
+       "id": "farbe",
+       "name": "Farbe & Schnitt",
+       "icon": "palette",
+       "dur": null,
+       "price": 95,
+       "puf": 0,
+       "ab": false,
+       "ort": "hier",
+       "info": ""
+      }
+     ],
+     "felder": [],
+     "produkte": {
+      "an": false,
+      "liste": [
+       {
+        "id": "shampoo",
+        "name": "Shampoo",
+        "icon": "droplets",
+        "price": 14
+       },
+       {
+        "id": "bartoel",
+        "name": "Bartöl",
+        "icon": "droplet",
+        "price": 18
+       }
+      ]
+     },
+     "prof": {
+      "max": 0
+     },
+     "profile": [
+      {
+       "id": "offen",
+       "name": "Alles offen",
+       "farbe": "gruen",
+       "vm": null,
+       "nm": null
+      },
+      {
+       "id": "vormittag",
+       "name": "Nur vormittags",
+       "farbe": "gelb",
+       "vm": null,
+       "nm": 0
+      },
+      {
+       "id": "nachmittag",
+       "name": "Nur nachmittags",
+       "farbe": "blau",
+       "vm": 0,
+       "nm": null
+      },
+      {
+       "id": "ruhig",
+       "name": "Ruhiger Nachmittag",
+       "farbe": "lila",
+       "vm": null,
+       "nm": 2
+      }
+     ],
+     "std": "offen",
+     "tage": {},
+     "web": true,
+     "setup": 9,
+     "salon": {
+      "name": "Salon Test",
+      "slogan": "",
+      "ueber": "",
+      "taetigkeit": "Friseur und Perückenmacher (Stylist)",
+      "kammer": "Wirtschaftskammer Österreich",
+      "owner": "Erika Muster",
+      "street": "Musterstraße 1",
+      "city": "6900 Musterstadt",
+      "phone": "05572 1",
+      "whatsapp": "",
+      "email": "salon@muster.example",
+      "uid": ""
+     },
+     "look": {
+      "design": "shadcn",
+      "farbe": "#2546c7",
+      "icon": "scissors",
+      "logo": 1798279057457,
+      "titel": 0,
+      "titelPos": 50,
+      "portrait": 0
+     },
+     "sprachen": {
+      "std": "de",
+      "an": [
+       "de"
+      ]
+     },
+     "mail": {
+      "from": "",
+      "ok": false,
+      "aus": false
+     },
+     "dep": {
+      "on": false,
+      "amount": 20
+     },
+     "wa": {
+      "on": false,
+      "phoneId": "",
+      "wabaId": ""
+     },
+     "bot": {
+      "site": ""
+     },
+     "base": "https://termine.example",
+     "concierge": {
+      "an": true,
+      "phone": "0664 7776665",
+      "adr": true,
+      "weg": "wa"
+     },
+     "sperrliste": [
+      {
+       "phone": "+436645553318",
+       "name": "Neu Gesperrt",
+       "grund": "",
+       "seit": "2026-12-26"
+      },
+      {
+       "phone": "+436644443318",
+       "name": "Gesperrte Gerda",
+       "grund": "kam nie",
+       "seit": "2026-12-26"
+      }
+     ],
+     "anfrageFrist": 48,
+     "adrSpaet": false,
+     "aboNeutral": false,
+     "uebersetzen": true
+    },
+    "abo": "DOoudLU5qTn3-s-vcVyX-TA72G6UvMik",
+    "kennung": "frueheres-app-secret",
+    "sprachen": {
+     "sprache:de": {
+      "meta": {
+       "code": "de",
+       "name": "Deutsch"
+      },
+      "texte": {
+       "app.start": "Heim"
+      }
+     }
+    },
+    "termine": [
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal ok",
+      "phone": "0664 5553311",
+      "email": "joerg@muster.example",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "notiz": "Notiz mit Umlaut ä",
+      "wieder": {
+       "email": "joerg@muster.example",
+       "seit": 1766700000000
+      },
+      "id": "neuok",
+      "token": "neutoken-ok-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 600,
+      "st": "ok",
+      "until": null
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal ok",
+      "phone": "0664 4443311",
+      "email": "joerg@muster.example",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "notiz": "Notiz mit Umlaut ä",
+      "wieder": {
+       "email": "joerg@muster.example",
+       "seit": 1766700000000
+      },
+      "id": "altok",
+      "token": "alttoken-ok-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 600,
+      "st": "ok",
+      "until": null
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal req",
+      "phone": "0664 5553312",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {},
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "id": "neureq",
+      "token": "neutoken-req-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 660,
+      "st": "req",
+      "until": 4070908800000
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal req",
+      "phone": "0664 4443312",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {},
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "id": "altreq",
+      "token": "alttoken-req-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 660,
+      "st": "req",
+      "until": 4070908800000
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Merkmal Mia",
+      "phone": "0664 5553314",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "tel",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "id": "neudone",
+      "token": "neutoken-done-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 780,
+      "st": "done",
+      "until": null
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Merkmal Mia",
+      "phone": "0664 4443314",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "tel",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "id": "altdone",
+      "token": "alttoken-done-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 780,
+      "st": "done",
+      "until": null
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal no",
+      "phone": "0664 5553315",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": "card",
+      "amount": 20,
+      "news": "",
+      "pi": "pi_test",
+      "id": "neuno",
+      "token": "neutoken-no-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 840,
+      "st": "no",
+      "until": null
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal no",
+      "phone": "0664 4443315",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": "card",
+      "amount": 20,
+      "news": "",
+      "pi": "pi_test",
+      "id": "altno",
+      "token": "alttoken-no-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 840,
+      "st": "no",
+      "until": null
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal off",
+      "phone": "0664 5553316",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "end": {
+       "by": "betrieb",
+       "how": "voucher",
+       "code": "GS-NEUTEST"
+      },
+      "id": "neuoff",
+      "token": "neutoken-off-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 900,
+      "st": "off",
+      "until": null
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal off",
+      "phone": "0664 4443316",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "end": {
+       "by": "betrieb",
+       "how": "voucher",
+       "code": "GS-ALTTEST"
+      },
+      "id": "altoff",
+      "token": "alttoken-off-0123456789abcdef",
+      "d": "2099-06-15",
+      "s": 900,
+      "st": "off",
+      "until": null
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal vor",
+      "phone": "0664 5553313",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "alt": {
+       "d": "2099-06-15",
+       "s": 720
+      },
+      "runde": 1,
+      "id": "neuvor",
+      "token": "neutoken-vor-0123456789abcdef",
+      "d": "2099-06-16",
+      "s": 600,
+      "st": "vor",
+      "until": 4070908800000
+     },
+     {
+      "dur": 30,
+      "puf": 0,
+      "plan": 33,
+      "svc": "bart",
+      "sname": "Bart",
+      "price": 15,
+      "ab": false,
+      "ort": "hier",
+      "name": "Jörg Ünal vor",
+      "phone": "0664 4443313",
+      "email": "",
+      "lang": "de",
+      "via": "wa",
+      "src": "web",
+      "created": 1766700000000,
+      "msg": {
+       "steht": "auto"
+      },
+      "pay": null,
+      "amount": 0,
+      "news": "",
+      "alt": {
+       "d": "2099-06-15",
+       "s": 720
+      },
+      "runde": 1,
+      "id": "altvor",
+      "token": "alttoken-vor-0123456789abcdef",
+      "d": "2099-06-16",
+      "s": 600,
+      "st": "vor",
+      "until": 4070908800000
+     },
+     {
+      "dur": 60,
+      "name": "Privat",
+      "svc": null,
+      "sname": "Privat",
+      "phone": "",
+      "src": "priv",
+      "created": 1766700000000,
+      "msg": {},
+      "id": "neupriv",
+      "token": null,
+      "d": "2099-06-17",
+      "s": 480,
+      "st": "ok",
+      "until": null
+     },
+     {
+      "dur": 60,
+      "name": "Privat",
+      "svc": null,
+      "sname": "Privat",
+      "phone": "",
+      "src": "priv",
+      "created": 1766700000000,
+      "msg": {},
+      "id": "altpriv",
+      "token": null,
+      "d": "2099-06-17",
+      "s": 480,
+      "st": "ok",
+      "until": null
+     }
+    ],
+    "wieder": [
+     {
+      "email": "wieder@muster.example",
+      "seit": 1766700000000,
+      "wer": "kennung-w",
+      "svc": "bart",
+      "lang": "de",
+      "d": "2099-06-01",
+      "s": 600,
+      "termin": "neufort",
+      "id": "neuw1"
+     },
+     {
+      "email": "wieder@muster.example",
+      "seit": 1766700000000,
+      "wer": "kennung-w",
+      "svc": "bart",
+      "lang": "de",
+      "d": "2099-06-01",
+      "s": 600,
+      "termin": "altfort",
+      "id": "altw1"
+     }
+    ],
+    "gewohnt": [
+     {
+      "wer": "kennung-g",
+      "aus": "kennung-aus",
+      "svc": "bart",
+      "zeiten": [
+       [
+        1,
+        600
+       ],
+       [
+        2,
+        720
+       ],
+       [
+        1,
+        600
+       ],
+       [
+        2,
+        720
+       ]
+      ],
+      "id": "neug1",
+      "bis": "2099-12-31"
+     }
+    ],
+    "stamm": [
+     {
+      "name": "Merkmal Mia",
+      "phone": "0664 5553314",
+      "lang": "de",
+      "seit": "2099-01-01",
+      "v": 2,
+      "war": {
+       "d": "2099-05-01",
+       "s": 600,
+       "svc": "bart"
+      },
+      "zeiten": [
+       [
+        5,
+        600,
+        "bart"
+       ]
+      ],
+      "je": {
+       "bart": {
+        "d": "2099-05-01",
+        "s": 600,
+        "takt": {
+         "n": 5,
+         "e": "w"
+        }
+       }
+      },
+      "id": "neuk1"
+     },
+     {
+      "name": "Alte Regel",
+      "phone": "0664 5553317",
+      "lang": "de",
+      "seit": "2099-01-01",
+      "war": null,
+      "zeiten": [
+       [
+        1,
+        1080
+       ]
+      ],
+      "id": "neuk0"
+     },
+     {
+      "name": "Alte Regel",
+      "phone": "0664 4443317",
+      "lang": "de",
+      "seit": "2099-01-01",
+      "war": null,
+      "zeiten": [
+       [
+        1,
+        1080
+       ]
+      ],
+      "id": "altk0"
+     },
+     {
+      "name": "Merkmal Mia",
+      "phone": "0664 4443314",
+      "lang": "de",
+      "seit": "2099-01-01",
+      "v": 2,
+      "war": {
+       "d": "2099-05-01",
+       "s": 600,
+       "svc": "bart"
+      },
+      "zeiten": [
+       [
+        5,
+        600,
+        "bart"
+       ]
+      ],
+      "je": {
+       "bart": {
+        "d": "2099-05-01",
+        "s": 600,
+        "takt": {
+         "n": 5,
+         "e": "w"
+        }
+       }
+      },
+      "id": "altk1"
+     }
+    ],
+    "ausgang": [
+     {
+      "id": "nalt",
+      "art": "refund",
+      "termin": "altno",
+      "data": "{\"pi\":\"pi_test\",\"amount\":20}",
+      "ab": 4070908800000,
+      "versuche": 0
+     },
+     {
+      "id": "nneu",
+      "art": "refund",
+      "termin": "neuno",
+      "data": "{\"pi\":\"pi_test\",\"amount\":20}",
+      "ab": 4070908800000,
+      "versuche": 0
+     }
+    ],
+    "gutscheine": [
+     {
+      "code": "GS-ALTTEST",
+      "betrag": 20,
+      "erstellt": 1766700000000,
+      "benutzt": null
+     },
+     {
+      "code": "GS-NEUTEST",
+      "betrag": 20,
+      "erstellt": 1766700000000,
+      "benutzt": null
+     }
+    ],
+    "zahlungen": [
+     {
+      "sid": "cs_alt",
+      "zeit": 4070908800000,
+      "betrag": 20,
+      "art": "anzahlung",
+      "termin": "altno"
+     },
+     {
+      "sid": "cs_neu",
+      "zeit": 4070908800000,
+      "betrag": 20,
+      "art": "anzahlung",
+      "termin": "neuno"
+     }
+    ],
+    "beiseite": [],
+    "saetze": []
+   }
+  }
+ }
+}
