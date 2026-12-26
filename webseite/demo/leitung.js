@@ -13,7 +13,7 @@
   // Die App setzt Adressen ab der Wurzel, hier liegt sie in einem Unterordner
   for (const f of ['pushState', 'replaceState']) { const alt = history[f].bind(history); history[f] = (x, t, u) => alt(x, t, typeof u === 'string' && u.startsWith('/') ? location.pathname + (u.match(/#.*/)?.[0] || '') : u); }
   // Auch Sprache und Aussehen merkt sich die Demo nur, solange sie offen ist
-  const merk = demo.merk ??= {};
+  const merk = (demo.merk ??= {})[rolle] ??= {};
   Object.defineProperty(window, 'localStorage', { value: { getItem: k => merk[k] ?? null, setItem: (k, v) => { merk[k] = String(v); }, removeItem: k => { delete merk[k]; } } });
   // Bilder: hochgeladene kommen aus dem Server der Demo, Flaggen liegen neben der App
   const setze = HTMLImageElement.prototype.setAttribute;
@@ -23,7 +23,7 @@
   };
   // Links, die die App verlassen, zeigt die Seite darüber. Das passiert nach der App, damit sie den Tipp selbst auch bemerkt.
   addEventListener('click', e => {
-    const a = e.target.closest?.('a[href]'), h = a?.getAttribute('href'); if (!h || h.startsWith('#') || h.startsWith('blob:')) return;
+    const a = e.target.closest?.('a[href]'), h = a?.getAttribute('href'); if (!h || /^(#|blob:|data:)/.test(h)) return;
     e.preventDefault(); demo.link(rolle, h);
   });
   window.open = u => { demo.link(rolle, String(u)); return null; };

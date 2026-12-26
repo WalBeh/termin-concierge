@@ -9,7 +9,7 @@
   --gut: #0f7a52; --gut-flaeche: #eaf5f0; --warnung: #0b0c0c; --warnung-flaeche: #fff7bf; --zu: #cecece;
   --knopf: #0f7a52; --knopf-schrift: #ffffff; --knopf-schatten: #083d29; --kante: #0b0c0c; --rot-schatten: #6e1d1d; --grau-schatten: #929191; --verweis: #1a65a6;
 }
-.dark[data-design='govuk'] {
+.dark[data-design='govuk'], .dark [data-design='govuk'] {
   --background: #0b0c0c; --foreground: #f3f3f3; --card: #151717; --card-foreground: #f3f3f3; --popover: #1d2020; --popover-foreground: #f3f3f3;
   --primary: var(--betrieb-dunkel, #7db4e6); --primary-foreground: var(--betrieb-dunkel-schrift, #0b0c0c);
   --secondary: #2a2d2d; --secondary-foreground: #f3f3f3; --muted: #1c2226; --muted-foreground: #bfc1c3; --accent: #2a2d2d; --accent-foreground: #f3f3f3;

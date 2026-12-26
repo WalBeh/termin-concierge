@@ -1,0 +1,17 @@
+/* Warm und ruhig, mit Serifenschrift in den Überschriften. */
+[data-design='persoenlich'] {
+  --font-text: 'Figtree'; --font-titel: 'Newsreader', Georgia; --radius: 0.75rem;
+  --background: #faf6ef; --foreground: #2a231c; --card: #fffdf9; --card-foreground: #2a231c; --popover: #fffdf9; --popover-foreground: #2a231c;
+  --primary: var(--betrieb-hell, #2546c7); --primary-foreground: var(--betrieb-hell-schrift, #fff);
+  --secondary: #f1eadf; --secondary-foreground: #2a231c; --muted: #f3ede3; --muted-foreground: #6a5f53; --accent: #f1eadf; --accent-foreground: #2a231c;
+  --destructive: #b3261e; --destructive-foreground: #fff; --border: #e4dacb; --input: #b9ab98; --ring: var(--primary);
+  --gut: #17683f; --gut-flaeche: #e5f0e3; --warnung: #7a4500; --warnung-flaeche: #fbecd0; --zu: #d9cdbb;
+}
+.dark[data-design='persoenlich'], .dark [data-design='persoenlich'] {
+  --background: #1b1714; --foreground: #f4ece1; --card: #241f1b; --card-foreground: #f4ece1; --popover: #2a2420; --popover-foreground: #f4ece1;
+  --primary: var(--betrieb-dunkel, #8093de); --primary-foreground: var(--betrieb-dunkel-schrift, #0a0a0a);
+  --secondary: #332c26; --secondary-foreground: #f4ece1; --muted: #2d2722; --muted-foreground: #bcae9e; --accent: #38302a; --accent-foreground: #f4ece1;
+  --destructive: #ff9a90; --destructive-foreground: #35070a; --border: #3d352e; --input: #6e6256;
+  --gut: #7fd0a2; --gut-flaeche: #1b3324; --warnung: #f2c574; --warnung-flaeche: #3a2a10; --zu: #544a40;
+}
+[data-design='persoenlich'] :is(h1, h2, h3) { font-weight: 600; letter-spacing: -0.01em; }

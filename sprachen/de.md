@@ -39,7 +39,6 @@ flagge: at
 - start.gruss.morgen: Guten Morgen!
 - start.gruss.tag: Hallo und willkommen!
 - start.gruss.abend: Guten Abend!
-- start.text: Sag uns kurz, worum es geht. Um den Rest kümmern wir uns.
 - start.aus: Online nehmen wir gerade keine Termine an.
 - start.anrufen: Ruf einfach an, wir helfen dir gern weiter:
 - start.spaeter: Schau bitte bald wieder vorbei.
@@ -72,9 +71,7 @@ flagge: at
 - wahl.wann: Wann passt es dir?
 - wahl.tipp: Unser Vorschlag für dich
 - wahl.tipp.ja: Passt, nehme ich
-- wahl.tipp.sonst: Oder such dir in Ruhe selbst etwas aus:
-- wahl.vorschlaege: Vorschläge
-- wahl.anderertag: Anderer Tag
+- wahl.vorschlaege: Lieber eine Zeit beschreiben
 - wahl.kalender: Kalender
 - wahl.wunsch: Wunschzeit in eigenen Worten
 - wahl.beispiel: z. B. Freitag nach der Arbeit
@@ -112,16 +109,18 @@ flagge: at
 
 ## Kalender
 
-- kalender.viel: viel frei
-- kalender.wenig: wenig frei
 - kalender.voll: voll
 - kalender.zu: geschlossen
 - kalender.zeiten: {n} freie Zeiten
 - kalender.keine: keine freie Zeit
+- kalender.tag.noch: noch {n}
+- kalender.tag.voll: voll
 - kalender.vor: Voriger Monat
 - kalender.nach: Nächster Monat
-- kalender.balken: Der Balken zeigt den Tag von früh bis spät. Farbig ist frei.
-- kalender.waehlen: Wähl einen Tag, dann siehst du die freien Zeiten.
+- kalender.woche.vor: Woche davor
+- kalender.woche.nach: Woche danach
+- kalender.leer: Hier ist leider nichts frei.
+- kalender.naechster: Nächster freier Tag: {tag}
 - tageszeit.vormittag: Vormittag
 - tageszeit.nachmittag: Nachmittag
 - tageszeit.abend: Abend
@@ -129,7 +128,6 @@ flagge: at
 ## Kontakt
 
 - kontakt.frage: Nichts Passendes dabei?
-- kontakt.text: Schreib uns, wir finden eine Lösung.
 - kontakt.knopf: Schreib uns
 - kontakt.titel: Wie können wir helfen?
 - kontakt.hinweis: WhatsApp oder dein Mailprogramm öffnet sich mit fertigem Text. Du tippst dort nur noch auf Senden.
@@ -143,7 +141,6 @@ flagge: at
 ## Buchung
 
 - buchung.titel: Gute Wahl!
-- buchung.text: Jetzt brauchen wir nur noch ein paar Angaben von dir.
 - buchung.andere: Andere Zeit
 - buchung.reserviert: Wir halten die Zeit für dich frei, noch
 - buchung.abgelaufen: Die 10 Minuten sind um, deshalb ist die Zeit wieder frei. Kein Problem, such dir einfach neu aus.
@@ -183,11 +180,12 @@ flagge: at
 - buchung.zahlen: Zahlungspflichtig buchen, {preis}
 - buchung.einloesen: Mit Gutschein buchen
 - buchung.daten: Deine Daten nutzen wir nur für diesen Termin.
-- buchung.daten.wieder: Deine Daten nutzen wir nur für diesen Termin und, wenn du es ankreuzt, für die Erinnerung an den nächsten.
 
 ## Mein Termin
 
-- termin.steht: Bis bald, {name}!
+- termin.steht: Bis {tag}, {name}!
+- termin.wunsch: Möchtest du noch etwas?
+- termin.wunsch.ja: Speichern
 - termin.steht.text: Alles erledigt, wir freuen uns auf dich.
 - termin.anfrage: Danke, deine Anfrage ist bei uns
 - termin.anfrage.text: Der Termin steht, sobald {betrieb} ihn bestätigt.

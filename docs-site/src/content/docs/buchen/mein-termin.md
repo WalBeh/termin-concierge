@@ -12,13 +12,15 @@ Jede Nachricht enthält einen persönlichen Link. Damit sieht der Kunde seinen T
 - **Absagen:** jederzeit bis zum Beginn. Siehe [Der Kunde sagt ab](/docs/absagen/kunde/).
 - **Auf einen Vorschlag antworten:** wenn du absagen musstest.
 - **In 5 Wochen wieder?** Der nächste Termin zur gewohnten Zeit, im [Rhythmus](/docs/einstellungen/angebot/#wiederkommen) des Angebots. Liegt der weiter weg, als Kunden buchen können, fehlt der Knopf.
-- **Nicht erinnern:** wenn beim Buchen die Erinnerung an den nächsten Termin angekreuzt war.
+- **Noch etwas dazunehmen:** Bescheid bekommen, wenn vorher etwas frei wird, an den nächsten Termin erinnert werden oder den Termin auf dem Gerät merken.
+- **Adresse antippen:** öffnet die Karten-App.
+- **Nicht erinnern:** wenn die Erinnerung an den nächsten Termin angekreuzt war.
 
 Die Links gelten auch, wenn du die Online-Buchung ausschaltest.
 
 ## Meine Termine auf der Startseite
 
-Kreuzt der Kunde beim Buchen „Meine Termine auf diesem Gerät merken“ an, stehen seine nächsten Termine oben auf der Kundenseite, immer mit aktuellem Stand:
+Kreuzt der Kunde nach dem Buchen „Meine Termine auf diesem Gerät merken“ an, stehen seine nächsten Termine oben auf der Kundenseite, immer mit aktuellem Stand:
 
 | Anzeige | Bedeutung |
 | --- | --- |

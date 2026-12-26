@@ -1,5 +1,6 @@
 // Der echte Server der App (src/salon.js), aber im Browser und mit erfundenen Daten. Nichts verlässt diese Seite, beim Neuladen beginnt alles von vorn.
 import { Salon } from '../../src/salon.js';
+import { DESIGNS } from '../../oberflaeche/designs/index.js';
 const T = globalThis.Termin, HER = 'https://salon-muster.example';
 crypto.subtle.timingSafeEqual ??= (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -29,6 +30,8 @@ async function leitung(rolle, empfang) {
   r.webSocket.empfang = empfang; return () => { const i = leitungen.findIndex(l => l.ws === r.webSocket.server); if (i >= 0) leitungen.splice(i, 1); };
 }
 
+const bild = async f => { const b = await (await globalThis.fetch(f)).blob(); return new Promise(r => { const l = new FileReader(); l.onload = () => r(l.result); l.readAsDataURL(b); }); };
+
 /* ---------- Erfundene Daten ----------
    Die Nummern sind bei der Bundesnetzagentur für Film und Fernsehen reserviert (0171 39200 00 bis 99), sie gehören niemandem. */
 async function fuellen(code) {
@@ -40,6 +43,7 @@ async function fuellen(code) {
     salon: { name: 'Salon Muster', owner: 'Erika Muster', street: 'Musterstraße 1', city: '6900 Musterstadt', phone: '+49 171 3920000', email: 'salon@muster.example' },
     services: cfg.services.map(s => takt[s.id] ? { ...s, rhythmus: takt[s.id] } : s), uebersetzen: false, web: true, setup: 9 } });
   await op('cfg', { set: { sprachen: { std: 'de', an: ['de', 'en', 'tr', 'it', 'es', 'fr', 'bs', 'ro', 'hu'] } } });
+  for (const art of ['titel', 'portrait']) await op('foto', { art, daten: await bild(art + '.jpg') });
   const heute = T.wien(Date.now()).d, tage = []; for (let d = T.add(heute, 1); tage.length < 5; d = T.add(d, 1)) if (T.hours(d)) tage.push(d);
   const wer = (n, name) => ({ name, phone: '+49 171 39200' + String(n).padStart(2, '0') });
   const war = (n, name, wd, wochen, s, svc) => op('testBesuch', { ...wer(n, name), d: T.add(T.weekOf(heute), wd - 1 - 7 * wochen), s, svc });
@@ -65,5 +69,8 @@ export async function starte(initSqlJs) {
   salon = new Salon({ storage: speicher(new SQL.Database()), waitUntil: p => p?.catch?.(() => {}), setWebSocketAutoResponse() {}, acceptWebSocket: (ws, tags) => leitungen.push({ ws, tags }), getWebSockets: t => leitungen.filter(l => !t || l.tags.includes(t)).map(l => l.ws) },
     { LOKAL: '1', NAME: 'demo', APP_SECRET: zufall(40), SETUP_CODE: code, KUNDEN_SCHLUESSEL: 'demo' });
   const tag = await fuellen(code);
-  return { HER, tag, leitung, anfrage: async (rolle, pfad, text) => { const r = await anfrage(rolle, pfad, pfad === '/api/book' ? landesweit(text) : text); return { status: r.status, body: r.body, typ: r.headers.get('content-type') || 'application/json' }; } };
+  const op = async x => JSON.parse((await anfrage('betrieb', '/api/admin/op', JSON.stringify(x))).body);
+  // Dasselbe wie unter „Einstellungen“, „Aussehen“
+  const aussehen = async design => op({ op: 'cfg', set: { look: { design } } });
+  return { HER, tag, leitung, aussehen, DESIGNS: DESIGNS.map(({ id, name }) => ({ id, name })), anfrage: async (rolle, pfad, text) => { const r = await anfrage(rolle, pfad, pfad === '/api/book' ? landesweit(text) : text); return { status: r.status, body: r.body, typ: r.headers.get('content-type') || 'application/json' }; } };
 }

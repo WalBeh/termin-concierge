@@ -24,7 +24,7 @@
   const ORIGINAL = {};
   for (const b of BRANCHEN) { for (const s of b.services) ORIGINAL[`inhalt.leistung.${s.id}`] = s.name; for (const f of b.felder) { ORIGINAL[`inhalt.feld.${f.id}`] = f.label; f.optionen.forEach((o, i) => { ORIGINAL[`inhalt.feld.${f.id}.${i + 1}`] = o; }); } for (const p of b.produkte) ORIGINAL[`inhalt.produkt.${p.id}`] = p.name; }
   // Alles, was der Betrieb selbst benennt und was Kunden sehen
-  const inhalte = c => ({ ...(c.salon.slogan ? { 'inhalt.slogan': c.salon.slogan } : {}), ...Object.fromEntries(c.services.flatMap(s => [[`inhalt.leistung.${s.id}`, s.name], ...(s.info ? [[`inhalt.leistung.${s.id}.info`, s.info]] : [])])),
+  const inhalte = c => ({ ...(c.salon.slogan ? { 'inhalt.slogan': c.salon.slogan } : {}), ...(c.salon.ueber ? { 'inhalt.ueber': c.salon.ueber } : {}), ...Object.fromEntries(c.services.flatMap(s => [[`inhalt.leistung.${s.id}`, s.name], ...(s.info ? [[`inhalt.leistung.${s.id}.info`, s.info]] : [])])),
     ...Object.fromEntries(c.felder.flatMap(f => [[`inhalt.feld.${f.id}`, f.label], ...f.optionen.map((o, i) => [`inhalt.feld.${f.id}.${i + 1}`, o])])), ...(c.produkte.an ? Object.fromEntries(c.produkte.liste.map(p => [`inhalt.produkt.${p.id}`, p.name])) : {}) });
   root.Branchen = { BRANCHEN, ORIGINAL, inhalte };
 })(globalThis);

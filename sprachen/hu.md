@@ -39,7 +39,6 @@ flagge: hu
 - start.gruss.morgen: Jó reggelt!
 - start.gruss.tag: Jó napot, üdvözöljük!
 - start.gruss.abend: Jó estét!
-- start.text: Írja meg röviden, miben segíthetünk. A többit mi intézzük.
 - start.aus: Online jelenleg nem fogadunk foglalást.
 - start.anrufen: Hívjon minket, szívesen segítünk:
 - start.spaeter: Kérjük, nézzen vissza hamarosan.
@@ -72,9 +71,7 @@ flagge: hu
 - wahl.wann: Mikor felel meg Önnek?
 - wahl.tipp: A mi javaslatunk
 - wahl.tipp.ja: Megfelel, kérem
-- wahl.tipp.sonst: Vagy válasszon nyugodtan:
 - wahl.vorschlaege: Javaslatok
-- wahl.anderertag: Másik nap
 - wahl.kalender: Naptár
 - wahl.wunsch: Kívánt időpont saját szavaival
 - wahl.beispiel: pl. péntek munka után
@@ -112,16 +109,18 @@ flagge: hu
 
 ## Kalender
 
-- kalender.viel: sok szabad
-- kalender.wenig: kevés szabad
 - kalender.voll: betelt
 - kalender.zu: zárva
 - kalender.zeiten: {n} szabad időpont
 - kalender.keine: nincs szabad időpont
+- kalender.tag.noch: még {n}
+- kalender.tag.voll: betelt
 - kalender.vor: Előző hónap
 - kalender.nach: Következő hónap
-- kalender.balken: A sáv a napot mutatja reggeltől estig. A színes rész szabad.
-- kalender.waehlen: Válasszon egy napot, és látja a szabad időpontokat.
+- kalender.woche.vor: Előző hét
+- kalender.woche.nach: Következő hét
+- kalender.leer: Itt sajnos nincs szabad időpont.
+- kalender.naechster: Legközelebbi szabad nap: {tag}
 - tageszeit.vormittag: Délelőtt
 - tageszeit.nachmittag: Délután
 - tageszeit.abend: Este
@@ -129,7 +128,6 @@ flagge: hu
 ## Kontakt
 
 - kontakt.frage: Egyik sem felel meg?
-- kontakt.text: Írjon nekünk, találunk megoldást.
 - kontakt.knopf: Írjon nekünk
 - kontakt.titel: Miben segíthetünk?
 - kontakt.hinweis: Megnyílik a WhatsApp vagy a levelezőprogramja a kész szöveggel. Önnek csak a Küldés gombra kell koppintania.
@@ -143,7 +141,6 @@ flagge: hu
 ## Buchung
 
 - buchung.titel: Remek választás!
-- buchung.text: Már csak néhány adatra van szükségünk.
 - buchung.andere: Másik időpont
 - buchung.reserviert: Az időpontot fenntartjuk Önnek, hátravan
 - buchung.abgelaufen: Letelt a 10 perc, ezért az időpont újra szabad. Semmi gond, válasszon újra.
@@ -183,11 +180,12 @@ flagge: hu
 - buchung.zahlen: Foglalás fizetési kötelezettséggel, {preis}
 - buchung.einloesen: Foglalás utalvánnyal
 - buchung.daten: Az adatait csak ehhez az időponthoz használjuk.
-- buchung.daten.wieder: Az adatait csak ehhez az időponthoz használjuk, és ha bejelöli, a következőre való emlékeztetéshez.
 
 ## Mein Termin
 
-- termin.steht: Viszontlátásra, {name}!
+- termin.steht: Viszontlátásra, {name}: {tag}
+- termin.wunsch: Szeretne még valamit?
+- termin.wunsch.ja: Mentés
 - termin.steht.text: Minden rendben, várjuk szeretettel.
 - termin.anfrage: Köszönjük, megkaptuk a kérését
 - termin.anfrage.text: Az időpont akkor végleges, ha {betrieb} visszaigazolja.

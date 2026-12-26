@@ -39,7 +39,6 @@ flagge: tr
 - start.gruss.morgen: Günaydın!
 - start.gruss.tag: Merhaba, hoş geldin!
 - start.gruss.abend: İyi akşamlar!
-- start.text: Neye ihtiyacın olduğunu söyle, gerisini biz hallederiz.
 - start.aus: Şu anda internetten randevu almıyoruz.
 - start.anrufen: Bizi ara, sana memnuniyetle yardımcı oluruz:
 - start.spaeter: Lütfen yakında tekrar uğra.
@@ -72,9 +71,7 @@ flagge: tr
 - wahl.wann: Sana ne zaman uyar?
 - wahl.tipp: Sana önerimiz
 - wahl.tipp.ja: Bana uyar
-- wahl.tipp.sonst: Ya da rahatça kendin seç:
-- wahl.vorschlaege: Öneriler
-- wahl.anderertag: Başka gün
+- wahl.vorschlaege: Bunun yerine zamanı tarif et
 - wahl.kalender: Takvim
 - wahl.wunsch: İstediğin zamanı kendi sözlerinle yaz
 - wahl.beispiel: örn. cuma iş çıkışı
@@ -112,16 +109,18 @@ flagge: tr
 
 ## Kalender
 
-- kalender.viel: çok yer var
-- kalender.wenig: az yer var
 - kalender.voll: dolu
 - kalender.zu: kapalı
 - kalender.zeiten: {n} boş saat
 - kalender.keine: boş saat yok
+- kalender.tag.noch: son {n}
+- kalender.tag.voll: dolu
 - kalender.vor: Önceki ay
 - kalender.nach: Sonraki ay
-- kalender.balken: Çubuk günü sabahtan akşama gösterir. Renkli yerler boş.
-- kalender.waehlen: Bir gün seç, boş saatleri görürsün.
+- kalender.woche.vor: Önceki hafta
+- kalender.woche.nach: Sonraki hafta
+- kalender.leer: Maalesef burada boş yer yok.
+- kalender.naechster: En yakın boş gün: {tag}
 - tageszeit.vormittag: Öğleden önce
 - tageszeit.nachmittag: Öğleden sonra
 - tageszeit.abend: Akşam
@@ -129,7 +128,6 @@ flagge: tr
 ## İletişim
 
 - kontakt.frage: Uygun bir şey bulamadın mı?
-- kontakt.text: Bize yaz, bir çözüm buluruz.
 - kontakt.knopf: Bize yaz
 - kontakt.titel: Nasıl yardımcı olabiliriz?
 - kontakt.hinweis: WhatsApp ya da e-posta uygulaman hazır metinle açılır. Orada yalnızca Gönder’e dokun.
@@ -143,7 +141,6 @@ flagge: tr
 ## Buchung
 
 - buchung.titel: Güzel seçim!
-- buchung.text: Senden yalnızca birkaç bilgiye ihtiyacımız var.
 - buchung.andere: Başka saat
 - buchung.reserviert: Bu saati senin için tutuyoruz, kalan süre
 - buchung.abgelaufen: 10 dakika doldu, saat yeniden boş. Sorun değil, yeniden seçebilirsin.
@@ -183,11 +180,12 @@ flagge: tr
 - buchung.zahlen: Ödemeli randevu al, {preis}
 - buchung.einloesen: Kuponla randevu al
 - buchung.daten: Bilgilerini yalnızca bu randevu için kullanırız.
-- buchung.daten.wieder: Bilgilerini yalnızca bu randevu için ve işaretlersen bir sonrakini hatırlatmak için kullanırız.
 
 ## Mein Termin
 
-- termin.steht: Görüşmek üzere, {name}!
+- termin.steht: {tag} günü görüşürüz, {name}!
+- termin.wunsch: Başka bir şey ister misin?
+- termin.wunsch.ja: Kaydet
 - termin.steht.text: Her şey tamam, seni bekliyoruz.
 - termin.anfrage: Teşekkürler, isteğin bize ulaştı
 - termin.anfrage.text: {betrieb} onayladığında randevun kesinleşir.

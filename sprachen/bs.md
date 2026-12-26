@@ -39,7 +39,6 @@ flagge: ba
 - start.gruss.morgen: Dobro jutro!
 - start.gruss.tag: Dobar dan i dobro došli!
 - start.gruss.abend: Dobro veče!
-- start.text: Recite nam ukratko šta trebate. Za ostalo se brinemo mi.
 - start.aus: Trenutno ne primamo rezervacije online.
 - start.anrufen: Nazovite nas, rado ćemo pomoći:
 - start.spaeter: Navratite uskoro ponovo.
@@ -72,9 +71,7 @@ flagge: ba
 - wahl.wann: Kada vam odgovara?
 - wahl.tipp: Naš prijedlog za vas
 - wahl.tipp.ja: Odgovara mi
-- wahl.tipp.sonst: Ili na miru odaberite sami:
 - wahl.vorschlaege: Prijedlozi
-- wahl.anderertag: Drugi dan
 - wahl.kalender: Kalendar
 - wahl.wunsch: Željeno vrijeme vašim riječima
 - wahl.beispiel: npr. petak poslije posla
@@ -112,16 +109,18 @@ flagge: ba
 
 ## Kalender
 
-- kalender.viel: puno slobodnih
-- kalender.wenig: malo slobodnih
 - kalender.voll: popunjeno
 - kalender.zu: zatvoreno
 - kalender.zeiten: slobodnih termina: {n}
 - kalender.keine: nema slobodnih termina
+- kalender.tag.noch: još {n}
+- kalender.tag.voll: puno
 - kalender.vor: Prethodni mjesec
 - kalender.nach: Sljedeći mjesec
-- kalender.balken: Traka prikazuje dan od jutra do večeri. Obojeno je slobodno.
-- kalender.waehlen: Odaberite dan da vidite slobodna vremena.
+- kalender.woche.vor: Prethodna sedmica
+- kalender.woche.nach: Sljedeća sedmica
+- kalender.leer: Ovdje nažalost nema slobodnih termina.
+- kalender.naechster: Najbliži slobodan dan: {tag}
 - tageszeit.vormittag: Prijepodne
 - tageszeit.nachmittag: Poslijepodne
 - tageszeit.abend: Veče
@@ -129,7 +128,6 @@ flagge: ba
 ## Kontakt
 
 - kontakt.frage: Ništa vam ne odgovara?
-- kontakt.text: Pišite nam, naći ćemo rješenje.
 - kontakt.knopf: Pišite nam
 - kontakt.titel: Kako vam možemo pomoći?
 - kontakt.hinweis: Otvara se WhatsApp ili vaš program za e-mail s gotovim tekstom. Trebate samo dodirnuti Pošalji.
@@ -143,7 +141,6 @@ flagge: ba
 ## Buchung
 
 - buchung.titel: Odličan izbor!
-- buchung.text: Trebamo još samo nekoliko podataka.
 - buchung.andere: Drugo vrijeme
 - buchung.reserviert: Čuvamo vam ovo vrijeme još
 - buchung.abgelaufen: Prošlo je 10 minuta, pa je termin opet slobodan. Nema problema, odaberite ponovo.
@@ -183,11 +180,12 @@ flagge: ba
 - buchung.zahlen: Rezervacija uz obavezu plaćanja, {preis}
 - buchung.einloesen: Rezerviši s bonom
 - buchung.daten: Vaše podatke koristimo samo za ovaj termin.
-- buchung.daten.wieder: Vaše podatke koristimo samo za ovaj termin i, ako to označite, za podsjetnik na sljedeći.
 
 ## Mein Termin
 
-- termin.steht: Vidimo se uskoro, {name}!
+- termin.steht: Vidimo se: {tag}, {name}!
+- termin.wunsch: Želite li još nešto?
+- termin.wunsch.ja: Sačuvaj
 - termin.steht.text: Sve je riješeno, radujemo se vašem dolasku.
 - termin.anfrage: Hvala, primili smo vaš zahtjev
 - termin.anfrage.text: Termin vrijedi čim ga {betrieb} potvrdi.

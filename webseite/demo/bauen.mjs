@@ -10,6 +10,7 @@ export async function baueDemo(ziel) {
   await vite({ configFile: join(HIER, 'vite.config.js'), build: { outDir: join(ziel, 'app') } });
   for (const f of ['404.html', '_headers', '_redirects']) rmSync(join(ziel, 'app', f), { force: true }); // gelten nur bei Cloudflare
   for (const f of ['at', 'ba', 'ch', 'de', 'es', 'fr', 'gb', 'hu', 'it', 'ro', 'tr']) cpSync(join(FLAGGEN, f + '.svg'), join(ziel, 'app/flaggen', f + '.svg'));
+  for (const f of ['titel.jpg', 'portrait.jpg']) cpSync(join(HIER, '../../vorschau-bilder', f), join(ziel, f)); // gezeichnet, zeigen niemanden
   cpSync(join(FLAGGEN, 'LICENSE.md'), join(ziel, 'app/flaggen/LICENSE.md'));
   for (const f of ['index.html', 'leitung.js']) cpSync(join(HIER, f), join(ziel, f));
   await build({

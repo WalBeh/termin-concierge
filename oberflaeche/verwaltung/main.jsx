@@ -11,7 +11,7 @@ import { ThemaKnopf } from '@/components/thema';
 import { api, useLaden, useLeitung, useTakt } from '@/lib/server';
 import { offen } from '@/lib/offen';
 import { cn } from '@/lib/utils';
-import { zeigeLook } from '@/lib/look';
+import { zeigeVerwaltung } from '@/lib/look';
 import { Marke } from '@/components/piktogramm';
 import { Anmelden } from './anmelden.jsx';
 import { Einrichtung } from './einrichtung.jsx';
@@ -20,7 +20,7 @@ import { Eintragen } from './eintragen.jsx';
 import { Erledigen } from './erledigen.jsx';
 import { Kontext, N, T, aufgaben, fehlend, now } from './kern.js';
 import { Angehalten } from './schluessel.jsx';
-import { Tag, Uebersicht } from './tag.jsx';
+import { Naechster, Tag, Uebersicht } from './tag.jsx';
 import { TerminBlatt } from './termin.jsx';
 
 const TABS = [['tag', 'Kalender', CalendarDays], ['tun', 'Zu erledigen', ListTodo], ['set', 'Einstellungen', Settings]];
@@ -47,7 +47,7 @@ function App() {
   const breit = matchMedia('(min-width: 1024px)').matches, sehrBreit = matchMedia('(min-width: 1280px)').matches, zahl = s ? aufgaben(s.rows, s.cfg).length : 0;
   const [texte, setTexte] = useState({}), an = s?.cfg.sprachen.an.join();
   useEffect(() => { if (an) Promise.all(an.split(',').map(async l => [l, (await api('/sprache/' + l)).texte])).then(x => setTexte(Object.fromEntries(x)), () => {}); }, [an, s?.sv]);
-  useEffect(() => { if (s) zeigeLook(s.cfg.look, `${zahl ? `(${zahl}) ` : ''}Verwaltung, ${s.cfg.salon.name}`); }, [zahl, s?.cfg.look, s?.cfg.salon.name]);
+  useEffect(() => { if (s) zeigeVerwaltung(s.cfg.look, `${zahl ? `(${zahl}) ` : ''}Verwaltung, ${s.cfg.salon.name}`); }, [zahl, s?.cfg.look, s?.cfg.salon.name]);
   if (neu || fehler?.status === 401) return <><Anmelden code={neu ? code : null} fresh={fehler?.daten.fresh} onDrin={() => { setNeu(false); laden(); }} /><Toaster /></>;
   if (fehler?.daten?.error === 'schluessel') return <><Angehalten d={fehler.daten} laden={laden} /><Toaster /></>;
   if (!s) return <main className="mx-auto grid max-w-3xl gap-4 p-4">{fehler ? <><p role="alert">{fehler.daten?.text || fehler.message}</p><Button onClick={laden}>Noch einmal versuchen</Button></> : <><Skeleton className="h-12" /><Skeleton className="h-96" /></>}</main>;
@@ -76,6 +76,7 @@ function App() {
         {s.cfg.setup < 9 ? <Einrichtung /> : <main className="grid gap-4 pt-1">
           {tab === 'tag' && <div className="grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)_23rem]">{breit && <Card className="sticky top-15 p-3 sm:p-3"><Uebersicht tag={d} setTag={setTag} /></Card>}<div className="grid min-w-0 gap-4">{zahl > 0 && <button type="button" onClick={() => setTab('tun')} className="flex min-h-12 items-center justify-between rounded-lg bg-warnung-flaeche px-4 text-left font-semibold text-warnung outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><span>{zahl === 1 ? '1 Sache wartet auf dich' : `${zahl} Sachen warten auf dich`}</span><span className="underline underline-offset-4">Ansehen</span></button>}
             {fehlt.length > 0 && <button type="button" data-slot="fehlt" onClick={() => geheTab('set', fehlt.length === 1 ? fehlt[0][0] : null)} className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-warnung-flaeche px-4 py-2 text-left text-warnung outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><span className="flex items-center gap-2"><CircleAlert className="size-5 shrink-0" /><span>{fehlt.length === 1 ? fehlt[0][1] : <><b className="font-semibold">In den Einstellungen fehlt noch etwas.</b> {fehlt.length} Punkte sind offen.</>}</span></span><span className="shrink-0 font-semibold underline underline-offset-4">Ergänzen</span></button>}
+            <Naechster />
             <Tag tag={d} setTag={setTag} onLuecke={x => eintragen({ fix: x })} /></div>
             {sehrBreit && <Card className="sticky top-15"><CardTitle>Termin eintragen</CardTitle><Eintragen key={seite.k} start={seite.start} tag={tag} onFertig={fertig} /></Card>}</div>}
           {tab === 'tun' && <Erledigen />}{tab === 'set' && <Einstellungen auf={ziel} gehe={z => geheTab('set', z)} onAb={() => { setStand(null); laden(); }} />}

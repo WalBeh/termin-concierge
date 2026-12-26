@@ -12,7 +12,7 @@ const r = spawnSync('npm', ['--prefix', 'docs-site', 'run', 'build', '--', '--ou
 if (r.status !== 0) process.exit(1);
 for (const f of ['index.html', 'impressum.html', 'bilder']) cpSync(join(WURZEL, 'webseite', f), join(ZIEL, f), { recursive: true });
 cpSync(join(WURZEL, 'public/icon.svg'), join(ZIEL, 'icon.svg'));
-cpSync(join(WURZEL, 'public/fonts/OFL.txt'), join(ZIEL, 'schrift/OFL.txt'));
+cpSync(join(WURZEL, 'public/fonts/figtree-OFL.txt'), join(ZIEL, 'schrift/OFL.txt'));
 cpSync(join(WURZEL, 'public/fonts/figtree-latin-wght-normal.woff2'), join(ZIEL, 'schrift/figtree.woff2'));
 await baueDemo(join(ZIEL, 'demo'));
 // Der Auftrag für den KI-Agenten steht nur in der Anleitung, die Produktseite übernimmt ihn von dort

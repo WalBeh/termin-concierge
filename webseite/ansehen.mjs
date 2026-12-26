@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ORDNER = process.argv[2] || fileURLToPath(new URL('../seite-fertig', import.meta.url)), BASIS = new URL((process.env.SEITE_URL || 'https://walbeh.github.io/termin-concierge').replace(/\/*$/, '/')).pathname, PORT = Number(process.env.PORT) || 8760;
-const TYP = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2', wasm: 'application/wasm', json: 'application/json', xml: 'application/xml', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8' };
+const TYP = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', wasm: 'application/wasm', json: 'application/json', xml: 'application/xml', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8' };
 if (!existsSync(join(ORDNER, 'index.html'))) { console.error('Die Seite ist noch nicht gebaut. Zuerst: npm run seite'); process.exit(1); }
 createServer((req, res) => {
   const pfad = normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname)).replaceAll('\\', '/');

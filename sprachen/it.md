@@ -39,7 +39,6 @@ flagge: it
 - start.gruss.morgen: Buongiorno!
 - start.gruss.tag: Ciao e benvenuti!
 - start.gruss.abend: Buonasera!
-- start.text: Dicci in breve di cosa hai bisogno. Al resto pensiamo noi.
 - start.aus: Al momento non accettiamo prenotazioni online.
 - start.anrufen: Chiamaci, ti aiutiamo volentieri:
 - start.spaeter: Torna a trovarci presto.
@@ -72,9 +71,7 @@ flagge: it
 - wahl.wann: Quando ti va bene?
 - wahl.tipp: La nostra proposta per te
 - wahl.tipp.ja: Va bene, lo prendo
-- wahl.tipp.sonst: Oppure scegli con calma:
 - wahl.vorschlaege: Proposte
-- wahl.anderertag: Un altro giorno
 - wahl.kalender: Calendario
 - wahl.wunsch: L’orario che preferisci, con parole tue
 - wahl.beispiel: ad es. venerdì dopo il lavoro
@@ -112,16 +109,18 @@ flagge: it
 
 ## Kalender
 
-- kalender.viel: molto posto
-- kalender.wenig: poco posto
 - kalender.voll: pieno
 - kalender.zu: chiuso
 - kalender.zeiten: orari liberi: {n}
 - kalender.keine: nessun orario libero
+- kalender.tag.noch: solo {n}
+- kalender.tag.voll: pieno
 - kalender.vor: Mese precedente
 - kalender.nach: Mese successivo
-- kalender.balken: La barra mostra la giornata dal mattino alla sera. Il colore indica gli orari liberi.
-- kalender.waehlen: Scegli un giorno per vedere gli orari liberi.
+- kalender.woche.vor: Settimana precedente
+- kalender.woche.nach: Settimana successiva
+- kalender.leer: Purtroppo qui non c’è nulla di libero.
+- kalender.naechster: Giorno libero più vicino: {tag}
 - tageszeit.vormittag: Mattina
 - tageszeit.nachmittag: Pomeriggio
 - tageszeit.abend: Sera
@@ -129,7 +128,6 @@ flagge: it
 ## Kontakt
 
 - kontakt.frage: Niente di adatto?
-- kontakt.text: Scrivici, troviamo una soluzione.
 - kontakt.knopf: Scrivici
 - kontakt.titel: Come possiamo aiutarti?
 - kontakt.hinweis: Si apre WhatsApp o il tuo programma di posta con il testo già pronto. Devi solo toccare Invia.
@@ -143,7 +141,6 @@ flagge: it
 ## Buchung
 
 - buchung.titel: Ottima scelta!
-- buchung.text: Ora ci servono solo alcuni dati.
 - buchung.andere: Altro orario
 - buchung.reserviert: Teniamo libero l’orario per te, ancora
 - buchung.abgelaufen: I 10 minuti sono passati, quindi l’orario è di nuovo libero. Nessun problema, scegli di nuovo.
@@ -183,11 +180,12 @@ flagge: it
 - buchung.zahlen: Prenota con obbligo di pagamento, {preis}
 - buchung.einloesen: Prenota con il buono
 - buchung.daten: Usiamo i tuoi dati solo per questo appuntamento.
-- buchung.daten.wieder: Usiamo i tuoi dati solo per questo appuntamento e, se spunti la casella, per ricordarti il prossimo.
 
 ## Mein Termin
 
-- termin.steht: A presto, {name}!
+- termin.steht: A {tag}, {name}!
+- termin.wunsch: Vuoi altro?
+- termin.wunsch.ja: Salva
 - termin.steht.text: Tutto fatto, ti aspettiamo.
 - termin.anfrage: Grazie, abbiamo ricevuto la tua richiesta
 - termin.anfrage.text: L’appuntamento è fissato appena {betrieb} lo conferma.
