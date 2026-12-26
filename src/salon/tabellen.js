@@ -4,7 +4,7 @@
 //   belegt     Bedingung, unter der eine Zeile zählt, wenn geprüft wird, ob es schon Kundendaten gibt. Fehlt sie, zählt die Tabelle dabei nicht.
 //   person     Daten über Personen, jede Zeile einzeln verschlüsselt. art ist ihr Name in „beiseite“.
 //              sp ist der Speicher: alle liest alle Einträge, lies eine Zeile mit einem beliebigen Tresor, lege speichert, dazu führt mit Vorhandenem zusammen.
-// Werden Kundendaten auf Wunsch gelöscht, entscheiden spuren() und kundeLoeschen(), was dazugehört. Dort eine neue Tabelle mit person auch eintragen.
+// Werden Kundendaten auf Wunsch gelöscht, entscheiden spurenVon() und kundeLoeschen() in loeschen.js, was dazugehört. Dort eine neue Tabelle mit person auch eintragen.
 export const TABELLEN = {
   termine: {
     anlegen:
@@ -100,3 +100,13 @@ export const PERSONEN = alle.filter(([, t]) => t.person).map(([name, t]) => ({ n
 export const ANLEGEN =
   alle.map(([name, t]) => `CREATE TABLE IF NOT EXISTS ${name} (${t.anlegen});`).join('\n') +
   '\nCREATE INDEX IF NOT EXISTS termine_tag ON termine (d);';
+
+// Was eine Sicherung enthält. test/sicherung.test.mjs vergleicht diese Listen mit der Datenbank, damit nichts vergessen wird.
+const mit = x => Object.keys(TABELLEN).filter(t => !!TABELLEN[t].sicherung === x);
+export const DABEI = mit(true),
+  OHNE = mit(false); // Anmeldungen und Zähler gegen Missbrauch
+// Einträge in der Tabelle werte. Passwort und Schlüssel fremder Dienste hängen am APP_SECRET der alten Installation und werden neu eingetragen.
+export const WERTE = ['cfg', 'abo', 'kennung', 'beiseite', 'logo', 'titel', 'portrait'],
+  WERTE_OHNE = ['passwort', 'codeBenutzt', 'schluesselProbe', 'gesichert', 'tag', 'sv', 'waOk', 'mailProbe', 'kiStand'],
+  WERTE_TEILE = ['sprache:', 'bild:'],
+  WERTE_TEILE_OHNE = ['geheim:', 'ki:']; /* Übersetzungen der KI entstehen nach dem Einspielen neu */

@@ -6,6 +6,7 @@ import { N, S, T } from './gemeinsam.js';
 import { HOUR, MIN } from './hilfen.js';
 import { vorlagen } from './kanaele.js';
 import { gescheitert, kundenbrief } from './nachrichten.js';
+import { texteIn } from './sprachen.js';
 import { sicht, titelVon } from './termin.js';
 import { folgeMail } from './wiederkommen.js';
 import { istUeberholt, sende } from './zustellung.js';
@@ -72,7 +73,7 @@ export async function stelleZu(salon, r, x) {
     b = x.b;
     c = { ...c, salon: x.salon };
   } // ab hier wird nichts mehr gespeichert
-  const tx = salon.texte(b.lang, c),
+  const tx = texteIn(salon, b.lang, c),
     m = N.message(x.kind, b, { tx, betrieb: c.salon.name, base: c.base, extra: x.extra });
   if (r.art === 'mail') {
     if (c.mail.aus) throw new D.DienstFehler('E-Mail ist ausgeschaltet.', 400); // stand noch im Ausgang, landet in der Liste zum Selberschicken
@@ -124,7 +125,7 @@ export async function stelleZu(salon, r, x) {
   } else {
     const lang = c.sprachen.an.includes(b.lang) ? b.lang : c.sprachen.std,
       v = vorlagen(salon, c).find(v => v.kind === x.kind && v.code === lang),
-      t = salon.texte(lang, c);
+      t = texteIn(salon, lang, c);
     const werte = {
       name: b.name.split(' ')[0],
       wann: N.when(b, t, lang),

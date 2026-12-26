@@ -2,6 +2,8 @@
 import * as K from '../../krypto.js';
 import { T } from '../gemeinsam.js';
 import { json, MIN, must, str } from '../hilfen.js';
+import { alleKennungen, kundeFinden, kundeLoeschen, spurenZeigen } from '../loeschen.js';
+import { beiseiteWeg, zurueckholen } from '../schluessel.js';
 
 export const aktionen = {
   // Der Kunde hat zugestimmt, dass seine Zeiten länger bekannt bleiben, oder er möchte es nicht mehr
@@ -67,21 +69,21 @@ export const aktionen = {
     salon.speicher.setCfg({ ...c, sperrliste: c.sperrliste.filter(s => s.phone !== x.phone) });
   },
   async kundeFinden(salon, x) {
-    const k = await salon.kennungen(x);
-    return json({ ok: true, ...salon.kundeFinden(x, salon.speicher.cfg(), k) });
+    const k = await alleKennungen(salon, x);
+    return json({ ok: true, ...kundeFinden(salon, x, salon.speicher.cfg(), k) });
   },
   async kundeSuche(salon, x) {
-    const k = await salon.kennungen(x);
-    return json({ ok: true, ...salon.spurenZeigen(x, salon.speicher.cfg(), k) });
+    const k = await alleKennungen(salon, x);
+    return json({ ok: true, ...spurenZeigen(salon, x, salon.speicher.cfg(), k) });
   },
   async kundeLoeschen(salon, x) {
-    const k = await salon.kennungen(x);
-    return salon.kundeLoeschen(x, salon.speicher.cfg(), k);
+    const k = await alleKennungen(salon, x);
+    return kundeLoeschen(salon, x, salon.speicher.cfg(), k);
   },
   // Daten eines verlorenen Schlüssels: mit dem gefundenen zurückholen oder endgültig löschen
   alteDaten(salon, x) {
     must(salon.speicher.limit('schluessel', 30, 15 * MIN), 'Zu viele Versuche. Bitte warte eine Viertelstunde.', 429);
-    const out = salon.zurueckholen(str(x.schluessel, 80));
+    const out = zurueckholen(salon, str(x.schluessel, 80));
     salon.back = null;
     return out;
   },
@@ -92,6 +94,6 @@ export const aktionen = {
       409,
     );
     must(str(x.wort, 20).toUpperCase() === 'LÖSCHEN', 'Bitte tipp das Wort genau so ein.');
-    salon.beiseiteWeg(x.satz);
+    beiseiteWeg(salon, x.satz);
   },
 };

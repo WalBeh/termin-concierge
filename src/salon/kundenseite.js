@@ -3,6 +3,7 @@ import { KOMMEND } from '../../gemeinsam/zustand.js';
 import { T } from './gemeinsam.js';
 import { isDay, isMin, json, must } from './hilfen.js';
 import { depOn, mailOn, waOn } from './kanaele.js';
+import { alleSprachen } from './sprachen.js';
 import { MEINE } from './vorgaben.js';
 
 export function oeffentlich(salon, c = salon.speicher.cfg()) {
@@ -49,8 +50,7 @@ export function oeffentlich(salon, c = salon.speicher.cfg()) {
     produkte: c.produkte.an ? c.produkte.liste : [],
     look: c.look,
     busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
-    sprachen: salon
-      .sprachen(c)
+    sprachen: alleSprachen(salon, c)
       .filter(x => c.sprachen.an.includes(x.code))
       .map(({ code, name, flagge }) => ({ code, name, flagge })),
     sprache: c.sprachen.std,

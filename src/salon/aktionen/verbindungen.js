@@ -5,6 +5,7 @@ import { T } from '../gemeinsam.js';
 import { HOUR, isMail, must, str } from '../hilfen.js';
 import { vorlagen } from '../kanaele.js';
 import { kundenbrief } from '../nachrichten.js';
+import { texteIn } from '../sprachen.js';
 import { ausAngebot } from '../termin.js';
 import { HOOK } from '../vorgaben.js';
 import { meldenAn, meldenAus, sende } from '../zustellung.js';
@@ -84,7 +85,7 @@ export const aktionen = {
           c,
           { lang: 'de', titel, text, knopf: 'Zur Kundenseite', url: c.base + '/' },
           { d: T.add(salon.speicher.now().d, 1), s: 600, lang: 'de', ...ausAngebot(c.services[0]) },
-          salon.texte('de', c),
+          texteIn(salon, 'de', c),
         ),
       },
       undefined,

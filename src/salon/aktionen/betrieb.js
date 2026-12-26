@@ -3,14 +3,15 @@ import * as K from '../../krypto.js';
 import { legeBilder, pruefeEinstellungen } from '../einstellungen.js';
 import { B } from '../gemeinsam.js';
 import { bildAus, json, MIN, must } from '../hilfen.js';
+import { ohneVeraltete } from '../sprachen.js';
 
 export const aktionen = {
   cfg(salon, x, { c }) {
     const bilder = {},
       n = pruefeEinstellungen(salon, c, x.set || {}, bilder),
-      eigene = salon.veraltet(c, n, true);
+      eigene = ohneVeraltete(salon, c, n, true);
     if (x.fragen && eigene.length) return json({ ok: true, frage: eigene });
-    if (!x.behalten) salon.veraltet(c, n);
+    if (!x.behalten) ohneVeraltete(salon, c, n);
     if (salon.speicher.get('kiStand')?.grund === 'dienst') salon.speicher.del('kiStand');
     salon.speicher.setCfg(n);
     legeBilder(salon, n, bilder);
@@ -33,7 +34,7 @@ export const aktionen = {
       salon: { ...c.salon, taetigkeit: v.taetigkeit, kammer: v.kammer },
       sprachen: { std: v.sprache, an: [v.sprache, ...c.sprachen.an.filter(s => !/^de/.test(s))] },
     };
-    salon.veraltet(c, n);
+    ohneVeraltete(salon, c, n);
     salon.speicher.setCfg(n);
     legeBilder(salon, n);
     salon.speicher.texteNeu();

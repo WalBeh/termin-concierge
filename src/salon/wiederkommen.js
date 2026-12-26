@@ -6,6 +6,7 @@ import { brief, strecke, zeitenBox } from '../post.js';
 import { F, Kunden, N, S, T } from './gemeinsam.js';
 import { mailOn } from './kanaele.js';
 import { sqlListe } from './speicher.js';
+import { texteIn } from './sprachen.js';
 import { KEEP_DAYS, NACHFRIST } from './vorgaben.js';
 
 // Bietet der Betrieb für diese Leistung eine Erinnerung an, und kann sie gerade rausgehen?
@@ -173,7 +174,7 @@ export async function folgeMail(salon, r) {
     s = w && T.svc(w.svc);
   if (!w || !key || !kannErinnern(salon, s, c)) return;
   const lang = c.sprachen.an.includes(w.lang) ? w.lang : c.sprachen.std,
-    tx = salon.texte(lang, c),
+    tx = texteIn(salon, lang, c),
     ziel = T.wiederAm(w.d, s.rhythmus),
     farbe = F.toene(c.look.farbe).hell.farbe,
     betrieb = c.adrSpaet ? { ...c.salon, street: '' } : c.salon;

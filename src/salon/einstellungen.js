@@ -3,6 +3,7 @@ import * as K from '../krypto.js';
 import { F, T } from './gemeinsam.js';
 import { bildAus, isDay, isMail, isMin, must, str } from './hilfen.js';
 import { waOn } from './kanaele.js';
+import { alleSprachen } from './sprachen.js';
 import { START } from './vorgaben.js';
 
 const kennung = (x, p) => (/^[a-z][a-z0-9_-]{0,30}$/.test(x || '') ? x : p + K.code(6).toLowerCase()),
@@ -60,7 +61,7 @@ const PRUEFUNG = {
     must(F.ok(n.look.farbe), 'Bitte prüf die Farbe.');
   },
   sprachen(n, v, { c, salon }) {
-    const da = salon.sprachen(c).map(s => s.code),
+    const da = alleSprachen(salon, c).map(s => s.code),
       an = [...new Set(Array.isArray(v?.an) ? v.an : [])].filter(x => da.includes(x));
     must(da.includes(v?.std), 'Diese Sprache gibt es nicht.');
     n.sprachen = { std: v.std, an: [v.std, ...an.filter(x => x !== v.std)] };
