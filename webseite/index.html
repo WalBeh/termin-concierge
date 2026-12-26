@@ -195,7 +195,8 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--leise
 const $ = id => document.getElementById(id);
 for (const b of document.querySelectorAll('.saetze button')) b.onclick = () => {
   for (const x of document.querySelectorAll('.saetze button')) x.setAttribute('aria-pressed', x === b);
-  const k = b.dataset.stil; $('buehne').dataset.stil = k; $('stilbild').src = `bilder/design-${k}.webp`; $('stilbild').alt = 'Kundenseite im Design ' + b.querySelector('span').textContent.split(':')[0];
+  const k = b.dataset.stil; for (const a of document.querySelectorAll('a[href^="demo/"]')) a.setAttribute('href', 'demo/?design=' + k);
+  $('buehne').dataset.stil = k; $('stilbild').src = `bilder/design-${k}.webp`; $('stilbild').alt = 'Kundenseite im Design ' + b.querySelector('span').textContent.split(':')[0];
 };
 const sage = (b, t) => { const alt = b.dataset.alt ??= b.textContent; b.textContent = t; setTimeout(() => { b.textContent = alt; }, 2500); };
 const kopiere = async (b, text) => { try { await navigator.clipboard.writeText(text); sage(b, 'Kopiert'); return true; } catch { sage(b, 'Kopieren geht hier nicht'); } };

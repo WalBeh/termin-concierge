@@ -16,8 +16,8 @@ body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--
 header{background:var(--blau);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;padding:6px max(16px,2vw)}
 header a,header button{color:#fff;font:inherit;font-weight:600;min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
 header a:hover,header button:hover{text-decoration:underline}
-header p{margin:0 auto 0 0}header label{display:inline-flex;align-items:center;gap:8px;font-weight:600}
-select{font:inherit;font-weight:600;min-height:36px;padding:0 8px;border:0;border-radius:8px;background:#fff;color:#1c38a6}
+header p{margin:0 auto 0 0}
+select{max-width:210px;flex:0 1 auto;font:inherit;font-weight:600;min-height:36px;padding:0 8px;border:0;border-radius:8px;background:#fff;color:#1c38a6}
 :focus-visible{outline:3px solid var(--gelb);outline-offset:2px;border-radius:6px}
 #wahl{display:none;gap:8px;padding:10px 12px 0}
 #wahl button{flex:1;min-height:46px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
@@ -37,11 +37,11 @@ dialog h2{font-size:24px;margin-bottom:6px}dialog p{margin:0;color:var(--leise)}
 dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:light-dark(#dff6df,#17402a);padding:14px 16px;border-radius:14px 14px 14px 4px;margin:16px 0 0;max-height:46dvh;overflow:auto}
 dialog button{margin-top:18px;min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--blau);color:#fff;font:inherit;font-weight:700;cursor:pointer}dialog #alskunde{background:none;color:var(--link);padding:0 12px}dialog #alskunde[hidden]{display:none}
 @media(max-width:1279px){.lang{display:none}}
-@media(max-width:900px){#wahl{display:flex}main{grid-template-columns:minmax(0,1fr);padding:10px 12px 12px}main h2{display:none}section{grid-template-rows:minmax(0,1fr)}section[data-aus]{display:none}#kunde iframe{border-width:0;border-radius:18px}header p{order:3;width:100%;font-size:14px;padding-bottom:6px}header a{margin-right:auto}}
+@media(max-width:900px){header{column-gap:12px}select{max-width:none;width:190px;padding:0 4px;font-size:15px}#wahl{display:flex}main{grid-template-columns:minmax(0,1fr);padding:10px 12px 12px}main h2{display:none}section{grid-template-rows:minmax(0,1fr)}section[data-aus]{display:none}#kunde iframe{border-width:0;border-radius:18px}header p{order:3;width:100%;font-size:14px;padding-bottom:6px}header a{margin-right:auto}}
 </style>
 </head>
 <body>
-<header><a href="../">Zurück<span class="lang">&nbsp;zur Seite</span></a><p>Nichts wird gespeichert oder verschickt. Name und Nummer denkst du dir aus.</p><label><span class="lang">Aussehen</span><select id="aussehen" aria-label="Aussehen der Kundenseite" disabled></select></label><button type="button" id="vonvorn">Von vorn<span class="lang">&nbsp;beginnen</span></button></header>
+<header><a href="../">Zurück<span class="lang">&nbsp;zur Seite</span></a><p>Nichts wird gespeichert oder verschickt. Name und Nummer denkst du dir aus.</p><select id="aussehen" aria-label="Aussehen der Kundenseite" disabled></select><button type="button" id="vonvorn">Von vorn<span class="lang">&nbsp;beginnen</span></button></header>
 <div id="wahl" role="group" aria-label="Ansicht"><button type="button" data-zu="kunde" aria-pressed="true">Kunde</button><button type="button" data-zu="betrieb" aria-pressed="false">Betrieb<i id="neu" hidden></i></button></div>
 <main id="buehne"><p id="lade" role="status">Die Demo startet, einen Moment.</p></main>
 <dialog id="post" aria-labelledby="titel"><h2 id="titel"></h2><p id="was"></p><pre id="text"></pre><form method="dialog"><button>Weiter</button> <button type="button" id="alskunde">Link als Kunde öffnen</button></form></dialog>
@@ -78,13 +78,15 @@ async function tagZeigen(d) {
 }
 let demo;
 try {
-  demo = await starte(initSqlJs); 
+  demo = await starte(initSqlJs); // beginnt mit dem Design, das auf der Startseite gewählt war
+  const wunsch = new URLSearchParams(location.search).get('design')?.toLowerCase(), stil = (demo.DESIGNS.find(d => d.name.toLowerCase().replace('ö', 'oe').replace('ä', 'ae') === wunsch) || demo.DESIGNS.find(d => d.id === 'persoenlich')).id;
+  await demo.aussehen(stil); 
   // Bucht der Kunde, zeigt der Kalender daneben gleich den passenden Tag
   window.Demo = { ...demo, link, anfrage: async (rolle, pfad, text) => { const r = await demo.anfrage(rolle, pfad, text); if (rolle === 'kunde' && pfad === '/api/book' && r.status === 200) setTimeout(tagZeigen, 300, JSON.parse(text).d); return r; } };
   demo.leitung('kunde', () => { if (schmal.matches && $('betrieb').hasAttribute('data-aus')) $('neu').hidden = false; });
   $('buehne').innerHTML = `<section id="kunde"><h2>Was dein Kunde sieht <span>am Handy</span></h2><iframe id="fk" title="Kundenseite" src="app/index.html"></iframe></section><section id="betrieb"><h2>Was du siehst <span>buch links etwas, es erscheint hier sofort</span></h2><iframe id="fb" title="Verwaltung" src="app/admin.html"></iframe></section>`;
   zeige('kunde');
-  for (const d of demo.DESIGNS) $('aussehen').add(new Option(d.name, d.id));
+  for (const d of demo.DESIGNS) $('aussehen').add(new Option('Aussehen: ' + d.name, d.id, false, d.id === stil));
   $('aussehen').disabled = false; $('aussehen').onchange = e => { demo.aussehen(e.target.value); if (schmal.matches) zeige('kunde'); };
   for (let i = 0; i < 60 && !$('fb').contentDocument?.querySelector('[aria-label="Tag danach"]'); i++) await new Promise(r => setTimeout(r, 50));
   tagZeigen(demo.tag);
