@@ -1,49 +1,211 @@
 /* Angelehnt an das GOV.UK Design System (govuk-frontend, MIT-Lizenz). Die Schrift „GDS Transport“, die Krone und das GOV.UK-Logo
    sind britischen Behörden vorbehalten und dürfen hier nicht verwendet werden, deshalb Arial. Der dunkle Modus ist eine eigene Ableitung. */
 [data-design='govuk'] {
-  --font-text: Arial; --font-titel: Arial; --radius: 0rem;
-  --background: #ffffff; --foreground: #0b0c0c; --card: #ffffff; --card-foreground: #0b0c0c; --popover: #ffffff; --popover-foreground: #0b0c0c;
-  --primary: var(--betrieb-hell, #1d70b8); --primary-foreground: var(--betrieb-hell-schrift, #fff);
-  --secondary: #f3f3f3; --secondary-foreground: #0b0c0c; --muted: #f4f8fb; --muted-foreground: #484949; --accent: #f3f3f3; --accent-foreground: #0b0c0c;
-  --destructive: #ca3535; --destructive-foreground: #ffffff; --border: #cecece; --input: #0b0c0c; --ring: #ffdd00;
-  --gut: #0f7a52; --gut-flaeche: #eaf5f0; --warnung: #0b0c0c; --warnung-flaeche: #fff7bf; --zu: #cecece;
-  --knopf: #0f7a52; --knopf-schrift: #ffffff; --knopf-schatten: #083d29; --kante: #0b0c0c; --rot-schatten: #6e1d1d; --grau-schatten: #929191; --verweis: #1a65a6;
+  --font-text: Arial;
+  --font-titel: Arial;
+  --radius: 0rem;
+  --background: #ffffff;
+  --foreground: #0b0c0c;
+  --card: #ffffff;
+  --card-foreground: #0b0c0c;
+  --popover: #ffffff;
+  --popover-foreground: #0b0c0c;
+  --primary: var(--betrieb-hell, #1d70b8);
+  --primary-foreground: var(--betrieb-hell-schrift, #fff);
+  --secondary: #f3f3f3;
+  --secondary-foreground: #0b0c0c;
+  --muted: #f4f8fb;
+  --muted-foreground: #484949;
+  --accent: #f3f3f3;
+  --accent-foreground: #0b0c0c;
+  --destructive: #ca3535;
+  --destructive-foreground: #ffffff;
+  --border: #cecece;
+  --input: #0b0c0c;
+  --ring: #ffdd00;
+  --gut: #0f7a52;
+  --gut-flaeche: #eaf5f0;
+  --warnung: #0b0c0c;
+  --warnung-flaeche: #fff7bf;
+  --zu: #cecece;
+  --knopf: #0f7a52;
+  --knopf-schrift: #ffffff;
+  --knopf-schatten: #083d29;
+  --kante: #0b0c0c;
+  --rot-schatten: #6e1d1d;
+  --grau-schatten: #929191;
+  --verweis: #1a65a6;
 }
-.dark[data-design='govuk'], .dark [data-design='govuk'] {
-  --background: #0b0c0c; --foreground: #f3f3f3; --card: #151717; --card-foreground: #f3f3f3; --popover: #1d2020; --popover-foreground: #f3f3f3;
-  --primary: var(--betrieb-dunkel, #7db4e6); --primary-foreground: var(--betrieb-dunkel-schrift, #0b0c0c);
-  --secondary: #2a2d2d; --secondary-foreground: #f3f3f3; --muted: #1c2226; --muted-foreground: #bfc1c3; --accent: #2a2d2d; --accent-foreground: #f3f3f3;
-  --destructive: #ff8f8f; --destructive-foreground: #2b0808; --border: #484949; --input: #bfc1c3;
-  --gut: #6fd3a8; --gut-flaeche: #0f2b20; --warnung: #ffe680; --warnung-flaeche: #322c05; --zu: #55595b;
-  --knopf: #0f7a52; --knopf-schatten: #06291c; --kante: #bfc1c3; --rot-schatten: #7a3030; --grau-schatten: #000000; --verweis: #8ec1ee;
+.dark[data-design='govuk'],
+.dark [data-design='govuk'] {
+  --background: #0b0c0c;
+  --foreground: #f3f3f3;
+  --card: #151717;
+  --card-foreground: #f3f3f3;
+  --popover: #1d2020;
+  --popover-foreground: #f3f3f3;
+  --primary: var(--betrieb-dunkel, #7db4e6);
+  --primary-foreground: var(--betrieb-dunkel-schrift, #0b0c0c);
+  --secondary: #2a2d2d;
+  --secondary-foreground: #f3f3f3;
+  --muted: #1c2226;
+  --muted-foreground: #bfc1c3;
+  --accent: #2a2d2d;
+  --accent-foreground: #f3f3f3;
+  --destructive: #ff8f8f;
+  --destructive-foreground: #2b0808;
+  --border: #484949;
+  --input: #bfc1c3;
+  --gut: #6fd3a8;
+  --gut-flaeche: #0f2b20;
+  --warnung: #ffe680;
+  --warnung-flaeche: #322c05;
+  --zu: #55595b;
+  --knopf: #0f7a52;
+  --knopf-schatten: #06291c;
+  --kante: #bfc1c3;
+  --rot-schatten: #7a3030;
+  --grau-schatten: #000000;
+  --verweis: #8ec1ee;
 }
-[data-design='govuk'] body { font-size: 1.0625rem; line-height: 1.4; }
-[data-design='govuk'] :is([data-slot='button'], [data-slot='alert-dialog-content'] button) { border-radius: 0; font-weight: 400; transition: none; }
-[data-design='govuk'] [data-variant='default'] { background: var(--knopf); color: var(--knopf-schrift); box-shadow: 0 2px 0 var(--knopf-schatten); font-weight: 700; }
-[data-design='govuk'] [data-variant='default']:hover { background: #0b5c3e; }
-[data-design='govuk'] [data-variant='destructive'] { box-shadow: 0 2px 0 var(--rot-schatten); font-weight: 700; }
-[data-design='govuk'] :is([data-variant='outline'], [data-variant='secondary']):is(button, a) { background: var(--secondary); color: var(--foreground); border-color: transparent; box-shadow: 0 2px 0 var(--grau-schatten); }
-[data-design='govuk'] :is([data-variant='link'], a.text) { color: var(--verweis); }
+[data-design='govuk'] body {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+[data-design='govuk'] :is([data-slot='button'], [data-slot='alert-dialog-content'] button) {
+  border-radius: 0;
+  font-weight: 400;
+  transition: none;
+}
+[data-design='govuk'] [data-variant='default'] {
+  background: var(--knopf);
+  color: var(--knopf-schrift);
+  box-shadow: 0 2px 0 var(--knopf-schatten);
+  font-weight: 700;
+}
+[data-design='govuk'] [data-variant='default']:hover {
+  background: #0b5c3e;
+}
+[data-design='govuk'] [data-variant='destructive'] {
+  box-shadow: 0 2px 0 var(--rot-schatten);
+  font-weight: 700;
+}
+[data-design='govuk'] :is([data-variant='outline'], [data-variant='secondary']):is(button, a) {
+  background: var(--secondary);
+  color: var(--foreground);
+  border-color: transparent;
+  box-shadow: 0 2px 0 var(--grau-schatten);
+}
+[data-design='govuk'] :is([data-variant='link'], a.text) {
+  color: var(--verweis);
+}
 /* Der gelbe Fokus mit schwarzer Kante ist das Kennzeichen dieses Designs */
-[data-design='govuk'] :is(button, a, input, textarea, [role='radio'], [role='checkbox'], [role='switch'], [role='tab'], [role='combobox']):focus-visible { outline: 3px solid #ffdd00; outline-offset: 0; box-shadow: inset 0 0 0 2px var(--kante); }
-[data-design='govuk'] :is([data-slot='button'], a):focus-visible { background: #ffdd00; color: #0b0c0c; box-shadow: 0 4px 0 #0b0c0c; outline-color: transparent; }
-[data-design='govuk'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) { border: 2px solid var(--input); box-shadow: none; background: var(--background); }
-[data-design='govuk'] [data-slot='checkbox'] { border: 2px solid var(--input); border-radius: 0; width: 1.75rem; height: 1.75rem; background: var(--background); color: var(--foreground); }
-[data-design='govuk'] [data-slot='radio-dot'] { order: -1; margin-left: 0; width: 1.75rem; height: 1.75rem; border: 2px solid var(--input); }
-[data-design='govuk'] [data-slot='radio-dot'] > span { width: 1rem; height: 1rem; background: var(--foreground); }
-[data-design='govuk'] [data-slot='radio-card'] { box-shadow: none; font-weight: 400; }
-[data-design='govuk'] :is([data-slot='card'], [data-slot='item-group']) { box-shadow: none; }
-[data-design='govuk'] [data-slot='alert'] { border: 0; border-left: 8px solid var(--border); background: transparent; color: var(--foreground); }
-[data-design='govuk'] [data-slot='alert'][data-variant='gut'] { border: 5px solid var(--gut); }
-[data-design='govuk'] [data-slot='alert'][data-variant='warnung'] { border-color: var(--primary); }
-[data-design='govuk'] [data-slot='alert'][data-variant='destructive'] { border: 5px solid var(--destructive); }
-[data-design='govuk'] [data-slot='tabs-list'], [data-design='govuk'] [data-slot='toggle-group'] { background: var(--secondary); padding: 0; }
-[data-design='govuk'] :is([data-slot='tabs-trigger'], [data-slot='toggle-group-item'])[data-state='active'], [data-design='govuk'] [data-slot='toggle-group-item'][data-state='on'] { background: var(--background); box-shadow: inset 0 0 0 1px var(--border); font-weight: 700; }
-[data-design='govuk'] [data-slot='tabs-trigger'] { text-decoration: underline; text-underline-offset: 4px; }
-[data-design='govuk'] [data-slot='tabs-trigger'][data-state='active'] { text-decoration: none; }
-[data-design='govuk'] [data-slot='kopf'] { background: var(--betrieb-hell, #1d70b8); color: var(--betrieb-hell-schrift, #fff); border: 0; }
-[data-design='govuk'] [data-slot='kopf'] :is([data-slot='button'], [data-slot='marke']):not(:focus-visible) { color: inherit; }
-[data-design='govuk'] [data-slot='kopf'] [data-slot='button']:hover:not(:focus-visible) { background: rgb(0 0 0 / .2); }
-[data-design='govuk'] [data-slot='kopf'] [data-variant='secondary']:not(:focus-visible) { background: rgb(0 0 0 / .25); box-shadow: none; }
-[data-design='govuk'] [data-slot='kopf'] [data-slot='marke-bild'] { background: transparent; color: inherit; }
-[data-design='govuk'] :is([class*='rounded'], [data-slot='calendar'] button):not([class*='rounded-full']) { border-radius: 0; }
+[data-design='govuk']
+  :is(
+    button,
+    a,
+    input,
+    textarea,
+    [role='radio'],
+    [role='checkbox'],
+    [role='switch'],
+    [role='tab'],
+    [role='combobox']
+  ):focus-visible {
+  outline: 3px solid #ffdd00;
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 2px var(--kante);
+}
+[data-design='govuk'] :is([data-slot='button'], a):focus-visible {
+  background: #ffdd00;
+  color: #0b0c0c;
+  box-shadow: 0 4px 0 #0b0c0c;
+  outline-color: transparent;
+}
+[data-design='govuk'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+  border: 2px solid var(--input);
+  box-shadow: none;
+  background: var(--background);
+}
+[data-design='govuk'] [data-slot='checkbox'] {
+  border: 2px solid var(--input);
+  border-radius: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+[data-design='govuk'] [data-slot='radio-dot'] {
+  order: -1;
+  margin-left: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--input);
+}
+[data-design='govuk'] [data-slot='radio-dot'] > span {
+  width: 1rem;
+  height: 1rem;
+  background: var(--foreground);
+}
+[data-design='govuk'] [data-slot='radio-card'] {
+  box-shadow: none;
+  font-weight: 400;
+}
+[data-design='govuk'] :is([data-slot='card'], [data-slot='item-group']) {
+  box-shadow: none;
+}
+[data-design='govuk'] [data-slot='alert'] {
+  border: 0;
+  border-left: 8px solid var(--border);
+  background: transparent;
+  color: var(--foreground);
+}
+[data-design='govuk'] [data-slot='alert'][data-variant='gut'] {
+  border: 5px solid var(--gut);
+}
+[data-design='govuk'] [data-slot='alert'][data-variant='warnung'] {
+  border-color: var(--primary);
+}
+[data-design='govuk'] [data-slot='alert'][data-variant='destructive'] {
+  border: 5px solid var(--destructive);
+}
+[data-design='govuk'] [data-slot='tabs-list'],
+[data-design='govuk'] [data-slot='toggle-group'] {
+  background: var(--secondary);
+  padding: 0;
+}
+[data-design='govuk'] :is([data-slot='tabs-trigger'], [data-slot='toggle-group-item'])[data-state='active'],
+[data-design='govuk'] [data-slot='toggle-group-item'][data-state='on'] {
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-weight: 700;
+}
+[data-design='govuk'] [data-slot='tabs-trigger'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+[data-design='govuk'] [data-slot='tabs-trigger'][data-state='active'] {
+  text-decoration: none;
+}
+[data-design='govuk'] [data-slot='kopf'] {
+  background: var(--betrieb-hell, #1d70b8);
+  color: var(--betrieb-hell-schrift, #fff);
+  border: 0;
+}
+[data-design='govuk'] [data-slot='kopf'] :is([data-slot='button'], [data-slot='marke']):not(:focus-visible) {
+  color: inherit;
+}
+[data-design='govuk'] [data-slot='kopf'] [data-slot='button']:hover:not(:focus-visible) {
+  background: rgb(0 0 0 / 0.2);
+}
+[data-design='govuk'] [data-slot='kopf'] [data-variant='secondary']:not(:focus-visible) {
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: none;
+}
+[data-design='govuk'] [data-slot='kopf'] [data-slot='marke-bild'] {
+  background: transparent;
+  color: inherit;
+}
+[data-design='govuk'] :is([class*='rounded'], [data-slot='calendar'] button):not([class*='rounded-full']) {
+  border-radius: 0;
+}

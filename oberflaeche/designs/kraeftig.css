@@ -1,12 +1,43 @@
 /* Immer dunkel, mit großer schmaler Schrift und großen Bildern. Eine helle Fassung gibt es mit Absicht nicht. */
 [data-design='kraeftig'] {
-  --font-text: 'Figtree'; --font-titel: 'Barlow Condensed', 'Arial Narrow'; --radius: 0.25rem;
-  --background: #0a0a0a; --foreground: #fafafa; --card: #141414; --card-foreground: #fafafa; --popover: #1c1c1c; --popover-foreground: #fafafa;
-  --primary: var(--betrieb-dunkel, #7389db); --primary-foreground: var(--betrieb-dunkel-schrift, #0a0a0a);
-  --secondary: #262626; --secondary-foreground: #fafafa; --muted: #1f1f1f; --muted-foreground: #b3b3b3; --accent: #292929; --accent-foreground: #fafafa;
-  --destructive: #ff8a8f; --destructive-foreground: #35070a; --border: #303030; --input: #6b6b6b; --ring: var(--primary);
-  --gut: #74d5a4; --gut-flaeche: #12301f; --warnung: #f2c574; --warnung-flaeche: #35270d; --zu: #4a4a4a;
+  --font-text: 'Figtree';
+  --font-titel: 'Barlow Condensed', 'Arial Narrow';
+  --radius: 0.25rem;
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #141414;
+  --card-foreground: #fafafa;
+  --popover: #1c1c1c;
+  --popover-foreground: #fafafa;
+  --primary: var(--betrieb-dunkel, #7389db);
+  --primary-foreground: var(--betrieb-dunkel-schrift, #0a0a0a);
+  --secondary: #262626;
+  --secondary-foreground: #fafafa;
+  --muted: #1f1f1f;
+  --muted-foreground: #b3b3b3;
+  --accent: #292929;
+  --accent-foreground: #fafafa;
+  --destructive: #ff8a8f;
+  --destructive-foreground: #35070a;
+  --border: #303030;
+  --input: #6b6b6b;
+  --ring: var(--primary);
+  --gut: #74d5a4;
+  --gut-flaeche: #12301f;
+  --warnung: #f2c574;
+  --warnung-flaeche: #35270d;
+  --zu: #4a4a4a;
 }
-[data-design='kraeftig'] :is(h1, h2, h3) { font-weight: 700; }
-[data-design='kraeftig'] h2 { font-size: 2rem; line-height: 1.1; }
-[data-design='kraeftig'] [data-slot='angebote'] [data-slot='item-title'] { font-family: var(--font-titel), sans-serif; font-size: 1.5rem; line-height: 1.15; font-weight: 700; }
+[data-design='kraeftig'] :is(h1, h2, h3) {
+  font-weight: 700;
+}
+[data-design='kraeftig'] h2 {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+[data-design='kraeftig'] [data-slot='angebote'] [data-slot='item-title'] {
+  font-family: var(--font-titel), sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 700;
+}

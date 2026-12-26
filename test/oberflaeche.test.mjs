@@ -11,7 +11,7 @@ const browser = await chromium
     console.error('Kein Browser für den Test gefunden. Bitte einmal ausführen: npx playwright install chromium');
     process.exit(1);
   });
-const app = await installation(8893);
+const app = await installation(8799);
 
 let tag = T.wien(Date.now()).d;
 do tag = T.add(tag, 1);
@@ -41,8 +41,12 @@ try {
 
   // Ein offener Termin verschwindet, weil ihn jemand an einem zweiten Gerät rückgängig macht: Das Blatt geht zu, die Seite bleibt
   {
-    const { undo } = await trageEin('Zweites Gerät', 600), p = await seite('/admin#kalender', { angemeldet: true });
-    await p.getByRole('button', { name: /Zweites Gerät/ }).first().click();
+    const { undo } = await trageEin('Zweites Gerät', 600),
+      p = await seite('/admin#kalender', { angemeldet: true });
+    await p
+      .getByRole('button', { name: /Zweites Gerät/ })
+      .first()
+      .click();
     await p.getByRole('dialog', { name: 'Zweites Gerät' }).waitFor();
     await app.gut(app.op('undo', { undo }));
     await p.getByRole('dialog').waitFor({ state: 'detached' });
@@ -55,10 +59,20 @@ try {
   {
     await trageEin('Bitte Löschen', 660);
     const p = await seite('/admin#kalender', { angemeldet: true });
-    await p.getByRole('button', { name: /Bitte Löschen/ }).first().click();
+    await p
+      .getByRole('button', { name: /Bitte Löschen/ })
+      .first()
+      .click();
     await p.getByRole('button', { name: 'Kundendaten löschen' }).click();
-    await p.getByRole('dialog', { name: 'Daten von Bitte Löschen löschen' }).getByRole('button', { name: /löschen/i }).last().click();
-    await p.getByRole('alertdialog').getByRole('button', { name: /löschen/i }).click();
+    await p
+      .getByRole('dialog', { name: 'Daten von Bitte Löschen löschen' })
+      .getByRole('button', { name: /löschen/i })
+      .last()
+      .click();
+    await p
+      .getByRole('alertdialog')
+      .getByRole('button', { name: /löschen/i })
+      .click();
     await p.getByText('Die Kundendaten sind gelöscht.').waitFor();
     await p.getByRole('dialog').waitFor({ state: 'detached' });
     a(await p.getByRole('navigation').first().isVisible(), 'Verwaltung ist noch da');
@@ -69,20 +83,29 @@ try {
   // Ein Kunde bucht: Angebot, vorgeschlagene Zeit, Formular
   {
     const p = await seite('/');
-    await p.getByRole('radio', { name: /Herren/ }).first().click();
+    await p
+      .getByRole('radio', { name: /Herren/ })
+      .first()
+      .click();
     await p.locator('[data-zeit]').first().click();
     await p.locator('input[autocomplete="name"]').fill('Test Kundin');
     await p.locator('input[type="tel"]').fill('0664 7654321');
     await p.getByRole('checkbox', { name: /Salon Test darf mir/ }).click();
     await p.locator('form button[type="submit"]').click();
     await p.waitForURL(/#t=/);
-    a((await app.verwaltung()).rows.some(b => b.name === 'Test Kundin' && b.st === 'req'), 'Anfrage ist da');
+    a(
+      (await app.verwaltung()).rows.some(b => b.name === 'Test Kundin' && b.st === 'req'),
+      'Anfrage ist da',
+    );
     a.deepEqual(p.fehler, []);
     await p.context().close();
   }
 
   // Unerwartete Daten: Statt einer leeren Seite kommt ein Hinweis mit Knopf
-  for (const [pfad, api, text] of [['/admin', '**/api/admin', 'Da ist etwas schiefgegangen.'], ['/', '**/api/state', 'Something went wrong.']]) {
+  for (const [pfad, api, text] of [
+    ['/admin', '**/api/admin', 'Da ist etwas schiefgegangen.'],
+    ['/', '**/api/state', 'Something went wrong.'],
+  ]) {
     const kaputt = p => p.route(api, r => r.fulfill({ json: { ts: Date.now() } }));
     const p = await seite(pfad, { angemeldet: true, vorher: kaputt });
     await p.getByText(text).waitFor();

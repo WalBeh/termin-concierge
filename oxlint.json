@@ -2,13 +2,7 @@
   "categories": {
     "correctness": "error"
   },
-  "plugins": [
-    "eslint",
-    "oxc",
-    "unicorn",
-    "react",
-    "import"
-  ],
+  "plugins": ["eslint", "oxc", "unicorn", "react", "import"],
   "rules": {
     "no-undef": "error",
     "no-unused-vars": [
@@ -45,9 +39,7 @@
   },
   "overrides": [
     {
-      "files": [
-        "oberflaeche/**"
-      ],
+      "files": ["oberflaeche/**"],
       "globals": {
         "window": "readonly",
         "document": "readonly",
@@ -81,10 +73,7 @@
       }
     },
     {
-      "files": [
-        "src/**",
-        "gemeinsam/**"
-      ],
+      "files": ["src/**", "gemeinsam/**"],
       "globals": {
         "fetch": "readonly",
         "console": "readonly",
@@ -106,27 +95,20 @@
       }
     },
     {
-      "files": [
-        "*.mjs",
-        "test/**"
-      ],
+      "files": ["*.mjs", "test/**"],
       "env": {
         "node": true
       }
     },
     {
-      "files": [
-        "webseite/**"
-      ],
+      "files": ["webseite/**"],
       "env": {
         "browser": true,
         "node": true
       }
     },
     {
-      "files": [
-        "oberflaeche/verwaltung/einrichtung.jsx"
-      ],
+      "files": ["oberflaeche/verwaltung/einrichtung.jsx"],
       "rules": {
         "react/jsx-key": "off"
       }

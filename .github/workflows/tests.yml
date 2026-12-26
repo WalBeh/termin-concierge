@@ -1,0 +1,32 @@
+# Prüft Format, Code und Verhalten bei jedem Pull Request und auf main. Fremde Dienste sind nachgestellt, Schlüssel braucht es keine.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # public/ ist eingecheckt. Es muss genau das sein, was aus dem Quelltext entsteht.
+      - name: Oberfläche bauen und mit public/ vergleichen
+        run: |
+          npm run bauen
+          test -z "$(git status --porcelain -- public)" || { git status --short -- public; echo "::error::public/ passt nicht zum Quelltext. Bitte npm run bauen ausführen und einchecken."; exit 1; }
+      - run: npx playwright install chromium
+      - run: npm test

@@ -56,7 +56,9 @@ Ein Wecker im Objekt räumt abgelaufene Reservierungen auf, verschickt Nachricht
 npm ci
 npm run bauen     # Oberfläche nach public/
 npm run doku      # Dokumentation nach public/docs/
-npm test          # Zeitlogik, Dokumentation und Server
+npm run formatieren   # einheitliche Form für den Code
+npx playwright install chromium   # einmal, Browser für die Tests
+npm test          # Format, Code, Zeitlogik, Dokumentation, Server und Oberfläche
 ```
 
 `npm run bauen` lässt `public/docs/` stehen. Beide Ergebnisse sind eingecheckt, damit sich die App ohne Bauen installieren lässt.
