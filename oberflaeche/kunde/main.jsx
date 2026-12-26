@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ConciergeBell, Phone } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Phone } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -11,7 +11,9 @@ import { Marke } from '@/components/piktogramm';
 import { ThemaKnopf } from '@/components/thema';
 import { api, jetzt, uhr, useLaden, useLeitung, useTakt } from '@/lib/server';
 import { zeigeLook } from '@/lib/look';
+import { designZu } from '@/designs';
 import { cn, geld } from '@/lib/utils';
+import { AUFTAKT } from './auftakt.jsx';
 import { Kontakt } from './kontakt.jsx';
 import { MeineTermine, useMeine } from './mein.jsx';
 import { Buchen } from './buchen.jsx';
@@ -90,7 +92,7 @@ function App() {
   const vergessen = async () => { await api('/last', { alles: true }).catch(() => {}); neu(n => n + 1); toast(t('wieder.geloescht')); };
   // Der Betrieb hat die Leistung abgeschaltet, während das Formular offen war: nie still auf eine andere wechseln
   if (zeit && svc !== leistung) return <Weg onWeg={() => { loslassen(); toast.error(t('fehler.leistung')); }} />;
-  let inhalt;
+  const design = designZu(st.look.design); c.gross = design.id === 'kraeftig'; let inhalt, auftakt;
   if (link?.aus) inhalt = <Abmelden schluessel={link.aus} c={c} onHome={heim} />;
   else if (token) inhalt = <MeinTermin key={token} token={token} c={c} onHome={heim} onWieder={b => { heim(); gehe({ schritt: 'tag', von: null, svc: T.svc(b.svc) ? b.svc : svc, tag: null }, true); const r = T.svc(b.svc)?.rhythmus; setUm({ d: r ? T.wiederAm(b.d, r) : T.add(b.d, 35), s: b.s }); setWunsch(null); setSeite('schnell'); zuWann(); }} />;
   else if (gesendet) inhalt = <Gesendet b={gesendet} c={c} onHome={heim} />;
@@ -98,11 +100,12 @@ function App() {
     onAbgelaufen={() => { loslassen(); toast(t('buchung.abgelaufen')); }}
     onFertig={(r, b) => { setForm(f => ({ ...LEER, name: f.name, phone: f.phone, email: f.email, adr: f.adr, via: f.via })); setZeit(null); setHalten(null); if (r.token) { history.replaceState(null, '', '/#t=' + r.token); setToken(r.token); } else { history.replaceState({ schritt: 'gesendet' }, '', '/'); setGesendet(b); } scrollTo(0, 0); }} />;
   else {
-    const s = T.svc(leistung), anfang = ['alles', da.length > 1 ? 'angebot' : 'tag'].includes(stufe);
+    const s = T.svc(leistung), anfang = ['alles', da.length > 1 ? 'angebot' : 'tag'].includes(stufe), Auftakt = anfang && AUFTAKT[design.auftakt];
+    if (Auftakt) auftakt = <Auftakt look={st.look} betrieb={st.salon.name} t={t} />;
     inhalt = (
       <div className={cn('grid min-w-0 grid-cols-1', anfang ? 'gap-9' : 'gap-5')}>
         <Fokus stufe={stufe} />
-        {anfang ? <div className="grid gap-1.5"><p className="flex items-center gap-2 font-medium text-primary"><ConciergeBell className="size-5" />{t(c.now.m < 660 ? 'start.gruss.morgen' : c.now.m < 1050 ? 'start.gruss.tag' : 'start.gruss.abend')}</p><h1 className="text-3xl leading-tight font-bold text-balance sm:text-4xl">{t('start.titel', { betrieb: st.salon.name })}</h1><p className="text-lg text-muted-foreground">{t('inhalt.slogan') || t('start.text')}</p></div> : <h1 className="sr-only">{t('start.titel', { betrieb: st.salon.name })}</h1>}
+        {auftakt ? null : anfang ? <div className="grid gap-1.5"><p className="text-muted-foreground">{t(c.now.m < 660 ? 'start.gruss.morgen' : c.now.m < 1050 ? 'start.gruss.tag' : 'start.gruss.abend')}</p><h1 className="text-3xl leading-tight font-bold text-balance sm:text-4xl">{t('start.titel', { betrieb: st.salon.name })}</h1>{t('inhalt.slogan') && <p className="text-lg text-muted-foreground">{t('inhalt.slogan')}</p>}</div> : <h1 className="sr-only">{t('start.titel', { betrieb: st.salon.name })}</h1>}
         {anfang && meine && !st.neu && <MeineTermine c={c} meine={meine} onVergessen={vergessen} />}
         {st.web && leistung ? <>
           {anfang && meine && <Wieder c={c} meine={meine} onPick={waehle} onVergessen={vergessen} />}
@@ -118,8 +121,9 @@ function App() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header data-slot="kopf" className="border-b"><div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2.5">
-        <button type="button" onClick={heim} aria-label={`${st.salon.name}, ${t('app.start')}`} className="min-w-0 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><Marke look={st.look} name={st.salon.name} /></button>
-        <div className="flex shrink-0 items-center"><Sprachen liste={st.sprachen} lang={lang} setze={sprache} t={t} /><ThemaKnopf t={t} /></div></div></header>
+        <button type="button" onClick={heim} aria-label={`${st.salon.name}, ${t('app.start')}`} className="min-w-0 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><Marke look={st.look} name={st.salon.name} className={auftakt && 'sr-only'} /></button>
+        <div className="flex shrink-0 items-center"><Sprachen liste={st.sprachen} lang={lang} setze={sprache} t={t} />{!design.immerDunkel && <ThemaKnopf t={t} />}</div></div></header>
+      {auftakt}
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">{inhalt}</main>
       <footer className="border-t"><div className="mx-auto flex max-w-4xl flex-wrap gap-x-5 gap-y-1 px-4 py-6 text-sm text-muted-foreground">{st.salon.street && <span>{st.salon.name}, {st.salon.street}, {st.salon.city}</span>}<a className="underline underline-offset-4" href="/impressum">{t('app.impressum')}</a><a className="underline underline-offset-4" href="/datenschutz">{t('app.datenschutz')}</a></div></footer>
       <Toaster />

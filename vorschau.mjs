@@ -127,6 +127,12 @@ async function fuellen(z, g) {
   await op('secret', { name: 'resend', value: 're_vorschau_lokal' }); await op('cfg', { set: { mail: { from: 'termine@vorschau.test' } } }); await op('mailTest');
   // Was ein älterer Stand noch nicht kann, fehlt dort einfach
   const versuch = async f => { try { await f(); } catch (e) { sag('  Ein Teil der Testdaten fehlt: ' + e.message); } };
+  // Titelbild, Porträt und Text für die Designs „Persönlich“ und „Kräftig“ (ab 2.29). Die Bilder sind gezeichnet und zeigen niemanden.
+  await versuch(async () => {
+    const v = await ruf('/api/admin'); if (v.cfg.look.titel === undefined) return;
+    for (const art of ['titel', 'portrait']) await op('foto', { art, daten: 'data:image/jpeg;base64,' + readFileSync(join(z.app, 'vorschau-bilder', art + '.jpg'), 'base64') });
+    await op('cfg', { set: { salon: { ueber: 'Seit 2009 schneide ich Haare in der Musterstraße, meistens allein und immer mit Zeit für ein Gespräch. Kaffee gibt es auch.' } } });
+  });
   // Eigene Angebote in allen mitgelieferten Sprachen (ab 2.28)
   await versuch(async () => {
     const v = await ruf('/api/admin'), neu = (id, name, icon, price, info = '') => ({ id, name, icon, price, info, ort: 'hier' }); if (v.cfg.uebersetzen === undefined) return;

@@ -39,7 +39,6 @@ flagge: gb
 - start.gruss.morgen: Good morning!
 - start.gruss.tag: Hello and welcome!
 - start.gruss.abend: Good evening!
-- start.text: Tell us what you need. We’ll take care of the rest.
 - start.aus: We’re not taking online bookings right now.
 - start.anrufen: Just give us a call, we’re happy to help:
 - start.spaeter: Please check back soon.
@@ -72,8 +71,7 @@ flagge: gb
 - wahl.wann: When suits you?
 - wahl.tipp: Our suggestion for you
 - wahl.tipp.ja: That works for me
-- wahl.tipp.sonst: Or take your time and choose for yourself:
-- wahl.vorschlaege: Suggestions
+- wahl.vorschlaege: Describe a time instead
 - wahl.anderertag: Different day
 - wahl.kalender: Calendar
 - wahl.wunsch: Your preferred time in your own words
@@ -120,8 +118,6 @@ flagge: gb
 - kalender.keine: no free times
 - kalender.vor: Previous month
 - kalender.nach: Next month
-- kalender.balken: The bar shows the day from morning to evening. Coloured means free.
-- kalender.waehlen: Pick a day to see the free times.
 - tageszeit.vormittag: Morning
 - tageszeit.nachmittag: Afternoon
 - tageszeit.abend: Evening
@@ -129,7 +125,6 @@ flagge: gb
 ## Contact
 
 - kontakt.frage: Nothing that suits you?
-- kontakt.text: Write to us and we’ll find a solution.
 - kontakt.knopf: Write to us
 - kontakt.titel: How can we help?
 - kontakt.hinweis: WhatsApp or your mail app opens with the message ready. All you do is tap Send.

@@ -11,7 +11,7 @@ import { ThemaKnopf } from '@/components/thema';
 import { api, useLaden, useLeitung, useTakt } from '@/lib/server';
 import { offen } from '@/lib/offen';
 import { cn } from '@/lib/utils';
-import { zeigeLook } from '@/lib/look';
+import { zeigeVerwaltung } from '@/lib/look';
 import { Marke } from '@/components/piktogramm';
 import { Anmelden } from './anmelden.jsx';
 import { Einrichtung } from './einrichtung.jsx';
@@ -47,7 +47,7 @@ function App() {
   const breit = matchMedia('(min-width: 1024px)').matches, sehrBreit = matchMedia('(min-width: 1280px)').matches, zahl = s ? aufgaben(s.rows, s.cfg).length : 0;
   const [texte, setTexte] = useState({}), an = s?.cfg.sprachen.an.join();
   useEffect(() => { if (an) Promise.all(an.split(',').map(async l => [l, (await api('/sprache/' + l)).texte])).then(x => setTexte(Object.fromEntries(x)), () => {}); }, [an, s?.sv]);
-  useEffect(() => { if (s) zeigeLook(s.cfg.look, `${zahl ? `(${zahl}) ` : ''}Verwaltung, ${s.cfg.salon.name}`); }, [zahl, s?.cfg.look, s?.cfg.salon.name]);
+  useEffect(() => { if (s) zeigeVerwaltung(s.cfg.look, `${zahl ? `(${zahl}) ` : ''}Verwaltung, ${s.cfg.salon.name}`); }, [zahl, s?.cfg.look, s?.cfg.salon.name]);
   if (neu || fehler?.status === 401) return <><Anmelden code={neu ? code : null} fresh={fehler?.daten.fresh} onDrin={() => { setNeu(false); laden(); }} /><Toaster /></>;
   if (fehler?.daten?.error === 'schluessel') return <><Angehalten d={fehler.daten} laden={laden} /><Toaster /></>;
   if (!s) return <main className="mx-auto grid max-w-3xl gap-4 p-4">{fehler ? <><p role="alert">{fehler.daten?.text || fehler.message}</p><Button onClick={laden}>Noch einmal versuchen</Button></> : <><Skeleton className="h-12" /><Skeleton className="h-96" /></>}</main>;

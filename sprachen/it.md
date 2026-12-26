@@ -39,7 +39,6 @@ flagge: it
 - start.gruss.morgen: Buongiorno!
 - start.gruss.tag: Ciao e benvenuti!
 - start.gruss.abend: Buonasera!
-- start.text: Dicci in breve di cosa hai bisogno. Al resto pensiamo noi.
 - start.aus: Al momento non accettiamo prenotazioni online.
 - start.anrufen: Chiamaci, ti aiutiamo volentieri:
 - start.spaeter: Torna a trovarci presto.
@@ -72,7 +71,6 @@ flagge: it
 - wahl.wann: Quando ti va bene?
 - wahl.tipp: La nostra proposta per te
 - wahl.tipp.ja: Va bene, lo prendo
-- wahl.tipp.sonst: Oppure scegli con calma:
 - wahl.vorschlaege: Proposte
 - wahl.anderertag: Un altro giorno
 - wahl.kalender: Calendario
@@ -120,8 +118,6 @@ flagge: it
 - kalender.keine: nessun orario libero
 - kalender.vor: Mese precedente
 - kalender.nach: Mese successivo
-- kalender.balken: La barra mostra la giornata dal mattino alla sera. Il colore indica gli orari liberi.
-- kalender.waehlen: Scegli un giorno per vedere gli orari liberi.
 - tageszeit.vormittag: Mattina
 - tageszeit.nachmittag: Pomeriggio
 - tageszeit.abend: Sera
@@ -129,7 +125,6 @@ flagge: it
 ## Kontakt
 
 - kontakt.frage: Niente di adatto?
-- kontakt.text: Scrivici, troviamo una soluzione.
 - kontakt.knopf: Scrivici
 - kontakt.titel: Come possiamo aiutarti?
 - kontakt.hinweis: Si apre WhatsApp o il tuo programma di posta con il testo già pronto. Devi solo toccare Invia.

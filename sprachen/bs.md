@@ -39,7 +39,6 @@ flagge: ba
 - start.gruss.morgen: Dobro jutro!
 - start.gruss.tag: Dobar dan i dobro došli!
 - start.gruss.abend: Dobro veče!
-- start.text: Recite nam ukratko šta trebate. Za ostalo se brinemo mi.
 - start.aus: Trenutno ne primamo rezervacije online.
 - start.anrufen: Nazovite nas, rado ćemo pomoći:
 - start.spaeter: Navratite uskoro ponovo.
@@ -72,7 +71,6 @@ flagge: ba
 - wahl.wann: Kada vam odgovara?
 - wahl.tipp: Naš prijedlog za vas
 - wahl.tipp.ja: Odgovara mi
-- wahl.tipp.sonst: Ili na miru odaberite sami:
 - wahl.vorschlaege: Prijedlozi
 - wahl.anderertag: Drugi dan
 - wahl.kalender: Kalendar
@@ -120,8 +118,6 @@ flagge: ba
 - kalender.keine: nema slobodnih termina
 - kalender.vor: Prethodni mjesec
 - kalender.nach: Sljedeći mjesec
-- kalender.balken: Traka prikazuje dan od jutra do večeri. Obojeno je slobodno.
-- kalender.waehlen: Odaberite dan da vidite slobodna vremena.
 - tageszeit.vormittag: Prijepodne
 - tageszeit.nachmittag: Poslijepodne
 - tageszeit.abend: Veče
@@ -129,7 +125,6 @@ flagge: ba
 ## Kontakt
 
 - kontakt.frage: Ništa vam ne odgovara?
-- kontakt.text: Pišite nam, naći ćemo rješenje.
 - kontakt.knopf: Pišite nam
 - kontakt.titel: Kako vam možemo pomoći?
 - kontakt.hinweis: Otvara se WhatsApp ili vaš program za e-mail s gotovim tekstom. Trebate samo dodirnuti Pošalji.

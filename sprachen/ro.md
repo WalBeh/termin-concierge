@@ -39,7 +39,6 @@ flagge: ro
 - start.gruss.morgen: Bună dimineața!
 - start.gruss.tag: Bună ziua și bine ați venit!
 - start.gruss.abend: Bună seara!
-- start.text: Spuneți-ne pe scurt ce doriți. De rest ne ocupăm noi.
 - start.aus: Momentan nu primim programări online.
 - start.anrufen: Sunați-ne, vă ajutăm cu plăcere:
 - start.spaeter: Reveniți în curând.
@@ -72,7 +71,6 @@ flagge: ro
 - wahl.wann: Când vi se potrivește?
 - wahl.tipp: Propunerea noastră pentru dvs.
 - wahl.tipp.ja: Mi se potrivește
-- wahl.tipp.sonst: Sau alegeți în liniște:
 - wahl.vorschlaege: Propuneri
 - wahl.anderertag: Altă zi
 - wahl.kalender: Calendar
@@ -120,8 +118,6 @@ flagge: ro
 - kalender.keine: nicio oră liberă
 - kalender.vor: Luna precedentă
 - kalender.nach: Luna următoare
-- kalender.balken: Bara arată ziua de dimineața până seara. Partea colorată este liberă.
-- kalender.waehlen: Alegeți o zi ca să vedeți orele libere.
 - tageszeit.vormittag: Dimineața
 - tageszeit.nachmittag: După-amiaza
 - tageszeit.abend: Seara
@@ -129,7 +125,6 @@ flagge: ro
 ## Kontakt
 
 - kontakt.frage: Nu găsiți nimic potrivit?
-- kontakt.text: Scrieți-ne și găsim o soluție.
 - kontakt.knopf: Scrieți-ne
 - kontakt.titel: Cum vă putem ajuta?
 - kontakt.hinweis: Se deschide WhatsApp sau programul de e-mail cu textul gata scris. Mai trebuie doar să atingeți Trimite.

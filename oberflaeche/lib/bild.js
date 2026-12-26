@@ -19,3 +19,12 @@ export function rechneBild({ i, pos }) {
   const w = i.naturalWidth, h = i.naturalHeight, sw = Math.min(w, h * FORMAT), sh = sw / FORMAT, gross = male(i, (w - sw) * pos / 100, (h - sh) * pos / 100, sw, sh, Math.max(1, Math.round(Math.min(GROSS, sw))));
   return { gross: packe(gross, 380000), klein: packe(male(gross, 0, 0, gross.width, gross.height, Math.min(KLEIN, gross.width)), 130000) };
 }
+
+// Titelbild und Porträt des Betriebs. Das Titelbild bleibt im eigenen Format, welcher Teil zu sehen ist, sagt look.titelPos. Das Porträt wird quadratisch.
+export const fotoUrl = (look, art) => look[art] ? `/api/foto/${art}?v=${look[art]}` : null;
+export async function rechneFoto(datei, art) {
+  const { url, i } = await oeffneBild(datei), w = i.naturalWidth, h = i.naturalHeight; URL.revokeObjectURL(url);
+  const c = document.createElement('canvas'), g = c.getContext('2d'), s = Math.min(w, h), [sx, sy, sw, sh] = art === 'portrait' ? [(w - s) / 2, (h - s) / 4, s, s] : [0, 0, w, h], m = Math.min(1, (art === 'portrait' ? 512 : 1600) / Math.max(sw, sh));
+  c.width = Math.max(1, Math.round(sw * m)); c.height = Math.max(1, Math.round(sh * m)); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(i, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return packe(c, 380000);
+}

@@ -26,8 +26,8 @@ const HOLD = 10 * MIN, VERIFY = 30 * MIN, KEEP_DAYS = 30, KEEP_PAID_DAYS = 180, 
 const MAX_OPEN = 2, MAX_REQ = 20, /* mehr, als ein Anschluss am Tag buchen darf */ MAX_VERIFY = 10, MAX_HOLDS = 15, MAX_SOCKETS = 300;
 const START = {
   ...T.DEFAULTS, v: 2, branche: '', services: B.BRANCHEN.find(b => b.id === 'leer').services, felder: [], produkte: { an: false, liste: [] }, prof: { max: 0 }, profile: T.PROFILE, std: 'offen', tage: {}, web: false, setup: 0,
-  salon: { name: 'Mein Betrieb', slogan: '', taetigkeit: '', kammer: '', owner: '', street: '', city: '', phone: '', whatsapp: '', email: '', uid: '' },
-  look: { design: 'shadcn', farbe: F.STANDARD, icon: 'calendar-days', logo: 0 }, sprachen: { std: 'de', an: ['de'] },
+  salon: { name: 'Mein Betrieb', slogan: '', ueber: '', taetigkeit: '', kammer: '', owner: '', street: '', city: '', phone: '', whatsapp: '', email: '', uid: '' },
+  look: { design: 'shadcn', farbe: F.STANDARD, icon: 'calendar-days', logo: 0, titel: 0, titelPos: 50, portrait: 0 }, sprachen: { std: 'de', an: ['de'] },
   mail: { from: '', ok: false, aus: false }, dep: { on: false, amount: 20 }, wa: { on: false, phoneId: '', wabaId: '' }, bot: { site: '' }, base: '',
   concierge: { an: false, phone: '', adr: true, weg: 'wa' }, sperrliste: [], anfrageFrist: 48, adrSpaet: false, aboNeutral: false, uebersetzen: true,
 };
@@ -187,7 +187,7 @@ export class Salon extends DurableObject {
       termine: this.rows("st <> 'hold'"), wieder: this.vorgemerkt(), gewohnt: this.gewohnte(), stamm: this.stammleute(), ausgang: alle('ausgang'), gutscheine: alle('gutscheine'), zahlungen: alle('zahlungen'), beiseite: alle('beiseite'), saetze: this.get('beiseite', []),
     });
     this.set('gesichert', am); this.push();
-    return json({ art: KENNZEICHEN, format: FORMAT, version: VERSION, am, bilder: { ...werte('logo'), ...werte('bild:%') }, z }, 200, { 'Content-Disposition': `attachment; filename="termin-sicherung-${this.now().d}.json"` });
+    return json({ art: KENNZEICHEN, format: FORMAT, version: VERSION, am, bilder: { ...werte('logo'), ...werte('titel'), ...werte('portrait'), ...werte('bild:%') }, z }, 200, { 'Content-Disposition': `attachment; filename="termin-sicherung-${this.now().d}.json"` });
   }
   // Einspielen geht nur, solange es hier noch keine Kundendaten gibt. So kann eine Sicherung nie etwas überschreiben.
   leer() { return ["termine WHERE st <> 'hold'", 'wieder', 'gewohnt', 'stamm', 'gutscheine', 'zahlungen', 'beiseite'].every(t => !this.sql.exec(`SELECT 1 FROM ${t} LIMIT 1`).toArray().length) && !this.cfg().sperrliste.length; }
@@ -204,7 +204,7 @@ export class Salon extends DurableObject {
       for (const w of x.wieder) this.merke(w); for (const g of x.gewohnt) this.legeGewohnt(g); for (const s of x.stamm) this.legeStamm(s);
       lege('gutscheine', x.gutscheine); lege('zahlungen', x.zahlungen); lege('beiseite', x.beiseite); this.set('beiseite', x.saetze); lege('ausgang', x.ausgang.filter(r => r.art === 'refund'));
       for (const [k, v] of Object.entries(x.sprachen)) if (k.startsWith('sprache:')) this.set(k, v);
-      for (const [k, v] of Object.entries(f.bilder || {})) if (/^(logo|bild:[a-z][a-z0-9_-]{0,30})$/.test(k)) this.set(k, k === 'logo' ? this.bildOk(v) : { gross: this.bildOk(v?.gross), klein: this.bildOk(v?.klein) });
+      for (const [k, v] of Object.entries(f.bilder || {})) if (/^(logo|titel|portrait|bild:[a-z][a-z0-9_-]{0,30})$/.test(k)) this.set(k, !k.startsWith('bild:') ? this.bildOk(v) : { gross: this.bildOk(v?.gross), klein: this.bildOk(v?.klein) });
       if (x.abo) this.setAbo(x.abo); this.set('kennung', this.tresor.zu('kennung', x.kennung)); this.set('sv', this.get('sv', 0) + 1);
       // Online-Buchung bleibt aus: Was nach der Sicherung gebucht wurde, fehlt hier, und seine Zeit sähe frei aus. Die Adresse der App trägt sich beim nächsten Öffnen neu ein.
       this.setCfg({ ...x.cfg, web: false, base: '' }); this.del('tag');
@@ -391,6 +391,8 @@ export class Salon extends DurableObject {
         const l = this.get('logo'); if (!l) return new Response(null, { status: 404 });
         return bildAntwort(l);
       }
+      const eigen = p.match(/^\/api\/foto\/(titel|portrait)$/)?.[1];
+      if (eigen) { const l = this.get(eigen); return l ? bildAntwort(l) : new Response(null, { status: 404 }); }
       const foto = p.match(/^\/api\/bild\/([a-z][a-z0-9_-]{0,30})$/);
       if (foto) { // Bild zu einem Angebot, mit ?k=1 die kleine Fassung für die Auswahl
         const l = this.get('bild:' + foto[1]); if (!l) return new Response(null, { status: 404 });
@@ -1228,6 +1230,11 @@ export class Salon extends DurableObject {
         if (!x.daten) { this.del('logo'); this.setCfg({ ...c, look: { ...c.look, logo: 0 } }); break; }
         this.set('logo', bildAus(x.daten, 400000)); this.setCfg({ ...c, look: { ...c.look, logo: Date.now() } }); break;
       }
+      case 'foto': { // Titelbild oder Porträt für Designs mit eigenem Auftakt, ohne daten wird es gelöscht
+        must(['titel', 'portrait'].includes(x.art), 'Ungültig.');
+        if (x.daten) this.set(x.art, bildAus(x.daten, 400000)); else this.del(x.art);
+        this.setCfg({ ...c, look: { ...c.look, [x.art]: x.daten ? Date.now() : 0, ...(x.art === 'titel' ? { titelPos: 50 } : {}) } }); break;
+      }
       // Sprachpaket einlesen. Mit probe wird nur geprüft und berichtet.
       case 'sprache': {
         const p = S.lies(str2(x.md, 200000)), q = S.pruefe(p, vorlage(c)); must(!q.fehler.length, q.fehler.join(' '));
@@ -1340,7 +1347,7 @@ export class Salon extends DurableObject {
       else if (k === 'slot') { must(Number.isInteger(v) && v >= 5 && v <= 480 && v % 5 === 0, 'Bitte prüf die Slotlänge.'); n.slot = v; }
       else if (k === 'sicher') { must(Number.isInteger(v) && v >= -50 && v <= 100, 'Die Sicherheit geht von -50 bis +100 Prozent.'); n.sicher = v; }
       else if (k === 'land') n.land = pick(v, ['AT', 'DE', 'CH'], 'Dieses Land kennt die App nicht.');
-      else if (k === 'look') { n.look = { ...n.look, design: /^[a-z][a-z0-9-]{0,30}$/.test(v?.design ?? n.look.design) ? v?.design ?? n.look.design : 'shadcn', icon: symbol(v?.icon ?? n.look.icon), farbe: String(v?.farbe ?? n.look.farbe).toLowerCase() }; must(F.ok(n.look.farbe), 'Bitte prüf die Farbe.'); }
+      else if (k === 'look') { n.look = { ...n.look, design: /^[a-z][a-z0-9-]{0,30}$/.test(v?.design ?? n.look.design) ? v?.design ?? n.look.design : 'shadcn', icon: symbol(v?.icon ?? n.look.icon), farbe: String(v?.farbe ?? n.look.farbe).toLowerCase(), titelPos: Math.round(Math.max(0, Math.min(100, Number(v?.titelPos ?? n.look.titelPos) || 0))) }; must(F.ok(n.look.farbe), 'Bitte prüf die Farbe.'); }
       else if (k === 'sprachen') {
         const da = this.sprachen(c).map(s => s.code), an = [...new Set(Array.isArray(v?.an) ? v.an : [])].filter(x => da.includes(x)); must(da.includes(v?.std), 'Diese Sprache gibt es nicht.');
         n.sprachen = { std: v.std, an: [v.std, ...an.filter(x => x !== v.std)] };
@@ -1379,7 +1386,7 @@ export class Salon extends DurableObject {
           if (s.bildNeu) bilder[id] = { gross: bildAus(s.bildNeu.gross, 400000), klein: bildAus(s.bildNeu.klein, 150000) };
           return { ...(bild ? { bild } : {}), ...(von ? { von, bis } : {}), ...(pause ? { pause: { von: pause.von, ab: pause.ab ?? null } } : {}), ...(s.rhythmus ? { rhythmus: { n: s.rhythmus.n, e: s.rhythmus.e }, erinnern: s.erinnern === true } : {}), id, name, icon: symbol(s.icon), dur, puf, price: s.price == null || s.price === '' ? null : geld(s.price, `Bitte prüf den Preis bei „${name}“.`), ab: s.ab === true, ort: pick(s.ort || 'hier', ['hier', 'kunde', 'online'], 'Ungültig.'), info: str(s.info, 160), ...((s.ort || 'hier') === 'hier' && str(s.wo, 120) ? { wo: str(s.wo, 120) } : {}) };
         }); einmal(n.services);
-      } else if (k === 'salon') { for (const f of Object.keys(START.salon)) if (f in v) n.salon[f] = str(v[f], 100); must(n.salon.name.length >= 2, 'Bitte gib den Namen deines Betriebs ein.'); must(!n.salon.whatsapp || T.phoneOk(n.salon.whatsapp), 'Bitte prüf die WhatsApp-Nummer.'); must(!n.salon.email || isMail(n.salon.email), 'Bitte prüf deine E-Mail-Adresse.'); }
+      } else if (k === 'salon') { for (const f of Object.keys(START.salon)) if (f in v) n.salon[f] = str(v[f], f === 'ueber' ? 500 : 100); must(n.salon.name.length >= 2, 'Bitte gib den Namen deines Betriebs ein.'); must(!n.salon.whatsapp || T.phoneOk(n.salon.whatsapp), 'Bitte prüf die WhatsApp-Nummer.'); must(!n.salon.email || isMail(n.salon.email), 'Bitte prüf deine E-Mail-Adresse.'); }
       else if (k === 'mail') { if (typeof v?.aus === 'boolean') n.mail = { ...n.mail, aus: v.aus }; if (v?.from === undefined) continue; const f = str(v.from, 140), a = f.match(/<([^<>]+)>$/)?.[1] || f; must(isMail(a), 'Bitte prüf den Absender, zum Beispiel termine@deine-domain.at.'); const from = f.includes('<') ? f : `${n.salon.name.replace(/[<>"]/g, '')} <${f}>`; n.mail = { ...n.mail, from, ok: from === c.mail.from && c.mail.ok }; }
       else if (k === 'dep') { const a = Number(v?.amount ?? n.dep.amount); must(Number.isInteger(a) && a >= 1 && a <= 200, 'Bitte prüf die Höhe der Anzahlung.'); must(!v.on || (this.has('stripe') && this.has('stripeHook')), 'Trag zuerst den Stripe-Schlüssel ein.'); n.dep = { on: v.on === true, amount: a }; }
       else if (k === 'wa') {

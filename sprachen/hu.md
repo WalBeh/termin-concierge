@@ -39,7 +39,6 @@ flagge: hu
 - start.gruss.morgen: Jó reggelt!
 - start.gruss.tag: Jó napot, üdvözöljük!
 - start.gruss.abend: Jó estét!
-- start.text: Írja meg röviden, miben segíthetünk. A többit mi intézzük.
 - start.aus: Online jelenleg nem fogadunk foglalást.
 - start.anrufen: Hívjon minket, szívesen segítünk:
 - start.spaeter: Kérjük, nézzen vissza hamarosan.
@@ -72,7 +71,6 @@ flagge: hu
 - wahl.wann: Mikor felel meg Önnek?
 - wahl.tipp: A mi javaslatunk
 - wahl.tipp.ja: Megfelel, kérem
-- wahl.tipp.sonst: Vagy válasszon nyugodtan:
 - wahl.vorschlaege: Javaslatok
 - wahl.anderertag: Másik nap
 - wahl.kalender: Naptár
@@ -120,8 +118,6 @@ flagge: hu
 - kalender.keine: nincs szabad időpont
 - kalender.vor: Előző hónap
 - kalender.nach: Következő hónap
-- kalender.balken: A sáv a napot mutatja reggeltől estig. A színes rész szabad.
-- kalender.waehlen: Válasszon egy napot, és látja a szabad időpontokat.
 - tageszeit.vormittag: Délelőtt
 - tageszeit.nachmittag: Délután
 - tageszeit.abend: Este
@@ -129,7 +125,6 @@ flagge: hu
 ## Kontakt
 
 - kontakt.frage: Egyik sem felel meg?
-- kontakt.text: Írjon nekünk, találunk megoldást.
 - kontakt.knopf: Írjon nekünk
 - kontakt.titel: Miben segíthetünk?
 - kontakt.hinweis: Megnyílik a WhatsApp vagy a levelezőprogramja a kész szöveggel. Önnek csak a Küldés gombra kell koppintania.

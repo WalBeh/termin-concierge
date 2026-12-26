@@ -39,7 +39,6 @@ flagge: at
 - start.gruss.morgen: Guten Morgen!
 - start.gruss.tag: Hallo und willkommen!
 - start.gruss.abend: Guten Abend!
-- start.text: Sag uns kurz, worum es geht. Um den Rest kümmern wir uns.
 - start.aus: Online nehmen wir gerade keine Termine an.
 - start.anrufen: Ruf einfach an, wir helfen dir gern weiter:
 - start.spaeter: Schau bitte bald wieder vorbei.
@@ -72,8 +71,7 @@ flagge: at
 - wahl.wann: Wann passt es dir?
 - wahl.tipp: Unser Vorschlag für dich
 - wahl.tipp.ja: Passt, nehme ich
-- wahl.tipp.sonst: Oder such dir in Ruhe selbst etwas aus:
-- wahl.vorschlaege: Vorschläge
+- wahl.vorschlaege: Lieber eine Zeit beschreiben
 - wahl.anderertag: Anderer Tag
 - wahl.kalender: Kalender
 - wahl.wunsch: Wunschzeit in eigenen Worten
@@ -120,8 +118,6 @@ flagge: at
 - kalender.keine: keine freie Zeit
 - kalender.vor: Voriger Monat
 - kalender.nach: Nächster Monat
-- kalender.balken: Der Balken zeigt den Tag von früh bis spät. Farbig ist frei.
-- kalender.waehlen: Wähl einen Tag, dann siehst du die freien Zeiten.
 - tageszeit.vormittag: Vormittag
 - tageszeit.nachmittag: Nachmittag
 - tageszeit.abend: Abend
@@ -129,7 +125,6 @@ flagge: at
 ## Kontakt
 
 - kontakt.frage: Nichts Passendes dabei?
-- kontakt.text: Schreib uns, wir finden eine Lösung.
 - kontakt.knopf: Schreib uns
 - kontakt.titel: Wie können wir helfen?
 - kontakt.hinweis: WhatsApp oder dein Mailprogramm öffnet sich mit fertigem Text. Du tippst dort nur noch auf Senden.

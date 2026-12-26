@@ -39,7 +39,6 @@ flagge: tr
 - start.gruss.morgen: Günaydın!
 - start.gruss.tag: Merhaba, hoş geldin!
 - start.gruss.abend: İyi akşamlar!
-- start.text: Neye ihtiyacın olduğunu söyle, gerisini biz hallederiz.
 - start.aus: Şu anda internetten randevu almıyoruz.
 - start.anrufen: Bizi ara, sana memnuniyetle yardımcı oluruz:
 - start.spaeter: Lütfen yakında tekrar uğra.
@@ -72,8 +71,7 @@ flagge: tr
 - wahl.wann: Sana ne zaman uyar?
 - wahl.tipp: Sana önerimiz
 - wahl.tipp.ja: Bana uyar
-- wahl.tipp.sonst: Ya da rahatça kendin seç:
-- wahl.vorschlaege: Öneriler
+- wahl.vorschlaege: Bunun yerine zamanı tarif et
 - wahl.anderertag: Başka gün
 - wahl.kalender: Takvim
 - wahl.wunsch: İstediğin zamanı kendi sözlerinle yaz
@@ -120,8 +118,6 @@ flagge: tr
 - kalender.keine: boş saat yok
 - kalender.vor: Önceki ay
 - kalender.nach: Sonraki ay
-- kalender.balken: Çubuk günü sabahtan akşama gösterir. Renkli yerler boş.
-- kalender.waehlen: Bir gün seç, boş saatleri görürsün.
 - tageszeit.vormittag: Öğleden önce
 - tageszeit.nachmittag: Öğleden sonra
 - tageszeit.abend: Akşam
@@ -129,7 +125,6 @@ flagge: tr
 ## İletişim
 
 - kontakt.frage: Uygun bir şey bulamadın mı?
-- kontakt.text: Bize yaz, bir çözüm buluruz.
 - kontakt.knopf: Bize yaz
 - kontakt.titel: Nasıl yardımcı olabiliriz?
 - kontakt.hinweis: WhatsApp ya da e-posta uygulaman hazır metinle açılır. Orada yalnızca Gönder’e dokun.
