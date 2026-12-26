@@ -72,7 +72,6 @@ flagge: hu
 - wahl.tipp: A mi javaslatunk
 - wahl.tipp.ja: Megfelel, kérem
 - wahl.vorschlaege: Javaslatok
-- wahl.anderertag: Másik nap
 - wahl.kalender: Naptár
 - wahl.wunsch: Kívánt időpont saját szavaival
 - wahl.beispiel: pl. péntek munka után
@@ -110,14 +109,18 @@ flagge: hu
 
 ## Kalender
 
-- kalender.viel: sok szabad
-- kalender.wenig: kevés szabad
 - kalender.voll: betelt
 - kalender.zu: zárva
 - kalender.zeiten: {n} szabad időpont
 - kalender.keine: nincs szabad időpont
+- kalender.tag.noch: még {n}
+- kalender.tag.voll: betelt
 - kalender.vor: Előző hónap
 - kalender.nach: Következő hónap
+- kalender.woche.vor: Előző hét
+- kalender.woche.nach: Következő hét
+- kalender.leer: Itt sajnos nincs szabad időpont.
+- kalender.naechster: Legközelebbi szabad nap: {tag}
 - tageszeit.vormittag: Délelőtt
 - tageszeit.nachmittag: Délután
 - tageszeit.abend: Este

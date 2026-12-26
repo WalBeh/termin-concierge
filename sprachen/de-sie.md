@@ -72,7 +72,6 @@ flagge: at
 - wahl.tipp: Unser Vorschlag für Sie
 - wahl.tipp.ja: Passt, nehme ich
 - wahl.vorschlaege: Lieber eine Zeit beschreiben
-- wahl.anderertag: Anderer Tag
 - wahl.kalender: Kalender
 - wahl.wunsch: Wunschzeit in eigenen Worten
 - wahl.beispiel: z. B. Freitag nach der Arbeit
@@ -110,14 +109,18 @@ flagge: at
 
 ## Kalender
 
-- kalender.viel: viel frei
-- kalender.wenig: wenig frei
 - kalender.voll: voll
 - kalender.zu: geschlossen
 - kalender.zeiten: {n} freie Zeiten
 - kalender.keine: keine freie Zeit
+- kalender.tag.noch: noch {n}
+- kalender.tag.voll: voll
 - kalender.vor: Voriger Monat
 - kalender.nach: Nächster Monat
+- kalender.woche.vor: Woche davor
+- kalender.woche.nach: Woche danach
+- kalender.leer: Hier ist leider nichts frei.
+- kalender.naechster: Nächster freier Tag: {tag}
 - tageszeit.vormittag: Vormittag
 - tageszeit.nachmittag: Nachmittag
 - tageszeit.abend: Abend

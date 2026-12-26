@@ -72,7 +72,6 @@ flagge: tr
 - wahl.tipp: Sana önerimiz
 - wahl.tipp.ja: Bana uyar
 - wahl.vorschlaege: Bunun yerine zamanı tarif et
-- wahl.anderertag: Başka gün
 - wahl.kalender: Takvim
 - wahl.wunsch: İstediğin zamanı kendi sözlerinle yaz
 - wahl.beispiel: örn. cuma iş çıkışı
@@ -110,14 +109,18 @@ flagge: tr
 
 ## Kalender
 
-- kalender.viel: çok yer var
-- kalender.wenig: az yer var
 - kalender.voll: dolu
 - kalender.zu: kapalı
 - kalender.zeiten: {n} boş saat
 - kalender.keine: boş saat yok
+- kalender.tag.noch: son {n}
+- kalender.tag.voll: dolu
 - kalender.vor: Önceki ay
 - kalender.nach: Sonraki ay
+- kalender.woche.vor: Önceki hafta
+- kalender.woche.nach: Sonraki hafta
+- kalender.leer: Maalesef burada boş yer yok.
+- kalender.naechster: En yakın boş gün: {tag}
 - tageszeit.vormittag: Öğleden önce
 - tageszeit.nachmittag: Öğleden sonra
 - tageszeit.abend: Akşam

@@ -72,7 +72,6 @@ flagge: it
 - wahl.tipp: La nostra proposta per te
 - wahl.tipp.ja: Va bene, lo prendo
 - wahl.vorschlaege: Proposte
-- wahl.anderertag: Un altro giorno
 - wahl.kalender: Calendario
 - wahl.wunsch: L’orario che preferisci, con parole tue
 - wahl.beispiel: ad es. venerdì dopo il lavoro
@@ -110,14 +109,18 @@ flagge: it
 
 ## Kalender
 
-- kalender.viel: molto posto
-- kalender.wenig: poco posto
 - kalender.voll: pieno
 - kalender.zu: chiuso
 - kalender.zeiten: orari liberi: {n}
 - kalender.keine: nessun orario libero
+- kalender.tag.noch: ancora {n}
+- kalender.tag.voll: pieno
 - kalender.vor: Mese precedente
 - kalender.nach: Mese successivo
+- kalender.woche.vor: Settimana precedente
+- kalender.woche.nach: Settimana successiva
+- kalender.leer: Purtroppo qui non c’è nulla di libero.
+- kalender.naechster: Giorno libero più vicino: {tag}
 - tageszeit.vormittag: Mattina
 - tageszeit.nachmittag: Pomeriggio
 - tageszeit.abend: Sera

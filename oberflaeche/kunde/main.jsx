@@ -112,7 +112,7 @@ function App() {
           {anfang && <Leistungen c={c} svc={leistung} setSvc={stufe === 'angebot' ? nimm : setSvc} tippen={stufe === 'angebot'} />}
           {!anfang && <Gewaehlt c={c} s={s} onAendern={stufe === 'tag' ? () => zurueck('angebot') : undefined} />}
           {kiHinweis(c) && <p data-slot="ki" className="-mt-2 text-xs text-muted-foreground">{kiHinweis(c)}</p>}
-          {stufe === 'uhrzeit' ? <section className="grid grid-cols-1 gap-3"><Button variant="ghost" className="-ml-3 justify-self-start" onClick={() => zurueck('tag')}><ArrowLeft />{t('wahl.anderertag')}</Button><Card><Kalender c={c} s={s} dur={s.plan} onPick={waehle} tag={tag} onTag={nimmTag} teil="zeiten" /></Card></section>
+          {stufe === 'uhrzeit' ? <section className="grid grid-cols-1 gap-3"><Button variant="ghost" className="-ml-3 justify-self-start" onClick={() => zurueck('tag')}><ArrowLeft />{t('wahl.kalender')}</Button><Card><Kalender c={c} s={s} dur={s.plan} onPick={waehle} tag={tag} onTag={d => gehe({ tag: d }, true)} teil="zeiten" /></Card></section>
             : stufe !== 'angebot' && <Wann c={c} s={s} dur={s.plan} wunsch={wunsch} setWunsch={v => { setWunsch(v); setUm(null); setKnapp(false); }} um={um} knapp={knapp} seite={seite} setSeite={setSeite} onPick={waehle} tag={tag} onTag={nimmTag} teil={handy ? 'tage' : undefined} />}
         </> : <Alert><Phone /><AlertTitle>{t(st.neu ? 'start.neu' : 'start.aus')}</AlertTitle><AlertDescription>{st.salon.phone ? <>{t('start.anrufen')} <a className="text" href={'tel:' + st.salon.phone.replace(/\s/g, '')}>{st.salon.phone}</a></> : t('start.spaeter')}</AlertDescription></Alert>}
         {!st.neu && <Kontakt c={c} svc={svc} vorname={form.name} />}

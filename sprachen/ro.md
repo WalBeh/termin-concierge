@@ -72,7 +72,6 @@ flagge: ro
 - wahl.tipp: Propunerea noastră pentru dvs.
 - wahl.tipp.ja: Mi se potrivește
 - wahl.vorschlaege: Propuneri
-- wahl.anderertag: Altă zi
 - wahl.kalender: Calendar
 - wahl.wunsch: Ora dorită, cu cuvintele dvs.
 - wahl.beispiel: de ex. vineri după serviciu
@@ -110,14 +109,18 @@ flagge: ro
 
 ## Kalender
 
-- kalender.viel: multe locuri
-- kalender.wenig: puține locuri
 - kalender.voll: complet
 - kalender.zu: închis
 - kalender.zeiten: ore libere: {n}
 - kalender.keine: nicio oră liberă
+- kalender.tag.noch: încă {n}
+- kalender.tag.voll: plin
 - kalender.vor: Luna precedentă
 - kalender.nach: Luna următoare
+- kalender.woche.vor: Săptămâna precedentă
+- kalender.woche.nach: Săptămâna următoare
+- kalender.leer: Din păcate aici nu este nimic liber.
+- kalender.naechster: Cea mai apropiată zi liberă: {tag}
 - tageszeit.vormittag: Dimineața
 - tageszeit.nachmittag: După-amiaza
 - tageszeit.abend: Seara

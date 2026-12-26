@@ -72,7 +72,6 @@ flagge: ba
 - wahl.tipp: Naš prijedlog za vas
 - wahl.tipp.ja: Odgovara mi
 - wahl.vorschlaege: Prijedlozi
-- wahl.anderertag: Drugi dan
 - wahl.kalender: Kalendar
 - wahl.wunsch: Željeno vrijeme vašim riječima
 - wahl.beispiel: npr. petak poslije posla
@@ -110,14 +109,18 @@ flagge: ba
 
 ## Kalender
 
-- kalender.viel: puno slobodnih
-- kalender.wenig: malo slobodnih
 - kalender.voll: popunjeno
 - kalender.zu: zatvoreno
 - kalender.zeiten: slobodnih termina: {n}
 - kalender.keine: nema slobodnih termina
+- kalender.tag.noch: još {n}
+- kalender.tag.voll: puno
 - kalender.vor: Prethodni mjesec
 - kalender.nach: Sljedeći mjesec
+- kalender.woche.vor: Prethodna sedmica
+- kalender.woche.nach: Sljedeća sedmica
+- kalender.leer: Ovdje nažalost nema slobodnih termina.
+- kalender.naechster: Najbliži slobodan dan: {tag}
 - tageszeit.vormittag: Prijepodne
 - tageszeit.nachmittag: Poslijepodne
 - tageszeit.abend: Veče

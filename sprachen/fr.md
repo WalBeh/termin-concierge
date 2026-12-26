@@ -72,7 +72,6 @@ flagge: fr
 - wahl.tipp: Notre proposition pour vous
 - wahl.tipp.ja: Cela me convient
 - wahl.vorschlaege: Propositions
-- wahl.anderertag: Autre jour
 - wahl.kalender: Calendrier
 - wahl.wunsch: L’horaire souhaité, avec vos mots
 - wahl.beispiel: p. ex. vendredi après le travail
@@ -110,14 +109,18 @@ flagge: fr
 
 ## Kalender
 
-- kalender.viel: beaucoup de places
-- kalender.wenig: peu de places
 - kalender.voll: complet
 - kalender.zu: fermé
 - kalender.zeiten: horaires libres : {n}
 - kalender.keine: aucun horaire libre
+- kalender.tag.noch: reste {n}
+- kalender.tag.voll: complet
 - kalender.vor: Mois précédent
 - kalender.nach: Mois suivant
+- kalender.woche.vor: Semaine précédente
+- kalender.woche.nach: Semaine suivante
+- kalender.leer: Il n’y a malheureusement rien de libre ici.
+- kalender.naechster: Jour libre le plus proche : {tag}
 - tageszeit.vormittag: Matin
 - tageszeit.nachmittag: Après-midi
 - tageszeit.abend: Soir

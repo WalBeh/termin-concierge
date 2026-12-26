@@ -72,7 +72,6 @@ flagge: gb
 - wahl.tipp: Our suggestion for you
 - wahl.tipp.ja: That works for me
 - wahl.vorschlaege: Describe a time instead
-- wahl.anderertag: Different day
 - wahl.kalender: Calendar
 - wahl.wunsch: Your preferred time in your own words
 - wahl.beispiel: e.g. Friday after work
@@ -110,14 +109,18 @@ flagge: gb
 
 ## Kalender
 
-- kalender.viel: plenty free
-- kalender.wenig: few left
 - kalender.voll: full
 - kalender.zu: closed
 - kalender.zeiten: {n} free times
 - kalender.keine: no free times
+- kalender.tag.noch: {n} left
+- kalender.tag.voll: full
 - kalender.vor: Previous month
 - kalender.nach: Next month
+- kalender.woche.vor: Previous week
+- kalender.woche.nach: Next week
+- kalender.leer: Sorry, nothing is free here.
+- kalender.naechster: Nearest free day: {tag}
 - tageszeit.vormittag: Morning
 - tageszeit.nachmittag: Afternoon
 - tageszeit.abend: Evening

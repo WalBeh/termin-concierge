@@ -72,7 +72,6 @@ flagge: es
 - wahl.tipp: Nuestra propuesta para ti
 - wahl.tipp.ja: Me va bien
 - wahl.vorschlaege: Propuestas
-- wahl.anderertag: Otro día
 - wahl.kalender: Calendario
 - wahl.wunsch: La hora que prefieres, con tus palabras
 - wahl.beispiel: p. ej. el viernes después del trabajo
@@ -110,14 +109,18 @@ flagge: es
 
 ## Kalender
 
-- kalender.viel: muchas libres
-- kalender.wenig: pocas libres
 - kalender.voll: completo
 - kalender.zu: cerrado
 - kalender.zeiten: horas libres: {n}
 - kalender.keine: sin horas libres
+- kalender.tag.noch: {n} libres
+- kalender.tag.voll: lleno
 - kalender.vor: Mes anterior
 - kalender.nach: Mes siguiente
+- kalender.woche.vor: Semana anterior
+- kalender.woche.nach: Semana siguiente
+- kalender.leer: Lo sentimos, aquí no hay nada libre.
+- kalender.naechster: Día libre más cercano: {tag}
 - tageszeit.vormittag: Mañana
 - tageszeit.nachmittag: Tarde
 - tageszeit.abend: Noche

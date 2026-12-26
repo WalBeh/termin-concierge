@@ -208,6 +208,11 @@ async function fuellen(z, g) {
       for (let w = 1; w <= n; w++) await op('testBesuch', { name, phone: nummer && '+49 ' + nummer, d: T.add(T.weekOf(heute), wd - 1 - 7 * w), s, svc });
   });
   await versuch(() => op('block', { from: tage[2], s: 720, e: 780, titel: 'Mittagessen' }));
+  // Für den Kalender der Kunden: ein Tag, an dem nur am Ende noch etwas frei ist, und danach ein voller Tag
+  await versuch(async () => {
+    const spaeter = []; for (let d = T.add(tage[3], 1); spaeter.length < 2; d = T.add(d, 1)) if (T.hours(d)) spaeter.push(d);
+    for (const [i, d] of spaeter.entries()) { const [auf, zu] = T.hours(d); await op('block', { from: d, s: auf, e: i ? zu : zu - 75, titel: 'Schulung' }); }
+  });
 }
 
 let proc, post;

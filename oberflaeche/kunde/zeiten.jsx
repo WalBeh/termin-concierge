@@ -7,8 +7,9 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 import { RadioCard, RadioGroup, TippCard } from '@/components/ui/radio-group';
-import { Legende, Monat, balken } from '@/components/monat';
+import { Monat, TagKnopf } from '@/components/monat';
 import { Piktogramm } from '@/components/piktogramm';
+import { alsDatum } from '@/components/ui/calendar';
 import { bildUrl } from '@/lib/bild';
 import { cn } from '@/lib/utils';
 import { T, angebot, dauer, letzter, name, preis, tagText, zeitraumText } from './sprache.js';
@@ -95,7 +96,18 @@ export function webZeiten(c, d, dur, skip) {
   const alle = T.daySlots(c.bs, d, dur, c.now, T.WEB_LEAD, skip).filter(c.online(dur)), gut = alle.filter(x => !T.waste(c.bs, d, x.s, dur, skip).bad);
   return gut.length ? gut : alle;
 }
+const WENIG = 3; // ab so wenigen freien Zeiten steht die Zahl im Tag
 const TEILE = [['tageszeit.vormittag', 0, 720], ['tageszeit.nachmittag', 720, 1020], ['tageszeit.abend', 1020, 1441]];
+// Über den Uhrzeiten am Handy: die Woche des gewählten Tages. Die Pfeile springen zum ersten freien Tag der nächsten Woche, in der etwas frei ist.
+function Woche({ c, tag, tage, info, onTag }) {
+  const { t, lang, now } = c, mo = T.weekOf(tag), frei = Object.keys(tage).filter(d => tage[d].length), nach = frei.find(d => d >= T.add(mo, 7)), davor = frei.filter(d => d < mo).at(-1), vor = davor && frei.find(d => d >= T.weekOf(davor));
+  const kurz = d => new Intl.DateTimeFormat(T.LOC(lang, { weekday: 'short' }), { weekday: 'short' }).format(alsDatum(d)).replace('.', '');
+  const Pfeil = ({ d, text, I }) => <Button variant="outline" size="icon" aria-label={text} disabled={!d} onClick={() => onTag(d)}><I /></Button>;
+  return <div data-slot="woche" className="grid gap-3">
+    <div className="flex items-center gap-2">{Pfeil({ d: vor, text: t('kalender.woche.vor'), I: ChevronLeft })}<h3 id="h-zeit" tabIndex={-1} className="flex-1 text-center text-xl leading-tight font-bold text-balance outline-none">{tagText({ d: tag }, now, lang)}</h3>{Pfeil({ d: nach, text: t('kalender.woche.nach'), I: ChevronRight })}</div>
+    <div className="grid grid-cols-7 gap-1">{[0, 1, 2, 3, 4, 5, 6].map(i => { const d = T.add(mo, i), x = info(d) || { art: 'zu', text: t('kalender.zu') }; return <TagKnopf key={d} d={d} x={x} an={d === tag} heute={d === now.d} oben={kurz(d)} aria-label={`${T.dateText(d, lang)}, ${x.text}`} onClick={() => onTag(d)} className="h-16" />; })}</div>
+  </div>;
+}
 // s: Leistung oder Regel mit Zeitraum und Pause. Monat links, Zeiten des gewählten Tages rechts, bei eng darunter. Wird auch beim Verschieben benutzt.
 // teil: Am Handy ist beim Buchen immer nur eines zu sehen, zuerst 'tage', dann 'zeiten'. tag und onTag kommen dann von außen.
 export function Kalender({ c, s, dur, onPick, skip, eng, teil, tag: fix, onTag }) {
@@ -106,20 +118,19 @@ export function Kalender({ c, s, dur, onPick, skip, eng, teil, tag: fix, onTag }
   if (!erster) return <Nichts c={c} s={s} />;
   const info = d => {
     if (!tage[d]) return null;
-    const n = tage[d].length, x = balken(c.bs, d, now, c.st.halb[d]);
-    if (!x || !T.passt(s, d)) return { art: 'zu', text: t('kalender.zu') };
-    if (!n) return { art: 'voll', zu: [[0, 1]], text: t('kalender.voll') };
-    return { art: x.frei >= .4 ? 'viel' : 'wenig', zu: x.zu, text: t('kalender.zeiten', { n }) };
+    const n = tage[d].length;
+    if (n) return { art: 'frei', text: t('kalender.zeiten', { n }), kurz: n <= WENIG && t('kalender.tag.noch', { n }) };
+    return T.hours(d) && T.passt(s, d) ? { art: 'voll', text: t('kalender.voll'), kurz: t('kalender.tag.voll') } : { art: 'zu', text: t('kalender.zu') };
   };
   const zeiten = tage[tag] || [];
   return (
     <div className={cn('grid grid-cols-1 gap-5', !eng && !teil && 'md:grid-cols-[20rem_minmax(0,1fr)] md:gap-8')}>
       {teil !== 'zeiten' && <div className="grid min-w-0 content-start gap-3">
-        <Monat key={von} von={von} bis={bis} heute={now.d} tag={teil ? gut : tag} start={tag} onTag={setWahl} info={info} lang={lang} vor={t('kalender.vor')} nach={t('kalender.nach')} />
-        <Legende texte={{ viel: t('kalender.viel'), wenig: t('kalender.wenig'), voll: t('kalender.voll'), zu: t('kalender.zu') }} />
+        <Monat key={von} von={von} bis={bis} heute={now.d} tag={teil ? gut : tag} start={tag} onTag={setWahl} info={info} lang={lang} vor={t('kalender.vor')} nach={t('kalender.nach')} leer={{ hier: t('kalender.leer'), tag: d => t('kalender.naechster', { tag: tagText({ d }, now, lang) }) }} />
       </div>}
       {teil !== 'tage' && <div ref={unten} className={cn('grid min-w-0 content-start gap-4', !teil && 'border-t pt-5', !eng && !teil && 'md:border-t-0 md:border-l md:pt-0 md:pl-8')} aria-live="polite">
-        <div><h3 id={teil && 'h-zeit'} tabIndex={-1} className="text-xl font-bold outline-none">{tagText({ d: tag }, now, lang)}</h3><p className="text-muted-foreground">{zeiten.length ? t('kalender.zeiten', { n: zeiten.length }) : t('kalender.keine')}</p></div>
+        {teil ? <Woche c={c} tag={tag} tage={tage} info={info} onTag={setWahl} /> : <h3 className="text-xl font-bold">{tagText({ d: tag }, now, lang)}</h3>}
+        {!zeiten.length && <p className="text-muted-foreground">{t('kalender.keine')}</p>}
         {TEILE.map(([k, a, b]) => { const l = zeiten.filter(x => x.s >= a && x.s < b); return l.length > 0 && <div key={k} className="grid gap-2"><h4 className="text-sm font-medium text-muted-foreground">{t(k)}</h4><div className={cn('grid gap-2', teil ? 'grid-cols-3' : 'grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]')}>{l.map(x => <Button key={x.s} variant="outline" className={cn('px-2 tabular-nums', teil && 'h-13 text-lg')} data-zeit={`${x.d}|${x.s}`} onClick={() => onPick(x)}>{T.hm(x.s)}</Button>)}</div></div>; })}
       </div>}
     </div>
