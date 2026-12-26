@@ -1,6 +1,7 @@
 // Nur in der lokalen Testumgebung erreichbar: Tage vorspulen und alte Stände herstellen.
 import * as K from '../../krypto.js';
 import { T } from '../gemeinsam.js';
+import { ausAngebot } from '../termin.js';
 
 export const aktionen = {
   async testTag(salon, x) {
@@ -22,7 +23,7 @@ export const aktionen = {
       token: K.random(),
       d: x.d,
       s: x.s,
-      ...salon.dienst(s),
+      ...ausAngebot(s),
       dur: s.dur,
       plan: s.plan,
       name: x.name || 'Telefonkunde',

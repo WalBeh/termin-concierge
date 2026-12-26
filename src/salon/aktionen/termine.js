@@ -1,7 +1,9 @@
 // Termine: eintragen, verschieben, verlängern, absagen und was dabei zu merken ist.
 import * as K from '../../krypto.js';
+import { machFest, sageAb } from '../folgetermin.js';
 import { T } from '../gemeinsam.js';
 import { HOUR, isMail, MIN, must, str } from '../hilfen.js';
+import { ausAngebot, knapp, verschiebe } from '../termin.js';
 import { GEKLAERT } from '../vorgaben.js';
 
 export const aktionen = {
@@ -21,7 +23,7 @@ export const aktionen = {
       token: K.random(),
       d: x.d,
       s: x.s,
-      ...salon.dienst(svc),
+      ...ausAngebot(svc),
       dur,
       plan,
       ...(svc.ort === 'kunde' && x.adr ? { adr: str(x.adr, 160) } : {}),
@@ -54,12 +56,12 @@ export const aktionen = {
       alt = vor || (x.tel && b.src !== 'priv') ? alteZeit(x, x.sperren === true) : { z: [b] };
     if (frei) undo = salon.snap(...alt.z);
     if (vor) {
-      b = salon.fest(b, x.d, x.s, '', false);
+      b = machFest(salon, b, x.d, x.s, '', false);
       if (x.tel && !auto(b, 'steht')) salon.geklaert(b);
       return { undo };
     }
-    b = salon.move(b, x.d, x.s);
-    if (x.tel && salon.knapp(x.d, x.s)) b = salon.speicher.save({ ...b, kulant: true });
+    b = verschiebe(salon, b, x.d, x.s);
+    if (x.tel && knapp(salon, x.d, x.s)) b = salon.speicher.save({ ...b, kulant: true });
     if (b.src === 'priv') return { undo };
     if (b.msg.steht === 'offen') {
       const { steht, ...msg } = b.msg;
@@ -165,7 +167,7 @@ export const aktionen = {
     const frei = !auto(b, b.st === 'req' ? 'abgelehnt' : 'absage') && !b.pay,
       z = b.st === 'ok' && x.sperren === true ? alteZeit(null, true).z : [b];
     if (frei) undo = salon.snap(...z);
-    salon.cancel(b, 'money', 'betrieb');
+    sageAb(salon, b, 'money', 'betrieb');
     return { undo };
   },
   done(salon, x, { b, need }) {

@@ -14,47 +14,33 @@ import { gueltig, istZu, tresor } from './tresor.js';
 import { KI_PAKET } from './uebersetzer.js';
 import { VERSION } from './version.js';
 import { fuehreAus } from './salon/aktionen/index.js';
+import { expirePay, stripeHook } from './salon/anzahlung.js';
+import { buche, gibFrei, reserviere } from './salon/buchen.js';
+import { verfallen } from './salon/folgetermin.js';
 import { B, F, Kunden, N, S, Suche, T } from './salon/gemeinsam.js';
-import {
-  bildAntwort,
-  bildAus,
-  DAY,
-  HOUR,
-  isDay,
-  isMail,
-  isMin,
-  json,
-  kunde,
-  MIN,
-  must,
-  Nein,
-  str,
-} from './salon/hilfen.js';
+import { bildAntwort, bildAus, DAY, HOUR, isMail, json, MIN, must, Nein, str } from './salon/hilfen.js';
+import { meine, merkeImBrowser, oeffentlich } from './salon/kundenseite.js';
+import { meinTermin } from './salon/mein-termin.js';
 import { Speicher, sqlListe } from './salon/speicher.js';
 import { PERSONEN, TABELLEN } from './salon/tabellen.js';
+import { anfrageBis, sicht, titelVon } from './salon/termin.js';
 import {
   BEISEITE_TAGE,
   CFG_ZU,
   FELDER,
   GEKLAERT,
   HALT,
-  HOLD,
   HOOK,
   KEEP_DAYS,
   KEEP_PAID_DAYS,
   KI_AM_TAG,
   KI_VERSUCHE,
   KI_ZUGLEICH,
-  MAX_HOLDS,
-  MAX_OPEN,
   MAX_REQ,
   MAX_SOCKETS,
-  MAX_VERIFY,
-  MEINE,
   NACHFRIST,
   SECRETS,
   SESSION,
-  VERIFY,
   WA_EXTRA,
   WA_KINDS,
 } from './salon/vorgaben.js';
@@ -436,10 +422,10 @@ export class Salon extends DurableObject {
     if (!this.fristen) {
       this.fristen = true;
       for (const b of this.speicher.rows("st = 'req' AND until IS NULL"))
-        this.speicher.save({ ...b, until: this.anfrageBis(b, c) });
+        this.speicher.save({ ...b, until: anfrageBis(this, b, c) });
     }
     const aus = this.speicher.rows("st IN ('vor', 'req') AND until <= ?", Date.now());
-    for (const b of aus) this.verfallen(b);
+    for (const b of aus) verfallen(this, b);
     if (n || aus.length) this.push(c);
     return c;
   }
@@ -692,7 +678,7 @@ export class Salon extends DurableObject {
         p = url.pathname,
         post = req.method === 'POST';
       if (p === '/api/schluessel') return json({ kundendaten: this.halt || 'ok' }); // fragt nur src/worker.js für /api/version
-      if (p === '/api/stripe' && post && !this.halt) return await this.stripeHook(req);
+      if (p === '/api/stripe' && post && !this.halt) return await stripeHook(this, req);
       if (p === '/api/resend' && post && !this.halt) return await this.resendHook(req);
       if (p.startsWith('/kalender/') && !this.halt) return await this.abo(p);
       // Abmelden geht auch direkt aus dem Mailprogramm (List-Unsubscribe), deshalb ohne Prüfung der Herkunft. Der Schlüssel im Link reicht.
@@ -709,8 +695,8 @@ export class Salon extends DurableObject {
       if (this.halt) return await this.angehalten(req, p, post);
       const c = this.begin();
       if (p === '/api/live') return await this.live(req);
-      if (p === '/api/state' && !post) return json(this.pub(c));
-      if (p === '/api/impressum' && !post) return json({ ...this.pub(c), salon: c.salon });
+      if (p === '/api/state' && !post) return json(oeffentlich(this, c));
+      if (p === '/api/impressum' && !post) return json({ ...oeffentlich(this, c), salon: c.salon });
       const body = post
         ? await this.rumpf(
             req,
@@ -738,20 +724,20 @@ export class Salon extends DurableObject {
         if (!l) return new Response(null, { status: 404 });
         return bildAntwort(url.searchParams.has('k') ? l.klein : l.gross);
       }
-      if (p === '/api/hold' && post) return json(await this.hold(body, req));
+      if (p === '/api/hold' && post) return json(await reserviere(this, body, req));
       if (p === '/api/unhold' && post) {
-        this.unhold(body.hid);
+        gibFrei(this, body.hid);
         return json({ ok: true });
       }
-      if (p === '/api/book' && post) return json(await this.book(body, req));
+      if (p === '/api/book' && post) return json(await buche(this, body, req));
       if (p === '/api/probe' && !post)
         return (await this.session(req)) ? json({ ok: true }) : json({ error: 'login' }, 401);
-      if (p === '/api/last' && post) return this.last(body, req);
-      if (p === '/api/mein' && !post) return json({ termine: this.meine(req) });
+      if (p === '/api/last' && post) return merkeImBrowser(this, body, req);
+      if (p === '/api/mein' && !post) return json({ termine: meine(this, req) });
       const t = p.match(
         /^\/api\/t\/([\w-]{20,40})(?:\/(confirm|cancel|move|zusagen|waehlen|vergessen|wunsch|termin\.ics))?$/,
       );
-      if (t) return await this.mine(t[1], t[2], body, post);
+      if (t) return await meinTermin(this, t[1], t[2], body, post);
       if (p === '/api/start' && post) return await this.start(body, req);
       if (p === '/api/login' && post) return await this.login(body, req);
       if (p.startsWith('/api/admin')) {
@@ -770,86 +756,6 @@ export class Salon extends DurableObject {
       console.error(e?.stack || e);
       return json({ error: DE['fehler.allgemein'], key: 'fehler.allgemein' }, 500);
     }
-  }
-
-  /* ---------- Was Kunden sehen dürfen ---------- */
-  pub(c = this.speicher.cfg()) {
-    const now = this.speicher.now(),
-      rows = this.speicher.active(now),
-      full = [];
-    // Je Tag nur, welche Hälfte online zu ist, ohne Namen und Zahlen. Tage ohne Einschränkung fehlen.
-    const halb = {},
-      offen = [],
-      weit = T.SERVICES.map(s => T.spanne(s, now)[1])
-        .sort()
-        .at(-1),
-      nah = T.add(now.d, T.HORIZON); // so weit voraus, wie eine Leistung buchbar ist
-    for (let d = now.d; d <= weit || d <= nah; d = T.add(d, 1)) {
-      const h = T.haelften(c, rows, d);
-      if (h[0] || h[1]) halb[d] = h;
-      if (d <= nah && T.hours(d)) offen.push(h);
-    }
-    const immer = (zu, auf) => offen.length && offen.every(h => h[zu] === 2) && offen.some(h => h[auf] !== 2);
-    if (c.prof.max)
-      for (const w of new Set(rows.filter(b => b.src === 'web').map(b => T.weekOf(b.d))))
-        if (T.onlineCount(rows, w) >= c.prof.max) full.push(w);
-    return {
-      t: 'state',
-      ts: Date.now(),
-      web: c.web,
-      neu: c.setup < 9,
-      open: c.open,
-      cancel: c.cancel,
-      frei: c.frei,
-      land: c.land,
-      plaetze: c.plaetze,
-      part: immer(1, 0) ? 'am' : immer(0, 1) ? 'pm' : 'all',
-      halb,
-      full,
-      away: c.away.filter(a => a.to >= now.d).map(({ from, to }) => ({ from, to })), // ohne Notiz
-      services: T.SERVICES.filter(s => T.angeboten(s, now)).map(({ words, ...s }) => {
-        if (c.adrSpaet && s.ort === 'hier') delete s.wo;
-        return s;
-      }),
-      adrSpaet: c.adrSpaet,
-      concierge: c.concierge.an && c.concierge.adr,
-      felder: c.felder,
-      produkte: c.produkte.an ? c.produkte.liste : [],
-      look: c.look,
-      busy: rows.flatMap(b => Array(b.voll ? c.plaetze : 1).fill([b.d, b.s, T.span(b)])),
-      sprachen: this.sprachen(c)
-        .filter(x => c.sprachen.an.includes(x.code))
-        .map(({ code, name, flagge }) => ({ code, name, flagge })),
-      sprache: c.sprachen.std,
-      sv: this.speicher.get('sv', 0),
-      dep: this.depOn(c) ? c.dep.amount : 0,
-      mail: this.mailOn(c),
-      melden: this.mailOn(c) && this.speicher.has('resendHook'),
-      wa: this.waOn(c),
-      bot: this.speicher.has('bot') ? c.bot.site : '',
-      salon: { ...c.salon, ...(c.adrSpaet ? { street: '', owner: '' } : {}) },
-    };
-  }
-  // Zeigt der Betrieb seine Adresse erst, wenn der Termin steht, fehlt sie bis dahin überall: Seite, Kalenderdatei und E-Mail. Danach steht sie am Termin.
-  sicht(b, c) {
-    if (!c.adrSpaet || (b.ort || 'hier') !== 'hier')
-      return { b, salon: c.adrSpaet ? { ...c.salon, street: '' } : c.salon };
-    if (![...FEST, 'vor'].includes(b.st)) {
-      const { adr, ...r } = b;
-      return { b: r, salon: { ...c.salon, street: '' } };
-    }
-    return {
-      b: {
-        ...b,
-        adr:
-          b.adr ||
-          (c.salon.street ? [c.salon.name, c.salon.street, c.salon.city].filter(Boolean).join(', ') : undefined),
-      },
-      salon: { ...c.salon, street: '' },
-    };
-  }
-  gesperrt(phone, c) {
-    return !!phone && c.sperrliste.some(x => x.phone === T.phoneKey(phone));
   }
   // aus: vom Betrieb abgeschaltet, Schlüssel und Absender bleiben gespeichert
   // Kann dieser Kunde gerade automatisch E-Mail bekommen? mailTot: Resend hat gemeldet, dass an der Adresse nichts ankommt.
@@ -894,7 +800,7 @@ export class Salon extends DurableObject {
           ws.send(x);
         } catch {}
     };
-    const k = this.ctx.getWebSockets('kunde').length ? JSON.stringify(this.pub(c)) : '';
+    const k = this.ctx.getWebSockets('kunde').length ? JSON.stringify(oeffentlich(this, c)) : '';
     if (k) send('kunde', k);
     send('admin', '{"t":"neu"}');
   }
@@ -905,638 +811,9 @@ export class Salon extends DurableObject {
     this.ctx.waitUntil(this.flush());
     this.ctx.waitUntil(this.uebersetze());
   }
-
-  /* ---------- Buchen ---------- */
-  // regel: die Leistung mit ihrem Zeitraum und ihrer Pause
-  slot(b, dur, c, now, rows, skip, regel) {
-    kunde(isDay(b.d) && isMin(b.s, 1), 'fehler.allgemein');
-    const ok =
-      T.buchbar(regel, b.d, now) &&
-      T.isFree(rows, b.d, b.s, dur, now, T.WEB_LEAD, skip) &&
-      T.online(c, rows, b, dur, skip);
-    kunde(ok, 'fehler.vergeben', 409, { taken: true });
-  }
-  unhold(hid) {
-    if (typeof hid === 'string') {
-      const b = this.speicher.byId(hid);
-      if (b?.st === 'hold') {
-        this.speicher.drop(b.id);
-        this.push();
-      }
-    }
-  }
-  // Probebuchung des Betriebs: prüft alles wie bei einem Kunden, trägt aber nichts ein und schickt nichts. Geht nur angemeldet, auch bei ausgeschalteter Online-Buchung.
-  async probe(x, req) {
-    return x.probe === true && !must(await this.session(req), 'login', 401);
-  }
-  async hold(x, req) {
-    const probe = await this.probe(x, req),
-      c = this.speicher.cfg(),
-      ip = await this.who(req);
-    kunde(c.web || probe, 'fehler.aus', 403);
-    this.unhold(x.hid);
-    const now = this.speicher.now(),
-      rows = this.speicher.active(now),
-      holds = rows.filter(b => b.st === 'hold');
-    const svc = T.svc(x.svc);
-    kunde(svc && T.angeboten(svc, now), 'fehler.leistung', 409);
-    this.slot(x, T.span(svc), c, now, rows, null, svc);
-    if (probe) return { hid: null, until: Date.now() + HOLD };
-    // Wer zu viel reserviert, darf weiter buchen, blockiert aber niemanden mehr
-    if (
-      holds.length >= MAX_HOLDS ||
-      holds.filter(b => b.ip === ip).length >= 3 ||
-      !this.speicher.limit('hold:' + ip, 60, HOUR)
-    )
-      return { hid: null, until: null };
-    const b = this.speicher.save({
-      id: 'h' + K.random(),
-      d: x.d,
-      s: x.s,
-      dur: svc.dur,
-      puf: svc.puf,
-      plan: svc.plan,
-      st: 'hold',
-      src: 'web',
-      ip,
-      until: Date.now() + HOLD,
-    });
-    await this.changed();
-    return { hid: b.id, until: b.until };
-  }
-  async book(x, req) {
-    const probe = await this.probe(x, req);
-    let c = this.speicher.cfg();
-    const ip = await this.who(req),
-      lang = this.waehle(String(x.lang), req, c);
-    kunde(c.web || probe, 'fehler.aus', 403);
-    const name = str(x.name, 60),
-      phone = str(x.phone, 30),
-      email = str(x.email, 120).toLowerCase(),
-      via = x.via === 'mail' ? 'mail' : 'wa';
-    kunde(name.length >= 2 && !/https?:|www\./i.test(name), 'fehler.name', 400, { field: 'name' });
-    kunde(T.phoneOk(phone), 'fehler.telefon', 400, { field: 'phone' });
-    kunde(!email || isMail(email), 'fehler.email', 400, { field: 'email' });
-    kunde(via === 'wa' || (email && this.mailOn(c)), 'fehler.email', 400, { field: 'email' });
-    const wmail = via === 'mail' ? email : str(x.wmail, 120).toLowerCase();
-    kunde(x.wieder !== true || isMail(wmail), 'fehler.email', 400, { field: via === 'mail' ? 'email' : 'wmail' });
-    kunde(!this.gesperrt(phone, c), 'fehler.gesperrt', 403);
-    if (this.speicher.has('bot') && c.bot.site)
-      kunde(
-        await D.turnstile(
-          this.env,
-          await this.speicher.secret('bot'),
-          str(x.bot, 3000),
-          req.headers.get('CF-Connecting-IP'),
-        ).catch(() => false),
-        'fehler.roboter',
-        403,
-        { bot: true },
-      );
-    // Ab hier bis zum Eintragen ohne Wartezeit
-    c = this.begin();
-    const svc = T.svc(x.svc),
-      now = this.speicher.now(),
-      rows = this.speicher.active(now),
-      held = rows.find(b => b.id === x.hid && b.st === 'hold');
-    kunde(svc && T.angeboten(svc, now), 'fehler.leistung', 409);
-    const more = this.angaben(x, svc, c);
-    this.slot(x, T.span(svc), c, now, rows, held?.id, svc);
-    const open = rows.filter(
-      b =>
-        b.src === 'web' &&
-        b.st !== 'hold' &&
-        b.st !== 'done' &&
-        (b.d > now.d || b.s > now.m) &&
-        (T.phoneKey(b.phone) === T.phoneKey(phone) || (email && b.email === email)),
-    );
-    kunde(open.length < MAX_OPEN, 'fehler.zuviele', 409, { field: 'phone', n: MAX_OPEN });
-    const dep = this.depOn(c),
-      voucher = dep && x.pay === 'voucher';
-    if (dep) kunde(x.ok1 === true && x.ok2 === true, 'fehler.hinweise', 400, { field: 'ok1' });
-    const st = voucher ? 'ok' : dep ? 'pay' : via === 'mail' || this.waOn(c) ? 'verify' : 'req';
-    // Nur mit Häkchen des Kunden. Die Adresse steht getrennt von email, damit alle anderen Nachrichten bei WhatsApp bleiben.
-    const wieder = x.wieder === true && this.erinnert(svc, c) ? { wieder: { email: wmail, seit: Date.now() } } : {};
-    const neu = () => ({
-      id: 'b' + K.random(9),
-      token: K.random(),
-      d: x.d,
-      s: x.s,
-      ...this.dienst(svc),
-      ...more,
-      ...wieder,
-      name,
-      phone,
-      email,
-      lang,
-      via,
-      src: 'web',
-      st,
-      wait: x.wait === true,
-      created: Date.now(),
-      until:
-        st === 'verify'
-          ? Date.now() + VERIFY
-          : st === 'pay'
-            ? Date.now() + HOLD
-            : st === 'req'
-              ? this.anfrageBis(x, c)
-              : null,
-      msg: {},
-      pay: voucher ? 'voucher' : null,
-      amount: dep ? c.dep.amount : 0,
-      ...(dep ? { consent: { at: Date.now(), cancel: c.cancel, amount: c.dep.amount } } : {}),
-      news: st === 'req' ? '' : 'neu',
-    });
-    // Was der Kunde danach sieht. Bei einer Anzahlung so, als wäre sie bezahlt, einen Gutschein löst die Probe nicht ein.
-    if (probe)
-      return {
-        probe: this.view(
-          {
-            ...neu(),
-            ...(['pay', 'verify'].includes(st) ? { st: 'ok', until: null } : {}),
-            ...(st === 'pay' ? { pay: 'card' } : {}),
-          },
-          c,
-        ),
-        st,
-      };
-    const busy = 'fehler.andrang';
-    if (st === 'req') kunde(rows.filter(b => b.st === 'req').length < MAX_REQ, busy, 429);
-    if (st === 'verify' || st === 'pay') kunde(rows.filter(b => b.st === st).length < MAX_VERIFY, busy, 429);
-    if (st === 'verify') kunde(this.speicher.limit('verify:alle', 50, DAY), busy, 429);
-    kunde(this.speicher.limit('book:' + ip, 15, DAY), busy, 429);
-    let code = null;
-    if (voucher) {
-      kunde(this.speicher.limit('code:' + ip, 10, HOUR), 'fehler.versuche', 429, { field: 'code' });
-      code = str(x.code, 20).toUpperCase();
-      kunde(this.speicher.gutscheinEinloesen(code), 'fehler.code', 400, { field: 'code' });
-    }
-    if (held) this.speicher.drop(held.id);
-    const b = this.speicher.save(neu());
-    let url = null;
-    if (st === 'verify') this.notify(b, 'bestaetigen');
-    if (st === 'ok') this.notify(b, 'steht');
-    if (st === 'pay') {
-      try {
-        const tx = this.texte(lang, c),
-          back = `${c.base || new URL(req.url).origin}/#t=${b.token}`;
-        const s = await D.stripe(
-          this.env,
-          await this.speicher.secret('stripe'),
-          'POST',
-          '/checkout/sessions',
-          {
-            mode: 'payment',
-            success_url: back,
-            cancel_url: back,
-            locale: ['de', 'tr', 'en', 'it', 'fr', 'es', 'nl', 'pl', 'hu', 'hr', 'ro', 'cs', 'sk', 'sl', 'pt'].includes(
-              fremd(lang),
-            )
-              ? fremd(lang)
-              : 'auto',
-            expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
-            client_reference_id: b.id,
-            metadata: { termin: b.id },
-            ...(email ? { customer_email: email } : {}),
-            line_items: [
-              {
-                quantity: 1,
-                price_data: {
-                  currency: c.land === 'CH' ? 'chf' : 'eur',
-                  unit_amount: c.dep.amount * 100,
-                  product_data: {
-                    name: `${tx['buchung.anzahlung']}: ${tx['inhalt.leistung.' + svc.id]}, ${N.when(b, tx)}`,
-                  },
-                },
-              },
-            ],
-          },
-          'co-' + b.id,
-        );
-        this.speicher.save({ ...b, sid: s.id, url: s.url });
-        url = s.url;
-      } catch (e) {
-        this.speicher.drop(b.id);
-        await this.changed();
-        throw e;
-      }
-    }
-    await this.changed();
-    // Bis zur Bestätigung geht der geheime Link nur per Nachricht raus. Sonst könnte ein Roboter selbst bestätigen.
-    return { token: st === 'verify' ? null : b.token, st, url };
-  }
-  // Beim Verschieben zählt, was heute für die Leistung gilt. Ist sie gelöscht, der Zeitraum von damals.
-  regel(b) {
-    return T.svc(b.svc) || b;
-  }
-  dienst(s) {
-    return {
-      ...(s.von ? { von: s.von, bis: s.bis } : {}),
-      dur: s.dur,
-      puf: s.puf,
-      plan: s.plan,
-      svc: s.id,
-      sname: s.name,
-      price: s.price,
-      ab: s.ab,
-      ort: s.ort,
-      ...(s.ort === 'hier' && s.wo ? { adr: s.wo } : {}),
-    };
-  }
-  // Eigene Felder, Adresse und Produkte des Betriebs prüfen
-  angaben(x, svc, c) {
-    const felder = [],
-      prod = [],
-      adr = svc.ort === 'kunde' ? str(x.adr, 160) : '';
-    kunde(svc.ort !== 'kunde' || adr.length >= 5, 'fehler.adresse', 400, { field: 'adr' });
-    for (const f of c.felder) {
-      const v = x.felder?.[f.id],
-        wert =
-          f.typ === 'janein'
-            ? v === true
-              ? 'Ja'
-              : ''
-            : f.typ === 'auswahl'
-              ? f.optionen[Number.isInteger(v) ? v : -1] || ''
-              : str(v, f.typ === 'lang' ? 500 : 80);
-      kunde(!f.pflicht || wert, 'fehler.feld', 400, { field: 'f_' + f.id });
-      if (wert) felder.push({ label: f.label, wert });
-    }
-    if (c.produkte.an)
-      for (const p of c.produkte.liste) {
-        const n = Math.min(9, Math.max(0, x.prod?.[p.id] | 0));
-        if (n) prod.push({ id: p.id, name: p.name, price: p.price, n });
-      }
-    return { ...(adr ? { adr } : {}), ...(felder.length ? { felder } : {}), ...(prod.length ? { prod } : {}) };
-  }
-  // Merkt sich nur im Browser des Kunden den letzten Termin und die Schlüssel zu den eigenen Terminen, 60 Tage lang
-  last(x, req) {
-    const c = 'letzter_termin=',
-      attr = '; Path=/; Secure; SameSite=Lax; Max-Age=',
-      m = 'meine_termine=',
-      mattr = '; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=',
-      r = json({ ok: true }),
-      setze = v => r.headers.append('Set-Cookie', v);
-    if (!x.d) {
-      setze(c + attr + 0);
-      if (x.alles) setze(m + mattr + 0);
-      return r;
-    }
-    must(isDay(x.d) && isMin(x.s, 1) && T.svc(x.svc), 'Ungültig.');
-    setze(`${c}${x.d}.${x.s}.${encodeURIComponent(x.svc)}${attr}${60 * 86400}`);
-    // Der Schlüssel ist der aus dem persönlichen Link. Wer ihn noch nicht hat, weil die Bestätigung fehlt, bekommt ihn hier auch nicht.
-    if (x.t && this.speicher.byToken(x.t))
-      setze(m + [x.t, ...this.meineTokens(req).filter(t => t !== x.t)].slice(0, MEINE).join('.') + mattr + 60 * 86400);
-    return r;
-  }
-  // Vergangene Termine fallen gleich heraus, damit sie keinen Platz wegnehmen
-  meineTokens(req) {
-    return this.meineZeilen(req).map(b => b.token);
-  }
-  meineZeilen(req) {
-    const l =
-      (req.headers.get('Cookie') || '')
-        .match(/(?:^|;\s*)meine_termine=([\w.-]{20,250})/)?.[1]
-        .split('.')
-        .slice(0, MEINE) || [];
-    return l
-      .map(t => this.speicher.byToken(t))
-      .filter(
-        b =>
-          b && T.toMs(b.d, b.s) > Date.now() && (KOMMEND.includes(b.st) || (b.st === 'off' && b.end?.by !== 'kunde')),
-      );
-  }
-  // Kommende Termine dieses Browsers mit aktuellem Stand. Vom Kunden selbst abgesagte braucht er nicht mehr zu sehen.
-  meine(req) {
-    return this.meineZeilen(req)
-      .sort((a, b) => T.toMs(a.d, a.s) - T.toMs(b.d, b.s))
-      .map(b => ({
-        token: b.token,
-        d: b.d,
-        s: b.s,
-        svc: b.svc,
-        sname: b.sname,
-        st: b.st,
-        alt: b.alt,
-        wahl: b.st === 'off' && !!b.end?.wahl,
-        ...(b.end?.by === 'frist' ? { frist: true } : {}),
-      }));
-  }
-
-  /* ---------- Eigener Termin über den persönlichen Link ---------- */
-  titel(b, c) {
-    return S.fuelle(this.texte(b.lang, c)['termin.name'], { betrieb: c.salon.name });
-  }
-  // Hat der Betrieb abgesagt, trifft den Kunden keine Absagefrist
-  late(b, c) {
-    return b.st !== 'vor' && !b.kulant && T.toMs(b.d, b.s) - Date.now() < c.cancel * HOUR;
-  }
-  view(b, c) {
-    const { von, bis, pause } = this.regel(b);
-    // Was der Kunde nach dem Buchen noch dazunehmen kann, siehe „wunsch“
-    const mehr =
-      b.src === 'web' && ['ok', 'req'].includes(b.st) && T.toMs(b.d, b.s) > Date.now()
-        ? {
-            frueher: b.d > this.speicher.now().d,
-            erinnern: !b.wieder && this.erinnert(T.svc(b.svc), c),
-            mail: !!b.email,
-          }
-        : undefined;
-    return {
-      mehr,
-      wait: !!b.wait,
-      wieder: !!b.wieder || this.speicher.vorgemerkt().some(w => w.termin === b.id),
-      regel: { von, bis, pause },
-      d: b.d,
-      s: b.s,
-      dur: b.dur,
-      plan: T.span(b),
-      ab: b.ab,
-      ort: b.ort,
-      adr: this.sicht(b, c).b.adr,
-      prod: b.prod,
-      svc: b.svc,
-      sname: b.sname,
-      price: b.price,
-      st: b.st,
-      name: b.name.split(' ')[0],
-      lang: b.lang,
-      via: b.via,
-      mail: this.mailAn(b, c),
-      pay: b.pay,
-      amount: b.pay || b.st === 'pay' ? b.amount : 0,
-      halb: T.haelften(c, this.speicher.active(), b.d, b.id),
-      until: b.until,
-      alt: b.alt || undefined,
-      wahl: b.st === 'off' && !!b.end?.wahl,
-      gut: b.gut,
-      url: b.st === 'pay' ? b.url : undefined,
-      late: this.late(b, c),
-      past: T.toMs(b.d, b.s) < Date.now(),
-      revoke: b.src === 'web' && !!b.pay && Date.now() - b.created < 14 * DAY,
-      end: b.end || null,
-      token: b.token,
-    };
-  }
-  async mine(token, what, x, post) {
-    let c = this.speicher.cfg(),
-      b = this.speicher.byToken(token);
-    kunde(b, 'fehler.weg', 404);
-    if (b.st === 'pay' && b.sid && !what) {
-      await this.checkPay(b).catch(() => {});
-      b = this.speicher.byId(b.id) || b;
-    }
-    if (what === 'termin.ics')
-      return new Response(
-        terminDatei(
-          kennung(this.env),
-          this.sicht(b, c).b,
-          this.sicht(b, c).salon,
-          `${c.base}/#t=${b.token}`,
-          this.titel(b, c),
-        ),
-        {
-          headers: {
-            'Content-Type': 'text/calendar; charset=utf-8',
-            'Content-Disposition': 'inline; filename="termin.ics"',
-            'Cache-Control': 'no-store',
-          },
-        },
-      );
-    if (!what) return json(this.view(b, c));
-    must(post, 'Nicht erlaubt.', 405);
-    if (what === 'vergessen') {
-      // Erinnerung an den nächsten Termin abbestellen, auch nach dem Termin. Übliche Zeiten gehören dazu.
-      const wer = await this.speicher.wer(b.phone),
-        g = this.speicher.gewohntVon(wer, b.svc);
-      if (g) this.speicher.ungewohnt(g.id);
-      b = this.speicher.byId(b.id);
-      kunde(b, 'fehler.weg', 404);
-      if (b.wieder) {
-        const { wieder, ...r } = b;
-        b = this.speicher.save(r);
-        this.vergiss(b.id);
-      }
-      for (const w of this.speicher.vorgemerkt()) if (w.termin === b.id) this.speicher.wiederLoeschen(w.id);
-      await this.changed();
-      return json(this.view(b, c));
-    }
-    kunde(!['move', 'waehlen'].includes(what) || !this.gesperrt(b.phone, c), 'fehler.gesperrt', 403);
-    if (what === 'zusagen' || what === 'waehlen') {
-      b = this.antwort(b, x, what, c);
-      this.vergiss(b.id);
-      await this.changed();
-      return json(this.view(b, c));
-    }
-    kunde(T.toMs(b.d, b.s) > Date.now(), 'fehler.vorbei', 409);
-    if (what === 'wunsch') {
-      // Freiwilliges, das die Seite erst nach dem Buchen anbietet: früher kommen, an den nächsten Termin erinnern
-      const { mehr } = this.view(b, c);
-      kunde(mehr, 'fehler.geaendert', 409);
-      kunde(this.speicher.limit('wunsch:' + b.id, 20, HOUR), 'fehler.versuche', 429);
-      const email = b.email || str(x.wmail, 120).toLowerCase();
-      kunde(x.wieder !== true || isMail(email), 'fehler.email', 400, { field: 'wmail' });
-      b = this.speicher.save({
-        ...b,
-        ...(typeof x.wait === 'boolean' && mehr.frueher ? { wait: x.wait } : {}),
-        ...(x.wieder === true && mehr.erinnern ? { wieder: { email, seit: Date.now() } } : {}),
-      });
-      this.vergiss(b.id);
-      await this.changed();
-      return json(this.view(b, c));
-    }
-    if (what === 'confirm') {
-      if (b.st === 'verify') {
-        b = this.speicher.save({ ...b, st: 'ok', until: null });
-        this.notify(b, 'steht');
-        await this.changed();
-      }
-      kunde(b.st === 'ok', 'fehler.geaendert', 409);
-    } else if (what === 'cancel') {
-      kunde(KOMMEND.includes(b.st), 'fehler.geaendert', 409);
-      if (b.st === 'pay') {
-        await this.expirePay(b);
-        b = this.speicher.byId(b.id);
-        if (!b) {
-          await this.changed();
-          return json({ st: 'off', gone: true });
-        }
-        kunde(b.st !== 'pay', 'fehler.zahlung', 409);
-      }
-      if (b.st === 'verify') {
-        this.speicher.drop(b.id);
-        await this.changed();
-        return json({ st: 'off', gone: true });
-      }
-      const how =
-        x.how === 'revoke' && this.view(b, c).revoke
-          ? 'revoke'
-          : this.late(b, c)
-            ? 'late'
-            : x.how === 'voucher'
-              ? 'voucher'
-              : 'money';
-      b = this.cancel(b, how, 'kunde');
-      await this.changed();
-    } else if (what === 'move') {
-      kunde(b.st === 'ok', 'fehler.geaendert', 409);
-      kunde(!this.late(b, c), 'fehler.geaendert', 409);
-      this.slot(x, T.span(b), c, this.speicher.now(), this.speicher.active(), b.id, this.regel(b));
-      b = this.move(b, x.d, x.s);
-      b.news = 'verschoben';
-      this.speicher.save(b);
-      this.notify(b, 'verschoben', { nurAuto: true });
-      await this.changed();
-    }
-    this.vergiss(b.id);
-    return json(this.view(b, c));
-  }
-
-  /* ---------- Absage mit Folgetermin ---------- */
-  // Zustand „vor“: d und s sind schon die neue, reservierte Zeit, alt ist die abgesagte. Ohne Ja des Kunden wird daraus nie ein Termin.
-  antwort(b, x, what, c) {
-    const gleich = x.d === b.d && x.s === b.s;
-    if (what === 'zusagen' && gleich && b.st === 'ok') return b; // zweimal getippt
-    if (what === 'zusagen' && b.st === 'vor') {
-      kunde(gleich, 'fehler.vorschlag', 409);
-      return this.fest(b, b.d, b.s, 'zugesagt');
-    }
-    // Andere Zeit, auch noch nach der Frist. Die Wochengrenze für Online-Buchungen zählt hier nicht, denn abgesagt hat der Betrieb. Das Buchungsprofil des Tages gilt.
-    kunde(b.st === 'vor' || (b.st === 'off' && b.end?.wahl), 'fehler.geaendert', 409);
-    kunde(this.speicher.limit('wahl:' + b.id, 20, DAY), 'fehler.versuche', 429);
-    this.slot(
-      x,
-      T.span(b),
-      { ...c, prof: { max: 0 } },
-      this.speicher.now(),
-      this.speicher.active(),
-      b.id,
-      this.regel(b),
-    );
-    return this.fest(b, x.d, x.s, 'gewaehlt');
-  }
-  // Der neue Termin steht. Nach einer Rückzahlung läuft er ohne Anzahlung weiter.
-  fest(b, d, s, news, still = true) {
-    const zurueck = b.st === 'off',
-      { alt, sperre, extra, ...r } = b;
-    b = this.speicher.save({
-      ...r,
-      st: 'ok',
-      d,
-      s,
-      until: null,
-      end: null,
-      msg: {},
-      err: '',
-      news,
-      wait: false,
-      seq: (b.seq || 0) + 1,
-      kulant: this.knapp(d, s),
-      gut: b.end?.code ? { code: b.end.code, wert: b.amount } : b.gut,
-      ...(zurueck ? { pay: null, amount: 0 } : {}),
-    });
-    this.notify(b, 'steht', { nurAuto: still });
-    return b;
-  }
-  knapp(d, s) {
-    return T.toMs(d, s) - Date.now() < this.speicher.cfg().cancel * HOUR;
-  }
-  anfrageBis(b, c = this.speicher.cfg()) {
-    return T.anfrageBis(Date.now(), c.anfrageFrist, b.d, b.s);
-  }
-  // Keine Antwort bis zur Frist, vom Kunden auf einen Vorschlag oder vom Betrieb auf eine Anfrage. Nur wer noch nichts weiß oder Geld zurückbekommt, braucht dazu eine Nachricht.
-  verfallen(b) {
-    this.vergiss(b.id);
-    return this.cancel(b, 'money', 'frist');
-  }
-  // Die abgesagte Zeit bleibt zu, außer dem Teil, den der neue Termin selbst braucht
-  sperren(alt, plan, neu) {
-    let a = alt.s,
-      e = alt.s + plan;
-    if (neu && neu.d === alt.d && neu.s < e && neu.s + plan > a) {
-      if (neu.s > a) e = neu.s;
-      else a = neu.s + plan;
-    }
-    return e - a < 5
-      ? null
-      : this.speicher.save({
-          id: 'b' + K.random(9),
-          d: alt.d,
-          s: a,
-          dur: e - a,
-          name: 'Nach Absage gesperrt',
-          svc: null,
-          sname: 'Privat',
-          phone: '',
-          src: 'priv',
-          abs: true,
-          st: 'ok',
-          created: Date.now(),
-          msg: {},
-        });
-  }
   vergiss(id) {
     if (this.back?.rows.some(r => r.id === id)) this.back = null;
   } // der Kunde war schneller, Rückgängig gilt nicht mehr
-  move(b, d, s) {
-    const m = { ...b.msg };
-    delete m.erinnerung;
-    if (m.verschoben) delete m.verschoben;
-    return this.speicher.save({ ...b, d, s, seq: (b.seq || 0) + 1, wait: false, kulant: false, msg: m });
-  }
-  // how: money, voucher, late (keine Rückgabe), revoke (Widerruf). by: kunde, betrieb oder frist. Eine abgelaufene Anfrage merkt sich frist, dann liest der Kunde, dass niemand abgesagt hat.
-  cancel(b, how, by) {
-    const was = b.st,
-      wusste = b.msg?.vorschlag !== 'offen';
-    if (b.alt) {
-      const { alt, sperre, ...r } = b;
-      b = { ...r, ...alt, seq: (b.seq || 0) + 1 };
-    } // ohne Folgetermin zählt wieder das alte Datum, auch fürs Löschen
-    const voucherPaid = b.pay === 'voucher';
-    const c = this.speicher.cfg(),
-      tx = this.texte(b.lang, c),
-      preis = this.preis(b.amount || 0, c, b.lang);
-    let extra = '',
-      end = {
-        by: by === 'kunde' || was === 'req' ? by : 'betrieb',
-        how: b.pay ? how : 'frei',
-        ...(by !== 'kunde' && VEREINBART.includes(was) ? { wahl: true } : {}),
-      };
-    if (b.pay && how !== 'late') {
-      if (how === 'voucher' || voucherPaid) {
-        end.how = 'voucher';
-        end.code = 'GS-' + K.code();
-        this.speicher.gutscheinAnlegen(end.code, b.amount);
-        extra = S.fuelle(tx['nachricht.gutschein'], { code: end.code, preis });
-      } else {
-        this.speicher.queue('refund', b.id, { pi: b.pi, amount: b.amount });
-        extra = S.fuelle(tx['nachricht.geld'], { preis });
-      }
-    }
-    b = this.speicher.save({
-      ...b,
-      st: 'off',
-      until: null,
-      end,
-      news:
-        by === 'kunde'
-          ? was === 'vor'
-            ? 'ohne'
-            : 'abgesagt'
-          : by === 'frist' && was === 'req'
-            ? 'verfallen'
-            : by === 'frist' && wusste
-              ? 'still'
-              : '',
-      msg: {},
-      extra: '',
-    });
-    if (by === 'kunde') this.notify(b, 'abgesagt', { nurAuto: true, extra });
-    else if (b.src !== 'priv' && (by === 'betrieb' || was === 'req' || !wusste || b.pay))
-      this.notify(b, was === 'req' ? 'abgelehnt' : 'absage', { extra });
-    return b;
-  }
 
   /* ---------- Nachrichten ---------- */
   // Geht automatisch raus, wenn E-Mail oder WhatsApp eingerichtet ist. Sonst steht sie in der Liste des Betriebs zum Selberschicken.
@@ -1674,7 +951,7 @@ export class Salon extends DurableObject {
       // Ohne den Link kann der Kunde nicht bestätigen. Statt nach 30 Minuten zu verfallen, wird die Buchung eine Anfrage, und der Betrieb meldet sich.
       if (kind === 'bestaetigen') {
         if (this.speicher.rows("st = 'req'").length < MAX_REQ)
-          b = { ...b, st: 'req', until: this.anfrageBis(b), news: '' };
+          b = { ...b, st: 'req', until: anfrageBis(this, b), news: '' };
       } else if (kind !== 'abgesagt' && b.msg?.[kind] === 'auto' && !spaeter)
         b = {
           ...b,
@@ -1958,7 +1235,7 @@ export class Salon extends DurableObject {
     }
     if (!b || this.ueberholt(b, x)) return;
     {
-      const x = this.sicht(b, c);
+      const x = sicht(b, c);
       b = x.b;
       c = { ...c, salon: x.salon };
     } // ab hier wird nichts mehr gespeichert
@@ -1970,7 +1247,7 @@ export class Salon extends DurableObject {
       const cal = ['steht', 'verschoben', 'laenger'].includes(x.kind),
         key = await this.speicher.secret('resend');
       if (!key) throw new D.DienstFehler('Der Resend-Schlüssel fehlt.', 400);
-      const links = cal ? T.calendarLinks(b, this.titel(b, c), m.url) : null,
+      const links = cal ? T.calendarLinks(b, titelVon(this, b, c), m.url) : null,
         s = c.salon,
         sig = [s.name, s.street, s.city, s.phone].filter(Boolean),
         kal = n => S.fuelle(tx['termin.kalender.ein'], { name: n });
@@ -1982,7 +1259,7 @@ export class Salon extends DurableObject {
           replyTo: s.email || undefined,
           subject: m.subject,
           text: `${m.text}\n\n${m.button}:\n${m.url}\n\n${sig.join('\n')}`,
-          ics: cal ? terminDatei(kennung(this.env), b, s, m.url, this.titel(b, c)) : null,
+          ics: cal ? terminDatei(kennung(this.env), b, s, m.url, titelVon(this, b, c)) : null,
           html: this.brief(
             c,
             {
@@ -2049,7 +1326,7 @@ export class Salon extends DurableObject {
     if (this.halt) return this.ctx.storage.setAlarm(Date.now() + HOUR); // angehalten: nichts verschicken, nichts löschen, später wieder nachsehen
     this.begin();
     for (const b of this.speicher.rows("st = 'pay' AND until <= ?", Date.now()))
-      await this.expirePay(b).catch(() => {
+      await expirePay(this, b).catch(() => {
         const x = this.speicher.byId(b.id);
         if (x?.st === 'pay') this.speicher.save({ ...x, until: Date.now() + 5 * MIN });
       });
@@ -2354,69 +1631,6 @@ export class Salon extends DurableObject {
       });
     this.back = null; // sonst käme der Kunde über „Rückgängig“ zurück
     return { anzahl: weg.length };
-  }
-
-  /* ---------- Anzahlung über Stripe ---------- */
-  async checkPay(b) {
-    await this.settle(
-      await D.stripe(this.env, await this.speicher.secret('stripe'), 'GET', '/checkout/sessions/' + b.sid),
-    );
-  }
-  async expirePay(b) {
-    if (!b.sid) {
-      // Absturz zwischen Eintragen und Zahlungsseite: ohne Seite kann niemand zahlen
-      if (Date.now() - b.created > 2 * MIN) {
-        this.speicher.drop(b.id);
-        this.push();
-      }
-      return;
-    }
-    const key = await this.speicher.secret('stripe');
-    const s = await D.stripe(this.env, key, 'POST', `/checkout/sessions/${b.sid}/expire`, {}).catch(() =>
-      D.stripe(this.env, key, 'GET', '/checkout/sessions/' + b.sid),
-    );
-    await this.settle(s);
-  }
-  async settle(s) {
-    const b = this.speicher.byId(s.metadata?.termin || s.client_reference_id);
-    if (s.payment_status === 'paid') {
-      const neu = this.speicher.zahlung(s.id, Math.round(s.amount_total / 100), 'anzahlung', b?.id || null);
-      if (b?.st === 'pay') {
-        const x = this.speicher.save({ ...b, st: 'ok', until: null, pay: 'card', pi: s.payment_intent, url: '' });
-        this.notify(x, 'steht');
-        await this.changed();
-      } else if (neu) {
-        this.speicher.queue('refund', b?.id || null, {
-          pi: s.payment_intent,
-          amount: Math.round(s.amount_total / 100),
-        });
-        await this.changed();
-      } // Termin gibt es nicht mehr: Geld zurück
-    } else if (b?.st === 'pay') {
-      if (s.status === 'expired') {
-        this.speicher.drop(b.id);
-        await this.changed();
-      } else if (s.status === 'complete') {
-        this.speicher.save({ ...b, until: Date.now() + 30 * MIN });
-        await this.wake();
-      } // Überweisung läuft noch
-    }
-  }
-  async stripeHook(req) {
-    const secret = await this.speicher.secret('stripeHook'),
-      raw = await req.text();
-    this.begin();
-    const ev = secret && raw.length < 200000 && (await D.stripeEvent(secret, req.headers.get('Stripe-Signature'), raw));
-    if (!ev) return json({ error: 'Ungültige Signatur.' }, 400);
-    const s = ev.data?.object;
-    if (ev.type === 'checkout.session.async_payment_failed') {
-      const b = this.speicher.byId(s.metadata?.termin);
-      if (b?.st === 'pay') {
-        this.speicher.drop(b.id);
-        await this.changed();
-      }
-    } else if (ev.type.startsWith('checkout.session.')) await this.settle(s);
-    return json({ ok: true });
   }
 
   /* ---------- Zugang zur Verwaltung ---------- */

@@ -3,6 +3,7 @@ import * as D from '../../dienste.js';
 import * as K from '../../krypto.js';
 import { T } from '../gemeinsam.js';
 import { HOUR, isMail, must, str } from '../hilfen.js';
+import { ausAngebot } from '../termin.js';
 import { HOOK } from '../vorgaben.js';
 
 export const aktionen = {
@@ -78,7 +79,7 @@ export const aktionen = {
         html: salon.brief(
           c,
           { lang: 'de', titel, text, knopf: 'Zur Kundenseite', url: c.base + '/' },
-          { d: T.add(salon.speicher.now().d, 1), s: 600, lang: 'de', ...salon.dienst(c.services[0]) },
+          { d: T.add(salon.speicher.now().d, 1), s: 600, lang: 'de', ...ausAngebot(c.services[0]) },
           salon.texte('de', c),
         ),
       },
