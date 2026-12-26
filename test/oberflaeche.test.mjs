@@ -124,6 +124,9 @@ try {
     a.equal(wachs2.length, 1);
     a.equal(wachs2[0].id, wachs1.id, 'ID bleibt beim zweiten Speichern erhalten');
     a.equal(wachs2[0].price, 17);
+    await p.getByRole('button', { name: 'Kalender', exact: true }).click();
+    await p.waitForURL(/#kalender/);
+    a.equal(await p.getByRole('alertdialog').count(), 0, 'kein falscher Ungespeichert-Dialog nach 17,00');
     a.deepEqual(p.fehler, []);
     await p.context().close();
   }

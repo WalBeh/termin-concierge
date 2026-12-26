@@ -27,7 +27,13 @@ export const freierPort = () =>
     }).on('error', nein);
   });
 export const lausche = server =>
-  new Promise((ok, nein) => server.listen(0, '127.0.0.1', () => ok(server.address().port)).on('error', nein));
+  new Promise((ok, nein) => {
+    server.once('error', nein);
+    server.listen(0, '127.0.0.1', () => {
+      server.removeListener('error', nein);
+      ok(server.address().port);
+    });
+  });
 
 export async function installation(port, opt) {
   if (port && typeof port === 'object') {

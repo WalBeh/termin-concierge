@@ -13,41 +13,33 @@ import { Form, Speichern } from './teile.jsx';
 export function Produkte() {
   const { cfg, tu } = useApp(),
     naechsterKey = useRef(0),
-    erwarteSync = useRef(false),
+    gesendet = useRef(null),
     neuKey = () => `_neu_${++naechsterKey.current}`,
     [l, set] = useState(() => cfg.produkte.liste.map(p => ({ ...p, _k: p.id || neuKey(), price: preisText(p.price) }))),
     an = (k, y) => set(l.map(p => (p._k === k ? { ...p, ...y } : p))),
     gesichert = useOffen(l.map(({ name, icon, price }) => [name, icon, price]));
 
-  // Nach dem Speichern vergibt der Server neue IDs; wir übernehmen sie in den Entwurf, ohne Zeilen-Keys oder Fokus zu verlieren.
+  // Übernimmt nur die vom Server neu vergebenen IDs passend zum gespeicherten Stand; _k und eingetippte Preis-Schreibweisen (z. B. „16,50“) bleiben unberührt.
   useEffect(() => {
-    if (!erwarteSync.current) return;
-    erwarteSync.current = false;
-    set(alt =>
-      cfg.produkte.liste.map((p, i) => ({
-        ...p,
-        _k: alt.find(x => x.id && x.id === p.id)?._k || alt[i]?._k || p.id || neuKey(),
-        price: preisText(p.price),
-      })),
-    );
+    const w = gesendet.current,
+      srv = cfg.produkte.liste;
+    if (!w || srv.length !== w.length) return;
+    if (!srv.every((p, i) => p.name === w[i].name && p.price === w[i].price)) return;
+    gesendet.current = null;
+    const idZuKey = new Map(w.map((g, i) => [g._k, srv[i].id]));
+    set(alt => alt.map(p => (!p.id && idZuKey.has(p._k) ? { ...p, id: idZuKey.get(p._k) } : p)));
   }, [cfg.produkte.liste]);
 
   const sichern = async (ein, ok) => {
-    erwarteSync.current = true;
-    const r = await tu(
-      'cfg',
-      {
-        set: {
-          produkte: {
-            an: ein,
-            liste: l.map(({ _k, ...p }) => ({ ...p, price: preisZahl(p.price) })),
-          },
-        },
-      },
-      { ok },
-    );
+    const liste = l.map(({ _k, ...p }) => ({ ...p, price: preisZahl(p.price) }));
+    gesendet.current = l.map((p, i) => ({
+      _k: p._k,
+      name: p.name.trim(),
+      price: Math.round((liste[i].price ?? NaN) * 100) / 100,
+    }));
+    const r = await tu('cfg', { set: { produkte: { an: ein, liste } } }, { ok });
     if (r) gesichert();
-    else erwarteSync.current = false;
+    else gesendet.current = null;
   };
   return (
     <div className="grid gap-5">

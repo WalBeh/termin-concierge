@@ -181,13 +181,22 @@ async function pruefe(name, extra) {
     }
   } finally {
     await new Promise(r => {
-      proc.on('exit', r);
-      process.kill(-proc.pid, 'SIGTERM');
-      setTimeout(() => {
+      if (proc.exitCode !== null || proc.signalCode) return r();
+      const t = setTimeout(() => {
         try {
           process.kill(-proc.pid, 'SIGKILL');
         } catch {}
       }, 4000).unref();
+      proc.on('exit', () => {
+        clearTimeout(t);
+        r();
+      });
+      try {
+        process.kill(-proc.pid, 'SIGTERM');
+      } catch {
+        clearTimeout(t);
+        r();
+      }
     });
     rmSync(config, { force: true });
     rmSync(tmp, { recursive: true, force: true });
