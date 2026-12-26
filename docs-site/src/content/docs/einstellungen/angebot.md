@@ -98,7 +98,7 @@ Der Rhythmus gilt für alle Vorschläge zum nächsten Termin, auf der Kundenseit
 
 ### Erinnerung per E-Mail
 
-Mit dem Schalter „Erinnerung per E-Mail anbieten“ können Kunden beim Buchen ankreuzen, dass sie an den nächsten Termin erinnert werden möchten. Dafür muss [E-Mail](/docs/verbindungen/email/) eingerichtet sein. Das Häkchen ist freiwillig und nie vorausgewählt.
+Mit dem Schalter „Erinnerung per E-Mail anbieten“ können Kunden nach dem Buchen ankreuzen, dass sie an den nächsten Termin erinnert werden möchten. Dafür muss [E-Mail](/docs/verbindungen/email/) eingerichtet sein. Das Häkchen ist freiwillig und nie vorausgewählt.
 
 - Es kommt genau eine E-Mail, mit bis zu drei freien Zeiten zum Antippen. Eine angetippte Zeit ist sofort 10 Minuten reserviert.
 - Sie kommt 3 bis 14 Tage vor dem passenden Tag, je nach Rhythmus. Bei 10 Tagen sind es 3 Tage, bei 5 Wochen 7 Tage, bei 6 Monaten 14 Tage.

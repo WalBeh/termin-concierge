@@ -8,7 +8,7 @@ export const ENTWURF = ['@cf/google/gemma-4-26b-a4b-it', { chat_template_kwargs:
 export const PAKET = 25; // so viele Texte gehen höchstens auf einmal hin
 
 const ZIEL = { de: 'German', 'de-sie': 'German, formal address (Sie)', en: 'English', tr: 'Turkish', it: 'Italian', es: 'Spanish (Spain)', fr: 'French (France)', ro: 'Romanian', hu: 'Hungarian', bs: 'Bosnian/Croatian/Serbian: one common wording understood by all three, Latin script, Ijekavian' };
-const ART = [[/^inhalt\.leistung\.[^.]+$/, 'name of a bookable service'], [/^inhalt\.leistung\..+\.info$/, 'description of the service'], [/^inhalt\.feld\.[^.]+$/, 'question to the customer'], [/^inhalt\.feld\..+\.\d+$/, 'answer to choose'], [/^inhalt\.produkt\./, 'product for sale'], [/^inhalt\.slogan$/, 'slogan']];
+const ART = [[/^inhalt\.leistung\.[^.]+$/, 'name of a bookable service'], [/^inhalt\.leistung\..+\.info$/, 'description of the service'], [/^inhalt\.feld\.[^.]+$/, 'question to the customer'], [/^inhalt\.feld\..+\.\d+$/, 'answer to choose'], [/^inhalt\.produkt\./, 'product for sale'], [/^inhalt\.slogan$/, 'slogan'], [/^inhalt\.ueber$/, 'short introduction of the business to its customers']];
 const art = k => ART.find(([r]) => r.test(k))?.[1] || 'text';
 
 // entwurf: Übersetzungen des ersten Modells, die das zweite prüft und ausbessert

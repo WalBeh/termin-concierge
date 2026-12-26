@@ -127,6 +127,12 @@ async function fuellen(z, g) {
   await op('secret', { name: 'resend', value: 're_vorschau_lokal' }); await op('cfg', { set: { mail: { from: 'termine@vorschau.test' } } }); await op('mailTest');
   // Was ein älterer Stand noch nicht kann, fehlt dort einfach
   const versuch = async f => { try { await f(); } catch (e) { sag('  Ein Teil der Testdaten fehlt: ' + e.message); } };
+  // Titelbild, Porträt und Text für die Designs „Persönlich“ und „Kräftig“ (ab 2.29). Die Bilder sind gezeichnet und zeigen niemanden.
+  await versuch(async () => {
+    const v = await ruf('/api/admin'); if (v.cfg.look.titel === undefined) return;
+    for (const art of ['titel', 'portrait']) await op('foto', { art, daten: 'data:image/jpeg;base64,' + readFileSync(join(z.app, 'vorschau-bilder', art + '.jpg'), 'base64') });
+    await op('cfg', { set: { salon: { ueber: 'Seit 2009 schneide ich Haare in der Musterstraße, meistens allein und immer mit Zeit für ein Gespräch. Kaffee gibt es auch.' } } });
+  });
   // Eigene Angebote in allen mitgelieferten Sprachen (ab 2.28)
   await versuch(async () => {
     const v = await ruf('/api/admin'), neu = (id, name, icon, price, info = '') => ({ id, name, icon, price, info, ort: 'hier' }); if (v.cfg.uebersetzen === undefined) return;
@@ -202,6 +208,11 @@ async function fuellen(z, g) {
       for (let w = 1; w <= n; w++) await op('testBesuch', { name, phone: nummer && '+49 ' + nummer, d: T.add(T.weekOf(heute), wd - 1 - 7 * w), s, svc });
   });
   await versuch(() => op('block', { from: tage[2], s: 720, e: 780, titel: 'Mittagessen' }));
+  // Für den Kalender der Kunden: ein Tag, an dem nur am Ende noch etwas frei ist, und danach ein voller Tag
+  await versuch(async () => {
+    const spaeter = []; for (let d = T.add(tage[3], 1); spaeter.length < 2; d = T.add(d, 1)) if (T.hours(d)) spaeter.push(d);
+    for (const [i, d] of spaeter.entries()) { const [auf, zu] = T.hours(d); await op('block', { from: d, s: auf, e: i ? zu : zu - 75, titel: 'Schulung' }); }
+  });
 }
 
 let proc, post;

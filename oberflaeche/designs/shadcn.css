@@ -7,7 +7,7 @@
   --destructive: #c2262d; --destructive-foreground: #fff; --border: oklch(0.905 0 0); --input: oklch(0.8 0 0); --ring: var(--primary);
   --gut: #17734a; --gut-flaeche: #e6f5ed; --warnung: #7d4a00; --warnung-flaeche: #fdf1da; --zu: oklch(0.87 0 0);
 }
-.dark, .dark[data-design='shadcn'] {
+.dark, .dark[data-design='shadcn'], .dark [data-design='shadcn'] {
   --background: oklch(0.145 0 0); --foreground: oklch(0.985 0 0); --card: oklch(0.19 0 0); --card-foreground: oklch(0.985 0 0); --popover: oklch(0.21 0 0); --popover-foreground: oklch(0.985 0 0);
   --primary: var(--betrieb-dunkel, #7389db); --primary-foreground: var(--betrieb-dunkel-schrift, #0a0a0a);
   --secondary: oklch(0.269 0 0); --secondary-foreground: oklch(0.985 0 0); --muted: oklch(0.255 0 0); --muted-foreground: oklch(0.74 0 0); --accent: oklch(0.29 0 0); --accent-foreground: oklch(0.985 0 0);

@@ -14,7 +14,7 @@ Nach der [Installation](/docs/betrieb/installation/) bekommst du einen Einrichtu
 5. **Öffnungszeiten.** Nur darin können Kunden buchen.
 6. **Aussehen.** Design, Farbe, Logo.
 7. **E-Mail an Kunden.** Freiwillig, geht auch später.
-8. **Bereit!** Online-Buchung einschalten oder die App zuerst nur für dich benutzen.
+8. **Bereit!** Link und QR-Code für deine Kunden, eine Probebuchung, und dann die Online-Buchung einschalten oder die App zuerst nur für dich benutzen.
 
 Jeder Schritt wird sofort gespeichert. Ab Schritt 2 kannst du mit „Einrichtung später fertig machen“ aufhören, der Rest steht dann unter „Einstellungen“.
 
@@ -41,7 +41,7 @@ Schalter gelten sofort. Bei Eingabefeldern tippst du auf „Speichern“. Vergis
 - **Fehlt noch etwas?** Oben im Kalender und in den Einstellungen zeigt ein gelber Hinweis, was noch offen ist.
 - **Impressum und Datenschutz** entstehen aus deinen Angaben. Beides sind Entwürfe. Lass sie prüfen, zum Beispiel bei deiner Kammer.
 - **Arztpraxen:** Schon die Art eines Termins kann ein Gesundheitsdatum sein. Klär das vor dem Start.
-- **Probebuchung:** Öffne die Kundenseite und buch einmal selbst.
+- **Probebuchung:** Unter „Einstellungen“, „Online-Buchung“ buchst du einmal wie ein Kunde. Oben steht „Nur ein Test“. Es entsteht kein Termin, und niemand bekommt eine Nachricht. Das geht auch, solange die Online-Buchung aus ist.
 
 ## Am Handy
 

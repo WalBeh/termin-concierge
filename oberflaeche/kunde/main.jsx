@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ConciergeBell, Phone } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Phone } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -11,7 +11,9 @@ import { Marke } from '@/components/piktogramm';
 import { ThemaKnopf } from '@/components/thema';
 import { api, jetzt, uhr, useLaden, useLeitung, useTakt } from '@/lib/server';
 import { zeigeLook } from '@/lib/look';
+import { designZu } from '@/designs';
 import { cn, geld } from '@/lib/utils';
+import { AUFTAKT } from './auftakt.jsx';
 import { Kontakt } from './kontakt.jsx';
 import { MeineTermine, useMeine } from './mein.jsx';
 import { Buchen } from './buchen.jsx';
@@ -19,7 +21,11 @@ import { T, angebot, kiHinweis, macheT } from './sprache.js';
 import { Gesendet, MeinTermin } from './termin.jsx';
 import { Gewaehlt, Kalender, Leistungen, Wann, Wieder } from './zeiten.jsx';
 
-const LEER = { name: '', phone: '', email: '', adr: '', felder: {}, prod: {}, via: 'wa', okwa: false, pay: 'card', code: '', ok1: false, ok2: false, wait: false, wieder: false, wmail: '', merken: false, bot: '' };
+const LEER = { name: '', phone: '', email: '', adr: '', felder: {}, prod: {}, via: 'wa', okwa: false, pay: 'card', code: '', ok1: false, ok2: false, bot: '' };
+// Probebuchung aus der Verwaltung. Gilt nur für diesen Tab und bleibt dort auch nach dem Neuladen, damit aus der Probe nie eine echte Buchung wird.
+const PROBE = (() => { try { if (location.hash === '#probe') { sessionStorage.setItem('probe', '1'); history.replaceState(null, '', '/'); } return sessionStorage.getItem('probe') === '1'; } catch { return false; } })();
+const probeEnde = () => { try { sessionStorage.removeItem('probe'); } catch {} location.replace('/admin'); };
+const Probe = () => <div data-slot="probe" className="sticky top-0 z-20 bg-foreground text-background dark:bg-muted dark:text-foreground"><div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2 text-sm"><p><b>Nur ein Test.</b> Es entsteht kein Termin, und niemand bekommt eine Nachricht.</p><button type="button" className="min-h-11 shrink-0 font-semibold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={probeEnde}>Beenden</button></div></div>;
 const tokenAus = () => location.hash.match(/^#t=([\w-]{20,40})$/)?.[1] || null;
 // Links aus der Erinnerung an den nächsten Termin: #wieder und #buchen nennen Angebot, Tag und Minute, #aus meldet ab.
 // #angebot=… ist der eigene Link eines Angebots, den der Betrieb verteilt
@@ -32,11 +38,12 @@ const useHandy = () => useSyncExternalStore(f => { schmal.addEventListener('chan
 const gemerkt = () => { try { return localStorage.getItem('sprache') || 'auto'; } catch { return 'auto'; } };
 
 function App() {
-  const { stand: st, setStand, fehler, laden } = useLaden('/state');
+  const { stand, setStand, fehler, laden } = useLaden('/state'), st = useMemo(() => PROBE && stand ? { ...stand, web: true, neu: false } : stand, [stand]), [probe, setProbe] = useState(null);
+  useEffect(() => { if (PROBE) api('/probe').catch(e => e.status === 401 && probeEnde()); }, []);
   useLeitung('/api/live', m => m ? (uhr(m.ts), setStand(m)) : laden()); useTakt();
   const [wahl, setWahl] = useState(gemerkt), [texte, setTexte] = useState(null), [token, setToken] = useState(tokenAus), [link, setLink] = useState(linkAus), [svc, setSvc] = useState(() => lage().svc), [schritt, setSchritt] = useState(() => lage().schritt), [tag, setTag] = useState(() => lage().tag), handy = useHandy(), [wunsch, setWunsch] = useState(null), [um, setUm] = useState(null), [knapp, setKnapp] = useState(false), [seite, setSeite] = useState('kalender'), [zeit, setZeit] = useState(null), [halten, setHalten] = useState(null), [form, setForm] = useState(LEER), [gesendet, setGesendet] = useState(null), [runde, neu] = useState(0);
   const wartet = useRef(false), lauf = useRef(0), hid = useRef(history.state?.hid), verlauf = useRef(null);
-  const daheim = !token && !link?.aus && !gesendet && !zeit, meine = useMeine(daheim ? st : null, runde);
+  const daheim = !token && !link?.aus && !gesendet && !probe && !zeit, meine = useMeine(daheim && !PROBE ? st : null, runde);
   useEffect(() => { let da = true; api('/sprache/' + wahl).then(x => da && setTexte(x), () => {}); return () => { da = false; }; }, [wahl, st?.sv]);
   useEffect(() => { history.scrollRestoration = 'manual'; const f = () => verlauf.current?.(); addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []); // kommt auch, wenn sich nur der Teil nach # ändert
   const lang = texte?.code || 'de', t = useMemo(() => macheT(texte?.texte), [texte]);
@@ -61,10 +68,10 @@ function App() {
   const gehe = (x, ersetzen) => { const alt = history.state || {}; history[ersetzen ? 'replaceState' : 'pushState']({ ...alt, zeit: undefined, hid: undefined, von: ersetzen ? alt.von : alt.schritt || 'angebot', ...x }, '', '/'); setze(x); };
   const zurueck = ziel => history.state?.von === ziel ? history.back() : gehe({ schritt: ziel, von: null }, true);
   const frei = () => { if (halten?.hid) api('/unhold', { hid: halten.hid }).catch(() => {}); setHalten(null); setZeit(null); };
-  const heim = () => { lauf.current++; frei(); if (location.hash || zeit || gesendet || (handy && stufe !== 'angebot')) history.pushState({ schritt: 'angebot' }, '', '/'); setSchritt('angebot'); setToken(null); setLink(null); setGesendet(null); scrollTo(0, 0); };
+  const heim = () => { lauf.current++; frei(); if (location.hash || zeit || gesendet || probe || (handy && stufe !== 'angebot')) history.pushState({ schritt: 'angebot' }, '', '/'); setSchritt('angebot'); setToken(null); setLink(null); setGesendet(null); setProbe(null); scrollTo(0, 0); };
   // Zurück, vor oder ein persönlicher Link: zeigen, was zu diesem Eintrag gehört
   verlauf.current = () => {
-    const x = history.state || {}, ziel = tokenAus(), l = linkAus(), amFormular = !!zeit; lauf.current++; frei(); setToken(ziel); setLink(l); setGesendet(null); setKnapp(false);
+    const x = history.state || {}, ziel = tokenAus(), l = linkAus(), amFormular = !!zeit; lauf.current++; frei(); setToken(ziel); setLink(l); setGesendet(null); setProbe(null); setKnapp(false);
     if (ziel || l) return scrollTo(0, 0);
     setze(lage()); if (x.schritt === 'form') return waehle({ ...x.zeit, svc: x.svc }, true);
     if (amFormular && !handy) zuWann(); else scrollTo(0, 0);
@@ -74,7 +81,7 @@ function App() {
   async function waehle(x, nochmal) {
     if (wartet.current) return; wartet.current = true; const nr = lauf.current, neu = { svc: x.svc || leistung, tag: x.d }, zeit = { d: x.d, s: x.s };
     try {
-      const h = await api('/hold', { ...zeit, svc: neu.svc, hid: hid.current }); hid.current = h.hid;
+      const h = await api('/hold', { ...zeit, svc: neu.svc, hid: hid.current, ...(PROBE ? { probe: true } : {}) }); hid.current = h.hid;
       if (nr !== lauf.current) { if (h.hid) api('/unhold', { hid: h.hid }).catch(() => {}); return; } // inzwischen woanders
       if (!nochmal) gehe(neu, true); gehe({ schritt: 'form', zeit, hid: h.hid }, nochmal); setSchritt(lage().schritt); setHalten(h); setZeit(zeit); setKnapp(false); scrollTo(0, 0);
     } catch (e) { if (nr !== lauf.current) return; if (e.daten?.taken) return zuSpaet(x); if (nochmal) gehe({ schritt: lage().schritt, von: null }, true); toast.error(c.fehler(e)); } finally { wartet.current = false; }
@@ -90,26 +97,28 @@ function App() {
   const vergessen = async () => { await api('/last', { alles: true }).catch(() => {}); neu(n => n + 1); toast(t('wieder.geloescht')); };
   // Der Betrieb hat die Leistung abgeschaltet, während das Formular offen war: nie still auf eine andere wechseln
   if (zeit && svc !== leistung) return <Weg onWeg={() => { loslassen(); toast.error(t('fehler.leistung')); }} />;
-  let inhalt;
+  const design = designZu(st.look.design); c.gross = design.id === 'kraeftig'; let inhalt, auftakt;
   if (link?.aus) inhalt = <Abmelden schluessel={link.aus} c={c} onHome={heim} />;
   else if (token) inhalt = <MeinTermin key={token} token={token} c={c} onHome={heim} onWieder={b => { heim(); gehe({ schritt: 'tag', von: null, svc: T.svc(b.svc) ? b.svc : svc, tag: null }, true); const r = T.svc(b.svc)?.rhythmus; setUm({ d: r ? T.wiederAm(b.d, r) : T.add(b.d, 35), s: b.s }); setWunsch(null); setSeite('schnell'); zuWann(); }} />;
-  else if (gesendet) inhalt = <Gesendet b={gesendet} c={c} onHome={heim} />;
-  else if (zeit) inhalt = <Buchen c={c} zeit={zeit} svc={leistung} halten={halten} form={form} setForm={setForm} onZurueck={loslassen} onWeg={zuSpaet}
+  else if (gesendet) inhalt = <Gesendet b={gesendet} c={c} probe={probe} onWeiter={() => { setGesendet(null); scrollTo(0, 0); }} onHome={heim} />;
+  else if (probe) inhalt = <MeinTermin probe={probe} c={c} onHome={heim} onWieder={heim} />;
+  else if (zeit) inhalt = <Buchen c={c} probe={PROBE} zeit={zeit} svc={leistung} halten={halten} form={form} setForm={setForm} onZurueck={loslassen} onWeg={zuSpaet}
     onAbgelaufen={() => { loslassen(); toast(t('buchung.abgelaufen')); }}
-    onFertig={(r, b) => { setForm(f => ({ ...LEER, name: f.name, phone: f.phone, email: f.email, adr: f.adr, via: f.via })); setZeit(null); setHalten(null); if (r.token) { history.replaceState(null, '', '/#t=' + r.token); setToken(r.token); } else { history.replaceState({ schritt: 'gesendet' }, '', '/'); setGesendet(b); } scrollTo(0, 0); }} />;
+    onFertig={(r, b) => { setForm(f => ({ ...LEER, name: f.name, phone: f.phone, email: f.email, adr: f.adr, via: f.via })); setZeit(null); setHalten(null); if (r.probe) { setProbe(r.probe); history.replaceState({ schritt: 'gesendet' }, '', '/'); if (r.st === 'verify') setGesendet(b); } else if (r.token) { history.replaceState(null, '', '/#t=' + r.token); setToken(r.token); } else { history.replaceState({ schritt: 'gesendet' }, '', '/'); setGesendet(b); } scrollTo(0, 0); }} />;
   else {
-    const s = T.svc(leistung), anfang = ['alles', da.length > 1 ? 'angebot' : 'tag'].includes(stufe);
+    const s = T.svc(leistung), anfang = ['alles', da.length > 1 ? 'angebot' : 'tag'].includes(stufe), Auftakt = anfang && AUFTAKT[design.auftakt];
+    if (Auftakt) auftakt = <Auftakt look={st.look} betrieb={st.salon.name} t={t} />;
     inhalt = (
       <div className={cn('grid min-w-0 grid-cols-1', anfang ? 'gap-9' : 'gap-5')}>
         <Fokus stufe={stufe} />
-        {anfang ? <div className="grid gap-1.5"><p className="flex items-center gap-2 font-medium text-primary"><ConciergeBell className="size-5" />{t(c.now.m < 660 ? 'start.gruss.morgen' : c.now.m < 1050 ? 'start.gruss.tag' : 'start.gruss.abend')}</p><h1 className="text-3xl leading-tight font-bold text-balance sm:text-4xl">{t('start.titel', { betrieb: st.salon.name })}</h1><p className="text-lg text-muted-foreground">{t('inhalt.slogan') || t('start.text')}</p></div> : <h1 className="sr-only">{t('start.titel', { betrieb: st.salon.name })}</h1>}
+        {auftakt ? null : anfang ? <div className="grid gap-1.5"><p className="text-muted-foreground">{t(c.now.m < 660 ? 'start.gruss.morgen' : c.now.m < 1050 ? 'start.gruss.tag' : 'start.gruss.abend')}</p><h1 className="text-3xl leading-tight font-bold text-balance sm:text-4xl">{t('start.titel', { betrieb: st.salon.name })}</h1>{t('inhalt.slogan') && <p className="text-lg text-muted-foreground">{t('inhalt.slogan')}</p>}</div> : <h1 className="sr-only">{t('start.titel', { betrieb: st.salon.name })}</h1>}
         {anfang && meine && !st.neu && <MeineTermine c={c} meine={meine} onVergessen={vergessen} />}
         {st.web && leistung ? <>
           {anfang && meine && <Wieder c={c} meine={meine} onPick={waehle} onVergessen={vergessen} />}
           {anfang && <Leistungen c={c} svc={leistung} setSvc={stufe === 'angebot' ? nimm : setSvc} tippen={stufe === 'angebot'} />}
           {!anfang && <Gewaehlt c={c} s={s} onAendern={stufe === 'tag' ? () => zurueck('angebot') : undefined} />}
           {kiHinweis(c) && <p data-slot="ki" className="-mt-2 text-xs text-muted-foreground">{kiHinweis(c)}</p>}
-          {stufe === 'uhrzeit' ? <section className="grid grid-cols-1 gap-3"><Button variant="ghost" className="-ml-3 justify-self-start" onClick={() => zurueck('tag')}><ArrowLeft />{t('wahl.anderertag')}</Button><Card><Kalender c={c} s={s} dur={s.plan} onPick={waehle} tag={tag} onTag={nimmTag} teil="zeiten" /></Card></section>
+          {stufe === 'uhrzeit' ? <section className="grid grid-cols-1 gap-3"><Button variant="ghost" className="-ml-3 justify-self-start" onClick={() => zurueck('tag')}><ArrowLeft />{t('wahl.kalender')}</Button><Card><Kalender c={c} s={s} dur={s.plan} onPick={waehle} tag={tag} onTag={d => gehe({ tag: d }, true)} teil="zeiten" /></Card></section>
             : stufe !== 'angebot' && <Wann c={c} s={s} dur={s.plan} wunsch={wunsch} setWunsch={v => { setWunsch(v); setUm(null); setKnapp(false); }} um={um} knapp={knapp} seite={seite} setSeite={setSeite} onPick={waehle} tag={tag} onTag={nimmTag} teil={handy ? 'tage' : undefined} />}
         </> : <Alert><Phone /><AlertTitle>{t(st.neu ? 'start.neu' : 'start.aus')}</AlertTitle><AlertDescription>{st.salon.phone ? <>{t('start.anrufen')} <a className="text" href={'tel:' + st.salon.phone.replace(/\s/g, '')}>{st.salon.phone}</a></> : t('start.spaeter')}</AlertDescription></Alert>}
         {!st.neu && <Kontakt c={c} svc={svc} vorname={form.name} />}
@@ -117,9 +126,11 @@ function App() {
   }
   return (
     <div className="flex min-h-dvh flex-col">
+      {PROBE && <Probe />}
       <header data-slot="kopf" className="border-b"><div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2.5">
-        <button type="button" onClick={heim} aria-label={`${st.salon.name}, ${t('app.start')}`} className="min-w-0 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><Marke look={st.look} name={st.salon.name} /></button>
-        <div className="flex shrink-0 items-center"><Sprachen liste={st.sprachen} lang={lang} setze={sprache} t={t} /><ThemaKnopf t={t} /></div></div></header>
+        <button type="button" onClick={heim} aria-label={`${st.salon.name}, ${t('app.start')}`} className="min-w-0 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"><Marke look={st.look} name={st.salon.name} className={auftakt && 'sr-only'} /></button>
+        <div className="flex shrink-0 items-center"><Sprachen liste={st.sprachen} lang={lang} setze={sprache} t={t} />{!design.immerDunkel && <ThemaKnopf t={t} />}</div></div></header>
+      {auftakt}
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">{inhalt}</main>
       <footer className="border-t"><div className="mx-auto flex max-w-4xl flex-wrap gap-x-5 gap-y-1 px-4 py-6 text-sm text-muted-foreground">{st.salon.street && <span>{st.salon.name}, {st.salon.street}, {st.salon.city}</span>}<a className="underline underline-offset-4" href="/impressum">{t('app.impressum')}</a><a className="underline underline-offset-4" href="/datenschutz">{t('app.datenschutz')}</a></div></footer>
       <Toaster />

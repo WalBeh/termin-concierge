@@ -202,7 +202,13 @@ try {
     await gut(sichern(rest)); a.equal((await fetch(U + url)).status, 404, 'mit dem Angebot verschwindet das Bild');
     await gut(sichern(vorher));
   }
-  a.equal((await op('logo', { daten: 'data:image/svg+xml;base64,AAAA' })).s, 400); await gut(op('logo', { daten: 'data:image/png;base64,iVBORw0KGgo=' })); a.equal((await fetch(U + '/api/logo')).headers.get('content-type'), 'image/png');
+  a.equal((await op('logo', { daten: 'data:image/svg+xml;base64,AAAA' })).s, 400); await gut(op('logo', { daten: 'data:image/png;base64,iVBORw0KGgo=' }));
+  // Titelbild, Porträt und Text für Designs mit eigenem Auftakt
+  a.equal((await op('foto', { art: 'cfg', daten: 'data:image/png;base64,iVBORw0KGgo=' })).s, 400); a.equal((await op('foto', { art: 'titel', daten: 'data:image/svg+xml;base64,AAAA' })).s, 400); a.equal((await fetch(U + '/api/foto/titel')).status, 404);
+  for (const art of ['titel', 'portrait']) await gut(op('foto', { art, daten: 'data:image/png;base64,iVBORw0KGgo=' })); await gut(op('cfg', { set: { look: { titelPos: 170 }, salon: { ueber: 'x'.repeat(600) } } }));
+  { const s = (await req('/api/state')).j; a.ok(s.look.titel && s.look.portrait && s.look.logo); a.equal(s.look.titelPos, 100); a.equal(s.salon.ueber.length, 500); a.equal((await req('/api/sprache/' + s.sprache)).j.texte['inhalt.ueber'].length, 500); }
+  a.equal((await fetch(U + '/api/foto/titel')).headers.get('content-type'), 'image/png'); await gut(op('foto', { art: 'titel' })); a.equal((await fetch(U + '/api/foto/titel')).status, 404); a.equal((await req('/api/state')).j.look.titel, 0); await gut(op('cfg', { set: { salon: { ueber: '' } } }));
+  a.equal((await fetch(U + '/api/logo')).headers.get('content-type'), 'image/png');
 
   // Eigene Zeiten: frei wählbar, mehrere Tage, wiederholt. Kunden sehen nur „belegt“, nie den Grund.
   { let mo = T.add(tag, 21); while (T.wd(mo) !== 1 || !T.hours(mo)) mo = T.add(mo, 1); const eigene = async () => (await verwaltung()).rows.filter(x => x.src === 'priv'), vorher = (await eigene()).length;
@@ -404,6 +410,20 @@ try {
     // Über WhatsApp gebucht: Die Adresse gilt nur für die Erinnerung. Ohne Häkchen oder ohne Angebot wird nichts gemerkt.
     a.equal((await req('/api/book', kunde(20, T.add(d, 7), 600, { wieder: true, wmail: 'quatsch' }), { from: '10.60.1.1' })).j.field, 'wmail');
     let k = await buche(20, { wieder: true, wmail: 'Anna@Test.at' }); a.deepEqual([k.email, k.wieder.email], ['', 'anna@test.at']); a.equal((await zeile(k.token)).msg.steht, 'offen', 'Bestätigung bleibt bei WhatsApp'); a.equal((await gut(req('/api/t/' + k.token))).wieder, true);
+    { // Freiwilliges erst nach dem Buchen: früher kommen und erinnern
+      const w = await buche(26), pfad = `/api/t/${w.token}`, v = await gut(req(pfad)); a.deepEqual([v.mehr, v.wait, v.wieder], [{ frueher: true, erinnern: true, mail: false }, false, false]);
+      a.equal((await gut(req(pfad + '/wunsch', { wait: true }))).wait, true); a.equal((await zeile(w.token)).wait, true); a.equal((await gut(req(pfad + '/wunsch', { wait: false }))).wait, false);
+      a.equal((await req(pfad + '/wunsch', { wieder: true, wmail: 'quatsch' })).j.field, 'wmail'); a.equal((await zeile(w.token)).wieder, undefined);
+      const e = await gut(req(pfad + '/wunsch', { wieder: true, wmail: 'Finn@Test.at' })); a.deepEqual([e.wieder, e.mehr.erinnern], [true, false]); a.deepEqual([(await zeile(w.token)).wieder.email, (await zeile(w.token)).email], ['finn@test.at', '']);
+      await gut(op('cancel', { id: w.id })); a.equal((await req(pfad + '/wunsch', { wait: true })).s, 409, 'abgesagt');
+    }
+    { // Probebuchung: nur angemeldet, auch bei ausgeschalteter Online-Buchung, und es bleibt nichts zurück
+      const AD = { admin: true }, d = naechster(), x = { ...kunde(27, d, 600), probe: true }, stand = async () => (await verwaltung()).rows.length, vorher = await stand(), nachrichten = post.length, ohne = p => fetch(U + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: U }, body: JSON.stringify(x) });
+      a.equal((await fetch(U + '/api/probe')).status, 401); for (const p of ['/api/hold', '/api/book']) a.equal((await ohne(p)).status, 401, p);
+      await gut(op('cfg', { set: { web: false } })); a.equal((await req('/api/book', { ...x, probe: false })).s, 403); await gut(req('/api/probe', null, AD)); a.equal((await gut(req('/api/hold', x, AD))).hid, null);
+      const r = await gut(req('/api/book', x, AD)); a.deepEqual([r.probe.d, r.probe.s, r.token], [d, 600, undefined]); a.equal((await req('/api/t/' + r.probe.token)).s, 404); a.equal((await req('/api/book', { ...x, phone: '1' }, AD)).j.field, 'phone', 'prüft wie echt');
+      a.deepEqual([await stand(), post.length], [vorher, nachrichten]); await gut(op('cfg', { set: { web: true } }));
+    }
     a.equal((await buche(21, { wmail: 'ohne@test.at' })).wieder, undefined, 'ohne Häkchen'); a.equal((await buche(22, { svc: 'bart', wieder: true, wmail: 'bart@test.at' })).wieder, undefined, 'Angebot ohne Erinnerung');
     await tagX(k.d); a((await zeile(k.token)).wieder, 'am Tag selbst noch nichts'); await tagX(T.add(k.d, 1)); a.equal((await zeile(k.token)).wieder, undefined); a.equal((await gut(req('/api/t/' + k.token))).wieder, true, 'vorgemerkt');
     // Zu früh, ausgeschaltet, dann genau eine
@@ -430,7 +450,9 @@ try {
       await gut(op('kundeLoeschen', { email: 'dora@test.at', ids: [g.id], gesehen: [g.id] })); a.equal((await gut(op('kundeSuche', { email: 'dora@test.at' }))).erinnerungen.length, 0); }
     // Übliche Zeiten: zweimal am selben Wochentag um 15 Uhr, also schlägt die E-Mail den wieder vor. Danach bleiben nur Wochentag und Uhrzeit.
     { const zeiten = async q => (await gut(op('kundeSuche', q))).erinnerungen, um3 = async (d, x = {}) => { const r = await gut(req('/api/book', kunde(38, d, 900, x), { from: `10.60.2.${++nr}` })), b = await zeile(r.token); if (b.st === 'req') await gut(op('confirm', { id: b.id })); return b; }, ja = { wieder: true, wmail: 'emil@test.at' }, q = { email: 'emil@test.at' };
-      const d1 = naechster(), d2 = T.add(d1, 7); await um3(d1, ja); const b2 = await um3(d2, ja); await tagX(T.add(d2, 1)); await tagX(T.add(d2, 7)); await bis(() => mails('emil@test.at').length); const [m] = mails('emil@test.at'), l = [...m.text.matchAll(/#buchen=herren\.(\S+)\.(\d+)/g)]; a.match(m.text, /auch deine übliche:/); a(l.some(x => x[1] === T.add(d2, 7) && x[2] === '900'), m.text); a.equal(l.length, 3);
+      // Vier Wochen hintereinander derselbe Wochentag um 15 Uhr: ohne Feiertag, noch frei und innerhalb der acht Wochen, die online buchbar sind
+      const voll = (await verwaltung()).rows.filter(b => T.active(b) && b.s < 960 && b.s + T.span(b) > 900).map(b => b.d), frei15 = x => T.hours(x) && T.wd(x) <= 5 && !voll.includes(x);
+      let d1 = T.add(T.wien(Date.now()).d, 6); while (![0, 7, 14, 21].every(n => frei15(T.add(d1, n)))) d1 = T.add(d1, 1); const d2 = T.add(d1, 7); await um3(d1, ja); const b2 = await um3(d2, ja); await tagX(T.add(d2, 1)); await tagX(T.add(d2, 7)); await bis(() => mails('emil@test.at').length); const [m] = mails('emil@test.at'), l = [...m.text.matchAll(/#buchen=herren\.(\S+)\.(\d+)/g)]; a.match(m.text, /auch deine übliche:/); a(l.some(x => x[1] === T.add(d2, 7) && x[2] === '900'), m.text); a.equal(l.length, 3);
       await bis(async () => (await zeiten(q)).every(w => !w.email)); let [g] = await zeiten(q); { const t = (await gut(op('kundeFinden', { q: q.email }))).treffer[0]; a.deepEqual([t.name, t.phone, t.namen, t.anzahl, t.gewohnt], ['Test Kunde38', '066412345' + 38, [], 2, true]); } a.deepEqual([g.zeiten, g.email, g.d], [[[T.wd(d1), 900]], undefined, undefined]); a(!(await gut(req('/api/t/' + b2.token))).wieder, 'E-Mail ist verschickt');
       // Bucht der Kunde nicht mehr, ist nach dem Rhythmus plus 30 Tagen alles weg
       await tagX(T.add(d2, 40)); a.equal((await zeiten(q)).length, 1); await tagX(T.add(d2, 41)); a.equal((await zeiten(q)).length, 0); { const l = (await gut(op('kundeSuche', { phone: '066412345' + 38 }))).termine.map(x => x.id); a.equal(l.length, 2); await gut(op('kundeLoeschen', { phone: '066412345' + 38, ids: l, gesehen: l })); }

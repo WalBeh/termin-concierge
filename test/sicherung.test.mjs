@@ -11,7 +11,7 @@ let A, B;
 try {
   A = await installation(8797);
   await A.gut(A.op('branche', { branche: 'friseur' })); await A.gut(A.op('cfg', { set: { salon: { name: 'Salon Test', phone: '05572 1' }, web: true, setup: 9, sicher: 10, concierge: { an: true, phone: '0664 7776665' } } }));
-  { const { services } = (await A.verwaltung()).cfg; await A.gut(A.op('cfg', { set: { services: services.map((s, i) => i ? s : { ...s, bildNeu: { gross: PNG, klein: PNG } }) } })); } await A.gut(A.op('logo', { daten: PNG }));
+  { const { services } = (await A.verwaltung()).cfg; await A.gut(A.op('cfg', { set: { services: services.map((s, i) => i ? s : { ...s, bildNeu: { gross: PNG, klein: PNG } }) } })); } await A.gut(A.op('logo', { daten: PNG })); for (const art of ['titel', 'portrait']) await A.gut(A.op('foto', { art, daten: PNG }));
   T.configure((await A.verwaltung()).cfg);
   const heute = T.wien(Date.now()).d, [d, d2] = Array.from({ length: 21 }, (_, i) => T.add(heute, i + 6)).filter(x => T.hours(x) && T.wd(x) < 6), s = T.hours(d)[0], kunde = (n, d, s, x) => ({ d, s, svc: 'bart', name: G + ' ' + n, phone: '066444433' + n, via: 'wa', lang: 'de', ...x });
   // Ein bestätigter Termin mit Link, eine offene Anfrage, eigene Zeit, gemerkte Zeiten, eine Sperre und ein übersetzter Text
@@ -54,7 +54,7 @@ try {
   a.equal(b.msg.steht, 'offen', 'eine unverschickte Nachricht wartet auf den Betrieb'); a.match(b.err, /War beim Sichern/); { const x = v.rows.find(x => x.token === offen.token); a.equal(x.st, 'req'); a(x.until > Date.now() + 24 * 36e5, 'offene Anfragen bekommen eine neue Frist'); }
   // Gemerkte Zeiten, Sperre, Concierge, Einstellungen, Texte und Bilder
   a.deepEqual(v.stamm.map(({ id, ...k }) => k), vorher.stamm.map(({ id, ...k }) => k)); a.equal(v.stamm.length, 1); a.deepEqual([v.stamm[0].name, v.stamm[0].v, v.stamm[0].je, v.stamm[0].zeiten], [name, 2, { herren: { takt, d: T.add(heute, -40), s: 720 } }, [[T.wd(T.add(heute, -40)), 720, 'herren']]], 'Zustimmung, Rhythmus und Zeiten je Angebot sind mit umgezogen'); a.deepEqual(v.cfg.sperrliste, vorher.cfg.sperrliste); a.deepEqual({ ...v.cfg, web: 0, base: 0 }, { ...vorher.cfg, web: 0, base: 0 }); a.equal(v.cfg.base, B.U, 'Links tragen die Adresse der neuen Installation');
-  a.equal(v.abo.split('/').at(-1), vorher.abo.split('/').at(-1), 'das Kalender-Abo gilt weiter'); a.equal((await B.gut(B.req('/api/sprache/de'))).texte['app.start'], 'Heim'); a.deepEqual((await Promise.all(['/api/logo', '/api/bild/' + v.cfg.services[0].id].map(p => B.req(p)))).map(r => [r.s, r.h.get('content-type')]), Array(2).fill([200, 'image/png']));
+  a.equal(v.abo.split('/').at(-1), vorher.abo.split('/').at(-1), 'das Kalender-Abo gilt weiter'); a.equal((await B.gut(B.req('/api/sprache/de'))).texte['app.start'], 'Heim'); a.deepEqual((await Promise.all(['/api/logo', '/api/foto/titel', '/api/foto/portrait', '/api/bild/' + v.cfg.services[0].id].map(p => B.req(p)))).map(r => [r.s, r.h.get('content-type')]), Array(4).fill([200, 'image/png']));
   // Passwort und fremde Schlüssel sind die der neuen Installation. Es geht nichts von selbst raus.
   a.deepEqual([v.has.resend, v.on.mail, v.cfg.web], [false, false, false]); a.equal((await B.req('/api/book', kunde(13, d2, s + 60))).s, 403, 'Online-Buchung bleibt aus, bis der Betrieb sie einschaltet');
   // Kennungen, die am alten APP_SECRET hängen: der Kunde ist wiederzuerkennen, und schon verschickte Abmeldelinks gelten

@@ -39,7 +39,6 @@ flagge: ro
 - start.gruss.morgen: Bună dimineața!
 - start.gruss.tag: Bună ziua și bine ați venit!
 - start.gruss.abend: Bună seara!
-- start.text: Spuneți-ne pe scurt ce doriți. De rest ne ocupăm noi.
 - start.aus: Momentan nu primim programări online.
 - start.anrufen: Sunați-ne, vă ajutăm cu plăcere:
 - start.spaeter: Reveniți în curând.
@@ -72,9 +71,7 @@ flagge: ro
 - wahl.wann: Când vi se potrivește?
 - wahl.tipp: Propunerea noastră pentru dvs.
 - wahl.tipp.ja: Mi se potrivește
-- wahl.tipp.sonst: Sau alegeți în liniște:
 - wahl.vorschlaege: Propuneri
-- wahl.anderertag: Altă zi
 - wahl.kalender: Calendar
 - wahl.wunsch: Ora dorită, cu cuvintele dvs.
 - wahl.beispiel: de ex. vineri după serviciu
@@ -112,16 +109,18 @@ flagge: ro
 
 ## Kalender
 
-- kalender.viel: multe locuri
-- kalender.wenig: puține locuri
 - kalender.voll: complet
 - kalender.zu: închis
 - kalender.zeiten: ore libere: {n}
 - kalender.keine: nicio oră liberă
+- kalender.tag.noch: încă {n}
+- kalender.tag.voll: plin
 - kalender.vor: Luna precedentă
 - kalender.nach: Luna următoare
-- kalender.balken: Bara arată ziua de dimineața până seara. Partea colorată este liberă.
-- kalender.waehlen: Alegeți o zi ca să vedeți orele libere.
+- kalender.woche.vor: Săptămâna precedentă
+- kalender.woche.nach: Săptămâna următoare
+- kalender.leer: Din păcate aici nu este nimic liber.
+- kalender.naechster: Cea mai apropiată zi liberă: {tag}
 - tageszeit.vormittag: Dimineața
 - tageszeit.nachmittag: După-amiaza
 - tageszeit.abend: Seara
@@ -129,7 +128,6 @@ flagge: ro
 ## Kontakt
 
 - kontakt.frage: Nu găsiți nimic potrivit?
-- kontakt.text: Scrieți-ne și găsim o soluție.
 - kontakt.knopf: Scrieți-ne
 - kontakt.titel: Cum vă putem ajuta?
 - kontakt.hinweis: Se deschide WhatsApp sau programul de e-mail cu textul gata scris. Mai trebuie doar să atingeți Trimite.
@@ -143,7 +141,6 @@ flagge: ro
 ## Buchung
 
 - buchung.titel: Bună alegere!
-- buchung.text: Mai avem nevoie doar de câteva date.
 - buchung.andere: Altă oră
 - buchung.reserviert: Vă păstrăm ora încă
 - buchung.abgelaufen: Cele 10 minute au trecut, așa că ora este din nou liberă. Nicio problemă, alegeți din nou.
@@ -183,11 +180,12 @@ flagge: ro
 - buchung.zahlen: Rezervare cu obligație de plată, {preis}
 - buchung.einloesen: Rezervați cu voucher
 - buchung.daten: Folosim datele dvs. doar pentru această programare.
-- buchung.daten.wieder: Folosim datele dvs. doar pentru această programare și, dacă bifați, pentru a vă aminti de următoarea.
 
 ## Mein Termin
 
-- termin.steht: Pe curând, {name}!
+- termin.steht: Ne vedem {tag}, {name}!
+- termin.wunsch: Mai doriți ceva?
+- termin.wunsch.ja: Salvați
 - termin.steht.text: Totul este gata, vă așteptăm cu drag.
 - termin.anfrage: Vă mulțumim, am primit solicitarea dvs.
 - termin.anfrage.text: Programarea este stabilită imediat ce {betrieb} o confirmă.

@@ -7,6 +7,8 @@ export const tagText = (b, now, lang) => `${T.dayName(b.d, now, lang)}, ${T.date
 export const wann = (b, c) => `${tagText(b, c.now, c.lang)}, ${c.t('zeit.uhr', { zeit: T.hm(b.s) })}`;
 // Immer mit Wochentag und Datum, für Zeiten mitten im Satz
 export const fest = (b, c) => `${T.dayName(b.d, { d: '2000-01-01' }, c.lang)}, ${T.dateText(b.d, c.lang)}, ${c.t('zeit.uhr', { zeit: T.hm(b.s) })}`;
+// Mitten im Satz, zum Beispiel „Dienstag, 12. Jänner“
+export const langerTag = (d, lang) => { const o = { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }; return new Intl.DateTimeFormat(T.LOC(lang, o), o).format(T.toDate(d)); };
 // Namen, die der Betrieb vergeben hat, in der Sprache des Kunden
 export const name = (c, b) => c.t('inhalt.leistung.' + (b.svc || b.id)) || b.sname || b.name;
 // Dezenter Hinweis, sobald in dieser Sprache etwas von der KI übersetzt ist

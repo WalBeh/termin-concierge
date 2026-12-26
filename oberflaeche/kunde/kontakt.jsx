@@ -1,5 +1,5 @@
 // Wer nichts Passendes findet, schreibt dem Betrieb direkt. Die Nachricht geht über WhatsApp oder das eigene Mailprogramm, hier wird nichts gespeichert.
-import { ConciergeBell, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -16,8 +16,7 @@ export function Kontakt({ c, svc, vorname = '' }) {
   const pruefe = e => { const k = f.name.trim().length < 2 ? 'name' : f.text.trim().length < 3 ? 'text' : null; if (!k) return; e.preventDefault(); setFehlt(k); box.current?.querySelector(k === 'name' ? 'input' : 'textarea')?.focus(); };
   const wege = [nummer && [MessageCircle, 'WhatsApp', `https://wa.me/${nummer.slice(1)}?text=${encodeURIComponent(text)}`, { target: '_blank', rel: 'noopener' }], a.email && [Mail, t('buchung.email'), `mailto:${encodeURIComponent(a.email).replace('%40', '@')}?subject=${encodeURIComponent(t('kontakt.betreff', { name: f.name.trim() }))}&body=${encodeURIComponent(text.replace(/\n/g, '\r\n'))}`, {}]].filter(Boolean);
   return <>
-    <div data-slot="kontakt" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border p-4"><p className="flex items-center gap-3"><ConciergeBell className="size-6 shrink-0 text-primary" /><span className="grid leading-snug"><b>{t('kontakt.frage')}</b><span className="text-muted-foreground">{t('kontakt.text')}</span></span></p>
-      <Button variant="outline" className="max-sm:w-full" onClick={() => setAuf(true)}><MessageCircle />{t('kontakt.knopf')}</Button></div>
+    <p data-slot="kontakt" className="flex flex-wrap items-center gap-x-2 text-muted-foreground">{t('kontakt.frage')}<Button variant="link" className="px-0" onClick={() => setAuf(true)}>{t('kontakt.knopf')}</Button></p>
     <Sheet open={auf} onOpenChange={setAuf}><SheetContent title={t('kontakt.titel')} description={wege.length ? t('kontakt.hinweis') : undefined} zu={t('app.schliessen')}>
       {wege.length > 0 && <div ref={box} className="grid gap-4">
         <Feld label={t('buchung.name')} autoComplete="name" maxLength={60} value={f.name} onChange={v => set({ name: v })} fehler={fehlt === 'name' && t('fehler.name')} />

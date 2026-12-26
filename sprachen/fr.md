@@ -39,7 +39,6 @@ flagge: fr
 - start.gruss.morgen: Bonjour !
 - start.gruss.tag: Bonjour et bienvenue !
 - start.gruss.abend: Bonsoir !
-- start.text: Dites-nous ce qu’il vous faut. Nous nous occupons du reste.
 - start.aus: Nous ne prenons pas de rendez-vous en ligne pour le moment.
 - start.anrufen: Appelez-nous, nous vous aidons volontiers :
 - start.spaeter: Revenez bientôt nous voir.
@@ -72,9 +71,7 @@ flagge: fr
 - wahl.wann: Quand cela vous convient-il ?
 - wahl.tipp: Notre proposition pour vous
 - wahl.tipp.ja: Cela me convient
-- wahl.tipp.sonst: Ou choisissez tranquillement :
 - wahl.vorschlaege: Propositions
-- wahl.anderertag: Autre jour
 - wahl.kalender: Calendrier
 - wahl.wunsch: L’horaire souhaité, avec vos mots
 - wahl.beispiel: p. ex. vendredi après le travail
@@ -112,16 +109,18 @@ flagge: fr
 
 ## Kalender
 
-- kalender.viel: beaucoup de places
-- kalender.wenig: peu de places
 - kalender.voll: complet
 - kalender.zu: fermé
 - kalender.zeiten: horaires libres : {n}
 - kalender.keine: aucun horaire libre
+- kalender.tag.noch: reste {n}
+- kalender.tag.voll: complet
 - kalender.vor: Mois précédent
 - kalender.nach: Mois suivant
-- kalender.balken: La barre montre la journée du matin au soir. En couleur, ce qui est libre.
-- kalender.waehlen: Choisissez un jour pour voir les horaires libres.
+- kalender.woche.vor: Semaine précédente
+- kalender.woche.nach: Semaine suivante
+- kalender.leer: Il n’y a malheureusement rien de libre ici.
+- kalender.naechster: Jour libre le plus proche : {tag}
 - tageszeit.vormittag: Matin
 - tageszeit.nachmittag: Après-midi
 - tageszeit.abend: Soir
@@ -129,7 +128,6 @@ flagge: fr
 ## Kontakt
 
 - kontakt.frage: Rien ne vous convient ?
-- kontakt.text: Écrivez-nous, nous trouverons une solution.
 - kontakt.knopf: Écrivez-nous
 - kontakt.titel: Comment pouvons-nous vous aider ?
 - kontakt.hinweis: WhatsApp ou votre messagerie s’ouvre avec le texte déjà prêt. Il ne vous reste qu’à toucher Envoyer.
@@ -143,7 +141,6 @@ flagge: fr
 ## Buchung
 
 - buchung.titel: Excellent choix !
-- buchung.text: Il ne nous manque que quelques informations.
 - buchung.andere: Autre horaire
 - buchung.reserviert: Nous vous gardons cet horaire, encore
 - buchung.abgelaufen: Les 10 minutes sont écoulées, l’horaire est de nouveau libre. Pas de souci, choisissez à nouveau.
@@ -183,11 +180,12 @@ flagge: fr
 - buchung.zahlen: Réserver avec obligation de paiement, {preis}
 - buchung.einloesen: Réserver avec un bon
 - buchung.daten: Nous utilisons vos données uniquement pour ce rendez-vous.
-- buchung.daten.wieder: Nous utilisons vos données uniquement pour ce rendez-vous et, si vous cochez la case, pour vous rappeler le prochain.
 
 ## Mein Termin
 
-- termin.steht: À bientôt, {name} !
+- termin.steht: À {tag}, {name} !
+- termin.wunsch: Souhaitez-vous autre chose ?
+- termin.wunsch.ja: Enregistrer
 - termin.steht.text: Tout est réglé, nous nous réjouissons de vous voir.
 - termin.anfrage: Merci, nous avons reçu votre demande
 - termin.anfrage.text: Le rendez-vous est fixé dès que {betrieb} le confirme.
