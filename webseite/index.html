@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kostenlose Online-Terminbuchung für kleine Betriebe | Termin-Concierge</title>
-<meta name="claude:search" content="Öffentliche Produktseite für Termin-Concierge, eine kostenlose Open-Source-App zur Online-Terminbuchung für kleine Betriebe. Zeigt in Blau und Weiß zwei Eingänge, für Betriebe und für Leute, die es einrichten, dazu eine Demo, Kosten und Technik. Landingpage, Website, Startseite.">
+<meta name="claude:search" content="Öffentliche Produktseite für Termin-Concierge, eine kostenlose Open-Source-App zur Online-Terminbuchung für kleine Betriebe. Warme Sandtöne mit gezeichnetem Friseursalon und Serifenschrift, wie die App selbst. Zeigt zwei Eingänge, für Betriebe und für Leute, die es einrichten, vier Designs zum Umschalten, eine Demo, Kosten und Technik. Landingpage, Website, Startseite.">
 <meta name="description" content="Kunden buchen selbst, du behältst deinen Kalender. Kostenlose Open-Source-App für Friseur, Werkstatt, Praxis und Beratung. Ohne Provision, ohne Kundenkonto, in deinem eigenen Cloudflare-Konto.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:type" content="website">
@@ -14,121 +14,144 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Termin-Concierge","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":["de","en","tr","it","es","fr","bs","ro","hu"],"description":"Kostenlose Open-Source-App zur Online-Terminbuchung für kleine Betriebe.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"license":"https://opensource.org/license/mit","url":"https://github.com/WalBeh/termin-concierge"}</script>
 <style>
 @font-face{font-family:Figtree;src:url(schrift/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1117);--ink:light-dark(#14161d,#f1f3f9);--leise:light-dark(#555b6b,#adb4c6);--blau:light-dark(#2546c7,#2341b4);--link:light-dark(#2546c7,#a3b4ff);--feld:light-dark(#e9edff,#1a2142);--linie:light-dark(#d5daea,#30364a);--gelb:#ffd45c}
+@font-face{font-family:Newsreader;src:url(schrift/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}
+/* Farben und Schrift wie im Design „Persönlich“ der App, siehe oberflaeche/designs/persoenlich.css */
+:root{color-scheme:light dark;--bg:light-dark(#faf6ef,#1b1714);--ink:light-dark(#2a231c,#f4ece1);--leise:light-dark(#6a5f53,#bcae9e);--karte:light-dark(#fffdf9,#241f1b);--linie:light-dark(#e4dacb,#3d352e);--feld:light-dark(#f1e8da,#241f1b);--blau:light-dark(#2546c7,#2341b4);--link:light-dark(#2546c7,#a3b4ff);--ring:light-dark(#2546c7,#a3b4ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(44px,6vw,84px) max(5vw,18px)}
+.band{padding:clamp(48px,6.5vw,92px) max(5vw,18px)}
 .band>*{max-width:1160px;margin-inline:auto}
-h1,h2{line-height:1.08;letter-spacing:-.02em;font-weight:800;text-wrap:balance;margin:0}
-h1{font-size:clamp(34px,5.2vw,52px)}h2{font-size:clamp(28px,3.6vw,38px);margin-bottom:28px}
-h3{font-size:20px;line-height:1.25;margin:0 0 6px}p{margin:0;max-width:64ch}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5vw,60px);line-height:1.04}h2{font-size:clamp(31px,3.8vw,44px);line-height:1.08;margin-bottom:26px}
+h3{font-size:22px;line-height:1.25;margin:0 0 4px}p{margin:0;max-width:62ch}
 img{display:block;max-width:100%;height:auto}a{color:var(--link);text-underline-offset:3px}
-a:focus-visible,summary:focus-visible{outline:3px solid var(--gelb);outline-offset:3px;border-radius:6px}
-.blau{background:var(--blau);color:#fff}.blau a{color:#fff}
-header.band{padding-top:20px;padding-bottom:0;overflow:hidden}
-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;margin-bottom:clamp(32px,5vw,64px)!important}
-nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px;border-radius:8px}
+.blau{background:var(--blau);color:#fff;--ring:#fff}.blau a{color:#fff}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:2px 24px;padding:14px max(5vw,18px)}
+nav a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;font-weight:600}
 nav a:hover{text-decoration:underline}
-nav .marke{margin-right:auto;font-weight:800;font-size:19px;gap:10px}nav img{width:30px;border-radius:8px;outline:1.5px solid #fff8}
-.start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr);gap:28px 56px;align-items:end}
-.start p{font-size:19px}
-.knopf{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:12px;background:#fff;color:#1c38a6!important;font-weight:700;text-decoration:none;margin-top:20px}
-.knopf:hover{background:var(--gelb);color:#14161d!important}
-.bild{position:relative;margin-top:44px!important;padding-right:9%}
-.bild .gross{border-radius:16px 16px 0 0;width:100%}
-.bild .handy{position:absolute;right:0;bottom:-40px;width:25%;border-radius:22px;border:6px solid #14161d}
-.wege{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.wege div{background:var(--feld);border-radius:18px;padding:26px}
-.zeigen{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px 72px;align-items:center}
-.zeigen img{border-radius:26px;border:7px solid #14161d;width:100%}
-ul.kann{list-style:none;padding:0;margin:0;display:grid}
-ul.kann li{padding:16px 0;border-top:1px solid var(--linie)}ul.kann p{color:var(--leise)}
-.feld{background:var(--feld)}
-.preis{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 56px;align-items:center}
-.preis strong{font-size:clamp(84px,14vw,168px);line-height:.9;font-weight:800;letter-spacing:-.05em;color:var(--link)}
-.preis p+p{margin-top:12px}
-.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 64px}
-.zwei ul{margin:0;padding-left:1.1em}.zwei li{margin-bottom:10px}
-ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s}
-ol li{counter-increment:s;border-top:3px solid #fff;padding-top:16px}
+nav .marke{margin-right:auto;gap:10px;font:600 23px/1 Newsreader,Georgia,serif}nav img{width:32px;border-radius:9px}
+.auftakt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:600px}
+.auftakt .text{padding:clamp(32px,5vw,72px) clamp(24px,5vw,72px) clamp(32px,5vw,72px) max(5vw,18px,calc((100vw - 1160px)/2));align-self:center}
+.auftakt p{font-size:20px;margin-top:20px}
+.auftakt .bild{position:relative;background:#d3ab7e url(bilder/salon.jpg) 22% 100%/cover;border-radius:28px 0 0 28px;display:grid;place-items:end center;overflow:hidden}
+.handy{border-radius:30px;border:7px solid #2a231c;background:#faf6ef;width:100%}
+.auftakt .handy{width:min(300px,62%);margin-top:48px;margin-bottom:-56px;border-radius:34px 34px 0 0}
+.knopf{display:inline-flex;align-items:center;justify-self:start;min-height:52px;padding:0 24px;border:0;border-radius:12px;background:var(--blau);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.knopf:hover{filter:brightness(1.12)}
+.blau .knopf{background:#fff;color:#1c38a6}.blau .knopf:hover{background:#faf6ef;filter:none}
+.liste{background:var(--karte);border:1px solid var(--linie);border-radius:18px;overflow:hidden}
+.liste>*{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:center;padding:20px 24px;color:inherit;text-decoration:none}
+.liste>*+*{border-top:1px solid var(--linie)}
+.liste a:hover{background:var(--feld)}.liste a::after{content:"";width:11px;height:11px;border:solid var(--link);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-right:4px}
+.liste p,.liste a span span{color:var(--leise)}.liste a span span{display:block}.liste b{font:600 23px/1.25 Newsreader,Georgia,serif}
+.eingang{padding-block:clamp(28px,4vw,48px) 0}
+.zeigen{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px 64px;align-items:center}
+.pult{border:1px solid var(--linie);border-radius:18px;width:100%}
+.neben{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:28px 56px;align-items:center}
+.stil{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:32px 64px;align-items:center}
+.saetze{display:grid;gap:10px}
+.saetze button{display:block;width:100%;text-align:left;padding:15px 20px;border:1px solid var(--linie);border-radius:14px;background:var(--karte);color:inherit;font:inherit;cursor:pointer}
+.saetze b{display:block;font:600 22px/1.25 Newsreader,Georgia,serif}.saetze span{color:var(--leise)}
+.saetze button[aria-pressed=true]{border-color:var(--link);box-shadow:inset 0 0 0 1.5px var(--link)}
+.saetze button:hover{border-color:var(--link)}
+.buehne{display:grid;place-items:center;padding:36px 20px;border-radius:28px;background:#e3e8fb;transition:background .25s}
+.buehne[data-stil=persoenlich]{background:#d3ab7e}.buehne[data-stil=kraeftig]{background:#3a3634}.buehne[data-stil=kontrastreich]{background:#2546c7}
+.buehne img{width:min(290px,100%)}
+.probe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 48px;align-items:center}.probe h2{margin-bottom:8px}.probe p{font-size:19px}
+.preis{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 64px;align-items:center}
+.preis strong{font:500 clamp(110px,17vw,210px)/.85 Newsreader,Georgia,serif;letter-spacing:-.04em;color:var(--link)}
+.preis p+p{margin-top:12px}.feld{background:var(--feld)}
+.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 64px}
+.zwei p{border-top:1px solid var(--linie);padding-top:16px}
+.bitte{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:center;margin-top:52px!important}
+.bitte blockquote{margin:0 0 16px;padding:18px 22px;background:light-dark(#dff3dc,#1b3324);border-radius:18px 18px 18px 4px;font-size:18px}
+ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+ol li,.technik div{border-top:1px solid #ffffff73;padding-top:16px}
+.technik{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 64px;margin-top:48px!important}
+.auftrag{margin-top:44px!important;background:#faf6ef;color:#2a231c;border-radius:18px;padding:22px 26px}
+.auftrag .kopf{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}.auftrag .knopf{min-height:46px;background:#2546c7;color:#fff}.auftrag .knopf:hover{background:#1c38a6}
+.auftrag details,.auftrag details:last-child{border:0}.auftrag summary{padding:12px 0 0;font:600 16px Figtree,system-ui,sans-serif}
+.auftrag pre{margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.warum{display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1fr);gap:16px 64px}.warum p{font:500 clamp(23px,2.6vw,30px)/1.35 Newsreader,Georgia,serif}.warum p+p{margin-top:18px}
+.warum p:last-child{font:17px Figtree,system-ui,sans-serif;color:var(--leise)}
 details{border-top:1px solid var(--linie)}details:last-child{border-bottom:1px solid var(--linie)}
-summary{cursor:pointer;padding:16px 0;font-weight:700;font-size:18px}details p{padding-bottom:18px;color:var(--leise)}
+summary{cursor:pointer;padding:17px 0;font:600 21px/1.3 Newsreader,Georgia,serif}details p{padding-bottom:20px;color:var(--leise)}
 footer{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--leise)}
-.eingang{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:40px!important}
-.eingang a{display:block;padding:20px 24px;border:2px solid #ffffff73;border-radius:18px;text-decoration:none}
-.eingang a:hover{border-color:var(--gelb);background:#ffffff14}
-.eingang b{display:block;font-size:21px;line-height:1.25;margin-bottom:4px}
-.probe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 48px;align-items:center;background:var(--blau);color:#fff;border-radius:22px;padding:clamp(24px,4vw,44px)}
-.probe h2{margin-bottom:10px}.probe .knopf{margin:0;justify-self:start;white-space:nowrap}
-.weiter{background:var(--feld);border-radius:18px;padding:26px;margin-top:20px}
-.weiter blockquote{margin:14px 0 0;font-size:18px;max-width:64ch}
-button.knopf{border:0;font:inherit;font-weight:700;cursor:pointer}button.dunkel{background:var(--blau);color:#fff!important}button.dunkel:hover{background:#14161d;color:#fff!important}
-button:focus-visible{outline:3px solid var(--gelb);outline-offset:3px}
-.technik{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 64px;margin-top:44px!important}
-.technik div{border-top:1px solid #ffffff59;padding-top:14px}
-.auftrag{margin-top:36px!important;background:#14161d;border-radius:18px;padding:22px 24px}
-.auftrag .kopf{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}.auftrag .knopf{margin:0;min-height:44px}
-.auftrag details,.auftrag details:last-child{border:0}.auftrag summary{padding:12px 0 0;font-size:16px}
-.auftrag pre{margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#e7eafc}
-.warum{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1fr);gap:20px 64px}.warum p{font-size:20px}.warum p+p{margin-top:14px}
-@media(max-width:760px){.eingang,.probe,.technik,.warum,.start,.wege,.zeigen,.zwei,ol,.preis{grid-template-columns:minmax(0,1fr)}.zeigen img{max-width:290px;margin:auto}.bild{padding-right:0;margin-inline:-6px}.bild .gross{width:170%;max-width:none;margin-left:-62%}.eingang{gap:12px}.bild .handy{width:44%;right:4px;bottom:-60px}nav a:not(.marke){font-size:15px}nav .marke{width:100%}}
+@media(max-width:820px){.auftakt,.zeigen,.neben,.stil,.probe,.preis,.zwei,.bitte,ol,.technik,.warum{grid-template-columns:minmax(0,1fr)}
+.auftakt{min-height:0}.auftakt .text{padding:26px max(5vw,18px) 34px;order:2}.auftakt p{font-size:18px}.auftakt .bild{border-radius:0;height:330px;place-items:start center}.auftakt .handy{width:220px;margin:34px 0 0}
+.zeigen .handy{max-width:280px;margin:auto}nav{gap:0 20px;padding-block:10px 6px}nav a:not(.marke){font-size:15px}nav .marke{width:100%}.liste>*{padding:17px 18px}
+.buehne{order:-1;height:400px;place-items:start center;padding:28px 20px 0;overflow:hidden}.saetze span{display:none}.saetze button{padding:12px 16px}.saetze b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.buehne{transition:none}}
 </style>
 </head>
 <body>
-<header class="band blau">
-  <nav aria-label="Hauptmenü"><a class="marke" href="#oben"><img src="icon.svg" alt="" width="30" height="30">Termin-Concierge</a><a href="demo/">Demo</a><a href="#betrieb">Für Betriebe</a><a href="#einrichten">Zum Einrichten</a><a href="docs/">Hilfe</a></nav>
-  <div class="start" id="oben">
-    <h1>Terminbuchung, wie sie die Großen haben. Kostenlos, und sie gehört dir.</h1>
-    <div><p>Termin-Concierge ist eine Online-Terminbuchung für kleine Betriebe. Kunden buchen selbst, auch wenn du gerade die Hände voll hast. Niemand verdient an deinen Terminen mit.</p>
-    <a class="knopf" href="demo/">Demo ausprobieren</a></div>
-  </div>
-  <div class="eingang">
-    <a href="#betrieb"><b>Ich habe einen Betrieb</b>Schau, was die App dir abnimmt, und probier sie gleich aus.</a>
-    <a href="#einrichten"><b>Ich richte es für jemanden ein</b>Anleitung, fertiger Auftrag für einen KI-Agenten, Kosten und Technik.</a>
-  </div>
-  <div class="bild">
-    <img class="gross" src="bilder/verwaltung-kalender.webp" width="1800" height="1154" alt="Verwaltung mit Monatskalender und den Terminen eines Tages">
-    <img class="handy" src="bilder/kunde-termin-waehlen.webp" width="780" height="1560" alt="Kundenseite am Handy: gezeichnetes Titelbild, Name des Salons und die Angebote mit Preisen">
+<header>
+  <nav aria-label="Hauptmenü"><a class="marke" href="#oben"><img src="icon.svg" alt="" width="32" height="32">Termin-Concierge</a><a href="demo/">Demo</a><a href="#betrieb">Für Betriebe</a><a href="#einrichten">Zum Einrichten</a><a href="docs/">Hilfe</a></nav>
+  <div class="auftakt" id="oben">
+    <div class="text"><h1>Terminbuchung, wie sie die Großen haben. Kostenlos, und sie gehört dir.</h1>
+    <p>Termin-Concierge ist eine Online-Terminbuchung für kleine Betriebe. Kunden buchen selbst, auch wenn du gerade die Hände voll hast. Niemand verdient an deinen Terminen mit.</p>
+    <a class="knopf" style="margin-top:28px" href="demo/">Demo ausprobieren</a></div>
+    <div class="bild"><img class="handy" src="bilder/kunde-termin-waehlen.webp" width="780" height="1560" alt="Kundenseite am Handy: Die App schlägt einen Termin vor, darunter der Kalender mit den freien Tagen"></div>
   </div>
 </header>
 <main>
-<section class="band" id="betrieb" style="padding-top:clamp(84px,9vw,120px)">
+<section class="band eingang"><div class="liste">
+  <a href="#betrieb"><span><b>Ich habe einen Betrieb</b><span>Schau, was die App dir abnimmt, und probier sie gleich aus.</span></span></a>
+  <a href="#einrichten"><span><b>Ich richte es für jemanden ein</b><span>Anleitung, fertiger Auftrag für einen KI-Agenten und Technik.</span></span></a>
+</div></section>
+<section class="band" id="betrieb">
   <h2>Für Betriebe, in denen dieselben Leute arbeiten und ans Telefon gehen</h2>
   <div class="zeigen">
-    <img src="bilder/absage-per-whatsapp.webp" width="780" height="1560" loading="lazy" alt="Einen Termin absagen: Die App schlägt drei neue Zeiten vor und schickt den Vorschlag per WhatsApp oder SMS">
-    <ul class="kann">
-      <li><h3>Jemand ruft an</h3><p>Ein paar Buchstaben vom Namen reichen. Die App zeigt den letzten Besuch und schlägt Zeiten vor, die zu diesem Kunden passen.</p></li>
-      <li><h3>Du musst absagen</h3><p>Du bietest gleich eine andere Zeit an und hältst sie frei. WhatsApp oder SMS öffnet sich mit fertigem Text, der Kunde sagt über seinen Link zu.</p></li>
-      <li><h3>Der Kunde geht</h3><p>„Fertig, wieder in 5 Wochen“: Der nächste Termin steht, bevor er zur Tür hinaus ist.</p></li>
-      <li><h3>Der Kunde bucht selbst</h3><p>Rund um die Uhr im Browser, mit Name und Handynummer. Er braucht kein Konto und keine App.</p></li>
-      <li><h3>Der Kunde spricht kaum Deutsch</h3><p>Die Kundenseite gibt es in neun Sprachen, darunter Türkisch, Bosnisch/Kroatisch/Serbisch, Rumänisch und Ungarisch.</p></li>
-      <li><h3>Es soll nach dir aussehen</h3><p>Vier Designs stehen zur Wahl, dazu deine Farbe und auf Wunsch dein eigenes Titelbild.</p></li>
-    </ul>
+    <img class="handy" src="bilder/absage-per-whatsapp.webp" width="780" height="1560" loading="lazy" alt="Einen Termin absagen: Die App schlägt drei neue Zeiten vor und schickt den Vorschlag per WhatsApp oder SMS">
+    <div class="liste">
+      <div><h3>Jemand ruft an</h3><p style="grid-column:1/-1">Ein paar Buchstaben vom Namen reichen. Die App zeigt den letzten Besuch und schlägt Zeiten vor, die zu diesem Kunden passen.</p></div>
+      <div><h3>Du musst absagen</h3><p style="grid-column:1/-1">Du bietest gleich eine andere Zeit an und hältst sie frei. WhatsApp oder SMS öffnet sich mit fertigem Text, der Kunde sagt über seinen Link zu.</p></div>
+      <div><h3>Der Kunde geht</h3><p style="grid-column:1/-1">„Fertig, wieder in 5 Wochen“: Der nächste Termin steht, bevor er zur Tür hinaus ist.</p></div>
+      <div><h3>Der Kunde bucht selbst</h3><p style="grid-column:1/-1">Rund um die Uhr im Browser, mit Name und Handynummer. Er braucht kein Konto und keine App. Den QR-Code dazu druckst du für die Theke aus.</p></div>
+      <div><h3>Der Kunde spricht kaum Deutsch</h3><p style="grid-column:1/-1">Die Kundenseite gibt es in neun Sprachen, darunter Türkisch, Bosnisch/Kroatisch/Serbisch, Rumänisch und Ungarisch.</p></div>
+    </div>
   </div>
-  <p style="margin-top:28px">Vorlagen gibt es für Friseur und Barbier, Arzt und Therapie, Autowerkstatt, Handwerk und Beratung. Für alles andere startest du leer.</p>
 </section>
 <section class="band" style="padding-top:0">
+  <div class="neben"><div><h2 style="margin-bottom:14px">Dein Tag auf einen Blick</h2><p>Oben steht, was wartet und wer als Nächstes kommt. Darunter siehst du den Tag mit allen Lücken. Am Computer genauso wie am Handy.</p>
+  <p style="margin-top:14px;color:var(--leise)">Vorlagen gibt es für Friseur und Barbier, Arzt und Therapie, Autowerkstatt, Handwerk und Beratung. Für alles andere startest du leer.</p></div>
+  <img class="pult" src="bilder/verwaltung-kalender.webp" width="1800" height="1154" loading="lazy" alt="Verwaltung mit Monatskalender und den Terminen eines Tages"></div>
+</section>
+<section class="band feld" id="aussehen">
+  <div class="stil"><div><h2>Welcher Satz passt zu dir?</h2>
+    <div class="saetze" role="group" aria-label="Design der Kundenseite">
+      <button type="button" aria-pressed="false" data-stil="klar"><b>„Meine Kunden sollen schnell fertig sein.“</b><span>Klar: hell, schlicht, ohne Umwege</span></button>
+      <button type="button" aria-pressed="true" data-stil="persoenlich"><b>„Die Leute kommen wegen mir.“</b><span>Persönlich: dein Bild, dein Porträt, warme Farben</span></button>
+      <button type="button" aria-pressed="false" data-stil="kraeftig"><b>„Man soll gleich spüren, wo man ist.“</b><span>Kräftig: dunkel, große Schrift, große Bilder</span></button>
+      <button type="button" aria-pressed="false" data-stil="kontrastreich"><b>„Jeder muss es gut lesen können.“</b><span>Kontrastreich: klare Kanten, starke Kontraste</span></button>
+    </div>
+    <p style="margin-top:20px">So sieht deine Kundenseite dann aus. Deine Farbe und dein Logo kommen dazu.</p></div>
+    <div class="buehne" data-stil="persoenlich" id="buehne"><img class="handy" id="stilbild" src="bilder/design-persoenlich.webp" width="780" height="1560" alt="Kundenseite im Design Persönlich" aria-live="polite"></div></div>
+</section>
+<section class="band blau">
   <div class="probe"><div><h2>Probier beide Seiten aus</h2><p>Buch als Kunde einen Termin und bestätige ihn als Betrieb. Die Demo ist die echte App mit erfundenen Daten. Sie läuft nur in deinem Browser, du kannst nichts kaputt machen.</p></div><a class="knopf" href="demo/">Demo öffnen</a></div>
 </section>
-<section class="band feld" id="kosten">
+<section class="band" id="kosten">
   <div class="preis"><strong>0 €</strong><div>
     <h2 style="margin-bottom:14px">Für die App, ohne Abo und ohne Provision</h2>
     <p>Sie läuft bei Cloudflare in deinem eigenen Konto und ist so gebaut, dass ein kleiner Betrieb mit dem kostenlosen Tarif auskommt. Eine Garantie ist das nicht: Reicht er nicht, kostet Cloudflare ab 5 US-Dollar im Monat.</p>
     <p>Eine eigene Domain kostet jährlich etwas, ist aber nicht nötig. Automatische E-Mails, automatisches WhatsApp und Anzahlungen laufen über andere Anbieter, die Geld verlangen können. Alles davon ist freiwillig.</p></div></div>
 </section>
-<section class="band">
+<section class="band" style="padding-top:0">
   <h2>Deine Kundendaten bleiben bei dir</h2>
   <div class="zwei">
-    <ul><li>Jeder Betrieb hat seine eigene Installation. Es gibt keine zentrale Plattform und keinen Marktplatz.</li><li>Kundendaten liegen verschlüsselt in deinem Cloudflare-Konto, gespeichert in der EU.</li></ul>
-    <ul><li>Termine mit Kundendaten löscht die App normalerweise 30 Tage nach dem Termin von selbst.</li><li>Länger merkt sie sich wenig, zum Beispiel die üblichen Zeiten, wenn der Kunde zustimmt.</li></ul>
+    <p>Jeder Betrieb hat seine eigene Installation. Es gibt keine zentrale Plattform und keinen Marktplatz.</p>
+    <p>Kundendaten liegen verschlüsselt in deinem Cloudflare-Konto, gespeichert in der EU.</p>
+    <p>Termine mit Kundendaten löscht die App normalerweise 30 Tage nach dem Termin von selbst.</p>
+    <p>Länger merkt sie sich wenig, zum Beispiel die üblichen Zeiten, wenn der Kunde zustimmt.</p>
   </div>
-  <div class="weiter" style="margin-top:44px">
-    <h3>Technik ist nicht deins?</h3>
-    <p>Zum Installieren gehört ein wenig davon. Frag jemanden, der sich auskennt. Danach bedienst du alles am Handy.</p>
-    <blockquote id="bitte">Kannst du mir das einrichten? Es ist eine kostenlose App, mit der meine Kunden online Termine buchen. Hier steht, wie es geht:</blockquote>
-    <button class="knopf dunkel" type="button" id="schick">Nachricht weiterschicken</button>
+  <div class="bitte">
+    <div><h2 style="margin-bottom:12px">Technik ist nicht deins?</h2><p>Zum Installieren gehört ein wenig davon. Frag jemanden, der sich auskennt. Danach bedienst du alles am Handy.</p></div>
+    <div><blockquote id="bitte">Kannst du mir das einrichten? Es ist eine kostenlose App, mit der meine Kunden online Termine buchen. Hier steht, wie es geht:</blockquote>
+    <button class="knopf" type="button" id="schick">Nachricht weiterschicken</button></div>
   </div>
 </section>
 <section class="band blau" id="einrichten">
@@ -169,7 +192,12 @@ button:focus-visible{outline:3px solid var(--gelb);outline-offset:3px}
 </main>
 <footer class="band" style="padding-block:24px;max-width:1160px;margin:auto"><span>Termin-Concierge, Open Source mit <a href="https://github.com/WalBeh/termin-concierge/blob/main/LICENSE">MIT-Lizenz</a></span><a href="docs/">Hilfe</a><a href="https://github.com/WalBeh/termin-concierge">GitHub</a><a href="impressum.html">Impressum</a><span>Bilder und Demo zeigen erfundene Daten.</span></footer>
 <script>
-const $ = id => document.getElementById(id), sage = (b, t) => { const alt = b.dataset.alt ??= b.textContent; b.textContent = t; setTimeout(() => { b.textContent = alt; }, 2500); };
+const $ = id => document.getElementById(id);
+for (const b of document.querySelectorAll('.saetze button')) b.onclick = () => {
+  for (const x of document.querySelectorAll('.saetze button')) x.setAttribute('aria-pressed', x === b);
+  const k = b.dataset.stil; $('buehne').dataset.stil = k; $('stilbild').src = `bilder/design-${k}.webp`; $('stilbild').alt = 'Kundenseite im Design ' + b.querySelector('span').textContent.split(':')[0];
+};
+const sage = (b, t) => { const alt = b.dataset.alt ??= b.textContent; b.textContent = t; setTimeout(() => { b.textContent = alt; }, 2500); };
 const kopiere = async (b, text) => { try { await navigator.clipboard.writeText(text); sage(b, 'Kopiert'); return true; } catch { sage(b, 'Kopieren geht hier nicht'); } };
 $('kopier').onclick = async e => { if (!await kopiere(e.currentTarget, $('text').textContent)) document.querySelector('.auftrag details').open = true; };
 $('schick').onclick = async e => {

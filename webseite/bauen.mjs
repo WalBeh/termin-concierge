@@ -14,6 +14,9 @@ for (const f of ['index.html', 'impressum.html', 'bilder']) cpSync(join(WURZEL, 
 cpSync(join(WURZEL, 'public/icon.svg'), join(ZIEL, 'icon.svg'));
 cpSync(join(WURZEL, 'public/fonts/figtree-OFL.txt'), join(ZIEL, 'schrift/OFL.txt'));
 cpSync(join(WURZEL, 'public/fonts/figtree-latin-wght-normal.woff2'), join(ZIEL, 'schrift/figtree.woff2'));
+cpSync(join(WURZEL, 'public/fonts/newsreader-OFL.txt'), join(ZIEL, 'schrift/newsreader-OFL.txt'));
+cpSync(join(WURZEL, 'public/fonts/newsreader-latin-wght-normal.woff2'), join(ZIEL, 'schrift/newsreader.woff2'));
+cpSync(join(WURZEL, 'vorschau-bilder/titel.jpg'), join(ZIEL, 'bilder/salon.jpg'));
 await baueDemo(join(ZIEL, 'demo'));
 // Der Auftrag für den KI-Agenten steht nur in der Anleitung, die Produktseite übernimmt ihn von dort
 const auftrag = readFileSync(join(WURZEL, 'docs-site/src/content/docs/betrieb/installation.md'), 'utf8').match(/```text title="Auftrag[^\n]*\n([\s\S]*?)```/)?.[1];
