@@ -6,7 +6,7 @@
 // Verglichen am 25.12.2026 mit zwölf Texten: Allein machte jedes deutlich mehr Fehler, vor allem auf Ungarisch, Rumänisch und Bosnisch.
 export const ENTWURF = ['@cf/google/gemma-4-26b-a4b-it', { chat_template_kwargs: { enable_thinking: false } }],
   PRUEFER = ['@cf/openai/gpt-oss-120b', {}];
-export const PAKET = 25; // so viele Texte gehen höchstens auf einmal hin
+export const KI_PAKET = 25; // so viele Texte gehen höchstens auf einmal hin
 
 const ZIEL = {
   de: 'German',

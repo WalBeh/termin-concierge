@@ -3,7 +3,7 @@
 //   sicherung  gehört in die Sicherung
 //   belegt     Bedingung, unter der eine Zeile zählt, wenn geprüft wird, ob es schon Kundendaten gibt. Fehlt sie, zählt die Tabelle dabei nicht.
 //   person     Daten über Personen, jede Zeile einzeln verschlüsselt. art ist ihr Name in „beiseite“.
-//              alle liest alle Einträge, lies eine Zeile mit einem beliebigen Tresor, lege speichert, dazu führt mit Vorhandenem zusammen.
+//              sp ist der Speicher: alle liest alle Einträge, lies eine Zeile mit einem beliebigen Tresor, lege speichert, dazu führt mit Vorhandenem zusammen.
 // Werden Kundendaten auf Wunsch gelöscht, entscheiden spuren() und kundeLoeschen(), was dazugehört. Dort eine neue Tabelle mit person auch eintragen.
 export const TABELLEN = {
   termine: {
@@ -13,10 +13,10 @@ export const TABELLEN = {
     belegt: "st <> 'hold'",
     person: {
       art: 'termin',
-      alle: s => s.rows("st <> 'hold'"),
-      lies: (s, r, t) => s.row(r, t),
-      lege: (s, x) => s.save(x),
-      dazu: (s, x) => s.save(x),
+      alle: sp => sp.rows("st <> 'hold'"),
+      lies: (sp, r, t) => sp.row(r, t),
+      lege: (sp, x) => sp.save(x),
+      dazu: (sp, x) => sp.save(x),
     },
   },
   werte: { anlegen: 'k TEXT PRIMARY KEY, v TEXT NOT NULL', sicherung: true },
@@ -43,10 +43,10 @@ export const TABELLEN = {
     belegt: '1',
     person: {
       art: 'wieder',
-      alle: s => s.vorgemerkt(),
-      lies: (s, r, t) => s.wiederZeile(r, t),
-      lege: (s, x) => s.merke(x),
-      dazu: (s, x) => s.merke(x),
+      alle: sp => sp.vorgemerkt(),
+      lies: (sp, r, t) => sp.wiederZeile(r, t),
+      lege: (sp, x) => sp.merke(x),
+      dazu: (sp, x) => sp.merke(x),
     },
   },
   gewohnt: {
@@ -55,12 +55,12 @@ export const TABELLEN = {
     belegt: '1',
     person: {
       art: 'gewohnt',
-      alle: s => s.gewohnte(),
-      lies: (s, r, t) => s.gewohntZeile(r, t),
-      lege: (s, x) => s.legeGewohnt(x),
-      dazu: (s, g) => {
-        const da = s.gewohntVon(g.wer, g.svc);
-        s.legeGewohnt(da ? { ...da, bis: da.bis > g.bis ? da.bis : g.bis, zeiten: [...da.zeiten, ...g.zeiten] } : g);
+      alle: sp => sp.gewohnte(),
+      lies: (sp, r, t) => sp.gewohntZeile(r, t),
+      lege: (sp, x) => sp.legeGewohnt(x),
+      dazu: (sp, g) => {
+        const da = sp.gewohntVon(g.wer, g.svc);
+        sp.legeGewohnt(da ? { ...da, bis: da.bis > g.bis ? da.bis : g.bis, zeiten: [...da.zeiten, ...g.zeiten] } : g);
       },
     },
   },
@@ -70,12 +70,12 @@ export const TABELLEN = {
     belegt: '1',
     person: {
       art: 'stamm',
-      alle: s => s.stammleute(),
-      lies: (s, r, t) => s.stammZeile(r, t),
-      lege: (s, x) => s.legeStamm(x),
-      dazu: (s, k) => {
-        const da = s.stammVon(k);
-        s.legeStamm(
+      alle: sp => sp.stammleute(),
+      lies: (sp, r, t) => sp.stammZeile(r, t),
+      lege: (sp, x) => sp.legeStamm(x),
+      dazu: (sp, k) => {
+        const da = sp.stammVon(k);
+        sp.legeStamm(
           da
             ? {
                 ...da,
