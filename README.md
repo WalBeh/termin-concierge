@@ -9,7 +9,7 @@ Auch wechselnde Orte gehen: Ein Angebot kann eine eigene Adresse und einen Zeitr
 - **Weniger organisieren, nicht weniger Betreuung.** Kunden buchen online, oder der Betrieb trägt sie am Telefon und beim Bezahlen ein. Beides zählt gleich viel.
 - **Eigener Betrieb statt zentraler Plattform.** Jede Installation läuft im eigenen Cloudflare-Konto des Betriebs: ein Worker und ein Durable Object (SQLite). Kein SaaS, kein gemeinsamer Kundenbestand.
 - **Schlanke Daten.** Kein CRM. Für jede Datenart gibt es eine [eigene Löschfrist](docs-site/src/content/docs/betrieb/datenschutz.md).
-- **Nichts Zusätzliches ist Pflicht.** Kein Kundenkonto, kein Zahlungsdienst, kein Nachrichtendienst. WhatsApp und SMS öffnen sich mit fertigem Text, gesendet wird von Hand.
+- **Nichts Zusätzliches ist Pflicht.** Kein Kundenkonto, kein Zahlungsdienst, kein Nachrichtendienst. WhatsApp und SMS öffnen sich mit fertigem Text, gesendet wird von Hand. Optionale Anbindungen für Anzahlungen (Stripe) und automatisches WhatsApp (Meta) sind als experimentell vorbereitet und sollten vor dem Einsatz im Testmodus geprüft werden.
 
 Mehr dazu: [Wofür die App da ist](docs-site/src/content/docs/erste-schritte/idee.md), [Architektur und Gründe](docs-site/src/content/docs/betrieb/architektur.md), [Kosten und Grenzen](docs-site/src/content/docs/betrieb/kosten.md).
 

@@ -6,6 +6,7 @@ import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import a from 'node:assert/strict';
+import { freierPort } from './umgebung.mjs';
 
 const DOCS = 'public/docs';
 a(existsSync(DOCS + '/index.html'), 'Die Dokumentation fehlt. Bitte „npm run doku“ ausführen.');
@@ -67,8 +68,10 @@ const hole = (port, path) =>
         .on('end', () => ok({ s: r.statusCode, h: r.headers, b }));
     }).on('error', nein),
   );
-async function pruefe(port, name, extra) {
-  const tmp = mkdtempSync(join(tmpdir(), 'doku-')),
+async function pruefe(name, extra) {
+  const port = await freierPort(),
+    inspector = await freierPort(),
+    tmp = mkdtempSync(join(tmpdir(), 'doku-')),
     config = `wrangler.doku-${port}.json`,
     c = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   if (extra) {
@@ -88,7 +91,7 @@ async function pruefe(port, name, extra) {
       '--ip',
       '127.0.0.1',
       '--inspector-port',
-      port + 100,
+      inspector,
       '--persist-to',
       tmp,
       '--var',
@@ -190,6 +193,6 @@ async function pruefe(port, name, extra) {
     rmSync(tmp, { recursive: true, force: true });
   }
 }
-const l = await Promise.allSettled([pruefe(8793, 'normal'), pruefe(8794, 'Beta', { BETA: '1' })]);
+const l = await Promise.allSettled([pruefe('normal'), pruefe('Beta', { BETA: '1' })]);
 for (const r of l) if (r.status === 'rejected') throw r.reason;
 console.log(`Dokumentation ok, ${seiten.length} Seiten`);

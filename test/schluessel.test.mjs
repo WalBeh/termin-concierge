@@ -8,13 +8,11 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import a from 'node:assert/strict';
 import { tresor } from '../src/tresor.js';
-import '../gemeinsam/logic.js';
-const T = globalThis.Termin,
-  PORT = 8795,
+import { T, freierPort, warte } from './umgebung.mjs';
+const PORT = await freierPort(),
   U = `http://127.0.0.1:${PORT}`,
   daten = mkdtempSync(join(tmpdir(), 'schluessel-')),
-  neuerSchluessel = () => randomBytes(32).toString('base64url'),
-  warte = ms => new Promise(r => setTimeout(r, ms));
+  neuerSchluessel = () => randomBytes(32).toString('base64url');
 
 // Der Tresor allein
 {
@@ -35,6 +33,7 @@ const T = globalThis.Termin,
 let proc,
   cookie = '';
 async function hoch(schluessel) {
+  const inspector = await freierPort();
   proc = spawn(
     'npx',
     [
@@ -45,7 +44,7 @@ async function hoch(schluessel) {
       '--ip',
       '127.0.0.1',
       '--inspector-port',
-      PORT + 100,
+      inspector,
       '--persist-to',
       daten,
       '--var',

@@ -23,10 +23,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      # public/ ist eingecheckt. Es muss genau das sein, was aus dem Quelltext entsteht.
-      - name: Oberfläche bauen und mit public/ vergleichen
+      # public/ und public/docs/ sind eingecheckt. Sie müssen zum Quelltext passen (ohne die plattformabhängigen Pagefind-Binärindizes).
+      - name: Oberfläche und Dokumentation bauen und mit public/ vergleichen
         run: |
           npm run bauen
           test -z "$(git status --porcelain -- public)" || { git status --short -- public; echo "::error::public/ passt nicht zum Quelltext. Bitte npm run bauen ausführen und einchecken."; exit 1; }
+          npm run doku
+          test -z "$(git status --porcelain -- public/docs ':!public/docs/pagefind')" || { git status --short -- public/docs ':!public/docs/pagefind'; echo "::error::public/docs/ passt nicht zu docs-site/. Bitte npm run doku ausführen und einchecken."; exit 1; }
+          git checkout -- public/docs && git clean -fd public/docs
       - run: npx playwright install chromium
       - run: npm test

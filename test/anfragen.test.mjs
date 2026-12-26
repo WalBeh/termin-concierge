@@ -27,7 +27,7 @@ import { T, installation, warte } from './umgebung.mjs';
   a.equal(T.anfrageBis(fr, 48, '2027-06-25', 618), fr, 'nie in der Vergangenheit');
 }
 
-const app = await installation(8796),
+const app = await installation(),
   { req, gut, op, verwaltung, zeile } = app;
 try {
   await gut(op('branche', { branche: 'friseur' }));

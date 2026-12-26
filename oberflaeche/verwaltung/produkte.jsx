@@ -1,6 +1,6 @@
 // Artikel zum Mitnehmen (im Code „produkte“): Kunden wählen sie beim Buchen dazu.
 import { Plus, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Schalter } from '@/components/feld';
@@ -13,12 +13,28 @@ import { Form, Speichern } from './teile.jsx';
 export function Produkte() {
   const { cfg, tu } = useApp(),
     naechsterKey = useRef(0),
+    erwarteSync = useRef(false),
     neuKey = () => `_neu_${++naechsterKey.current}`,
     [l, set] = useState(() => cfg.produkte.liste.map(p => ({ ...p, _k: p.id || neuKey(), price: preisText(p.price) }))),
     an = (k, y) => set(l.map(p => (p._k === k ? { ...p, ...y } : p))),
-    gesichert = useOffen(l);
-  const sichern = (ein, ok) =>
-    tu(
+    gesichert = useOffen(l.map(({ name, icon, price }) => [name, icon, price]));
+
+  // Nach dem Speichern vergibt der Server neue IDs; wir übernehmen sie in den Entwurf, ohne Zeilen-Keys oder Fokus zu verlieren.
+  useEffect(() => {
+    if (!erwarteSync.current) return;
+    erwarteSync.current = false;
+    set(alt =>
+      cfg.produkte.liste.map((p, i) => ({
+        ...p,
+        _k: alt.find(x => x.id && x.id === p.id)?._k || alt[i]?._k || p.id || neuKey(),
+        price: preisText(p.price),
+      })),
+    );
+  }, [cfg.produkte.liste]);
+
+  const sichern = async (ein, ok) => {
+    erwarteSync.current = true;
+    const r = await tu(
       'cfg',
       {
         set: {
@@ -29,9 +45,10 @@ export function Produkte() {
         },
       },
       { ok },
-    ).then(r => {
-      if (r) gesichert();
-    });
+    );
+    if (r) gesichert();
+    else erwarteSync.current = false;
+  };
   return (
     <div className="grid gap-5">
       <Schalter

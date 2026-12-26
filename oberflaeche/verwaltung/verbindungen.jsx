@@ -18,8 +18,14 @@ export function Anzahlung() {
     <div className="grid gap-4">
       <p>
         Kunden zahlen beim Buchen online einen Teil an. Dafür brauchst du ein Konto bei{' '}
-        <Link href="https://stripe.com/at">stripe.com</Link>. Probier es zuerst mit einem Testschlüssel (sk_test_) aus.
+        <Link href="https://stripe.com/at">stripe.com</Link>.
       </p>
+      <Alert>
+        <AlertDescription>
+          Noch experimentell: Probier Ablauf und Rückerstattung vor dem echten Einsatz unbedingt zuerst mit einem
+          Testschlüssel (<code>sk_test_…</code>) aus.
+        </AlertDescription>
+      </Alert>
       <Schluessel name="stripe" label="Geheimer Stripe-Schlüssel" hint="Beginnt mit sk_ oder rk_" />
       <Form
         onSubmit={async () => {
@@ -58,6 +64,12 @@ export function AutoWhatsApp() {
         Firmenkonto bei Meta, einzelne Nachrichten können etwas kosten. Der WhatsApp-Knopf in deiner Liste funktioniert
         auch ohne.
       </p>
+      <Alert>
+        <AlertDescription>
+          Noch experimentell: Die Anbindung an Meta ist vorbereitet, sollte vor dem Alltagseinsatz aber erst mit einer
+          Testnummer geprüft werden.
+        </AlertDescription>
+      </Alert>
       <Schluessel name="wa" label="Zugriffsschlüssel von Meta" />
       <Form
         onSubmit={async () => {
