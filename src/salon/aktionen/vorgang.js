@@ -1,4 +1,5 @@
 // Was fast jede Aktion braucht: der Termin, um den es geht, die Einstellungen, alle aktiven Termine und die üblichen Prüfungen dazu.
+import { sperreZeit } from '../folgetermin.js';
 import { T } from '../gemeinsam.js';
 import { isDay, isMin, must } from '../hilfen.js';
 
@@ -31,7 +32,7 @@ export function vorgang(salon, x, session) {
       da = vor && b.sperre && rows.find(r => r.id === b.sperre),
       z = da ? [b, da] : [b];
     if (da) salon.speicher.drop(da.id);
-    const r = (vor ? da : will) && salon.sperren(vor ? b.alt : { d: b.d, s: b.s }, T.span(b), neu);
+    const r = (vor ? da : will) && sperreZeit(salon, vor ? b.alt : { d: b.d, s: b.s }, T.span(b), neu);
     return { id: r?.id || null, z: r ? [{ id: r.id, neu: true }, ...z] : z };
   };
   const ohne = () => rows.filter(r => r.id !== b.id && r.id !== b.sperre);
