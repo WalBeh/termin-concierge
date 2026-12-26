@@ -186,7 +186,7 @@
     // Tag
     let week = null;
     eat('(?:in\\s+)?(?:der\\s+)?(nächste[rn]?|kommende[rn]?|diese[rn]?)\\s+woche', m => { week = /^dies/i.test(m[1]) ? 0 : 1; });
-    const inWeeks = eat('in\\s+(\\d|einer|zwei|drei|vier|fünf|sechs)\\s+wochen?', m => { week = m[1].toLowerCase() === 'einer' ? 1 : num(m[1]); });
+    eat('in\\s+(\\d|einer|zwei|drei|vier|fünf|sechs)\\s+wochen?', m => { week = m[1].toLowerCase() === 'einer' ? 1 : num(m[1]); });
     const monday = add(now.d, -((wd(now.d) + 6) % 7));
     if (!w.days) {
       eat('übermorgen', () => { w.days = [add(now.d, 2)]; })

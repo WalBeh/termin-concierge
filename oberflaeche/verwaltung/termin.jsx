@@ -1,5 +1,5 @@
 import { CalendarClock, Check, ClockPlus, MapPin, Package, RotateCcw, Trash2, UserX, XCircle } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -21,9 +21,12 @@ const STAND = { offen: 'noch offen', auf: 'WhatsApp oder SMS geöffnet', auto: '
 const standText = (b, k, v) => { const p = b.post?.[k]; return p && v === 'auto' ? POST[p.st] : p?.st === 'nicht' && v === 'offen' ? `${POST.nicht}, noch offen` : STAND[v]; };
 export function TerminBlatt({ id, onZu, onWieder, setTag }) {
   const { rows, tu, cfg, on, sprachen, stamm } = useApp(), b = rows.find(x => x.id === id), [neu, setNeu] = useState(false), [verschoben, setVerschoben] = useState(false), [ab, setAb] = useState(false), [lang, setLang] = useState(false), [weg, setWeg] = useState(false), [text, setText] = useState(''), [notiz, setNotiz] = useState(b?.notiz || ''), n = now();
+  // Der Termin kann verschwinden, während er offen ist, zum Beispiel durch „Rückgängig“ an einem zweiten Gerät. Alle Hooks stehen deshalb vor dem return.
+  const laeuft = useRef(false), auf = useRef(Date.now()), da = !!b;
+  useEffect(() => { if (!da) onZu(); }, [da]);
   if (!b) return null;
   const wieder = K.stammVon(b, stamm)?.je?.[b.svc]?.takt || rhythmus(b.svc); // der vereinbarte Rhythmus geht vor
-  const zu = () => { onZu(); setNeu(false); setText(''); }, laeuft = useRef(false), auf = useRef(Date.now()), priv = b.src === 'priv', begonnen = b.d < n.d || (b.d === n.d && b.s <= n.m);
+  const zu = () => { onZu(); setNeu(false); setText(''); }, priv = b.src === 'priv', begonnen = b.d < n.d || (b.d === n.d && b.s <= n.m);
   // Nur wenn es geklappt hat, geht das Blatt zu und es geht weiter. Sonst steht der Fehler da und man kann es noch einmal versuchen. Ein zweiter Tipp zählt nicht,
   // auch nicht der eines Doppeltipps im Kalender, der gleich nach dem Öffnen auf einen Knopf hier fällt.
   const mach = async (op, x, o) => { if (laeuft.current || Date.now() - auf.current < 500) return false; laeuft.current = true; try { const r = await tu(op, { id: b.id, ...x }, o); if (r) zu(); return !!r; } finally { laeuft.current = false; } };

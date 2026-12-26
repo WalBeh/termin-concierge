@@ -1,6 +1,7 @@
 import { ArrowLeft, ChevronDown, Phone } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Auffangnetz } from '@/components/auffangnetz';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -161,4 +162,4 @@ function Sprachen({ liste, lang, setze, t }) {
     <DropdownMenuContent collisionPadding={12} className="max-h-(--radix-dropdown-menu-content-available-height) min-w-52 overflow-y-auto"><DropdownMenuRadioGroup value={lang} onValueChange={setze}>{liste.map(s => <DropdownMenuRadioItem key={s.code} value={s.code} lang={s.code}>{name(s)}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuContent>
   </DropdownMenu>;
 }
-createRoot(document.getElementById('app')).render(<App />);
+createRoot(document.getElementById('app')).render(<Auffangnetz fuer="kunde"><App /></Auffangnetz>);

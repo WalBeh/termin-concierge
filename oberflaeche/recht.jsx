@@ -1,6 +1,7 @@
 // Impressum und Datenschutz, gefüllt aus den Angaben des Betriebs. Entwürfe: vor dem Start prüfen lassen.
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Auffangnetz } from '@/components/auffangnetz';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ThemaKnopf } from '@/components/thema';
 import { useLaden } from '@/lib/server';
@@ -25,4 +26,4 @@ function App() {
   const { stand: st } = useLaden('/impressum'), imp = location.pathname.startsWith('/impressum'); useEffect(() => { if (st) zeigeLook(st.look, `${imp ? 'Impressum' : 'Datenschutz'}, ${st.salon.name}`); }, [st]);
   return <div className="mx-auto max-w-2xl px-4 pb-16"><header className="flex items-center justify-between py-3"><a href="/" aria-label="Zur Terminbuchung">{st && <Marke look={st.look} name={st.salon.name} />}</a><ThemaKnopf /></header><main className="grid gap-7 pt-4"><h1 className="text-4xl font-bold">{imp ? 'Impressum' : 'Datenschutz'}</h1>{!st ? <Skeleton className="h-64" /> : imp ? <Impressum s={st.salon} land={st.land} /> : <Datenschutz st={st} />}</main></div>;
 }
-createRoot(document.getElementById('app')).render(<App />);
+createRoot(document.getElementById('app')).render(<Auffangnetz fuer="kunde"><App /></Auffangnetz>);

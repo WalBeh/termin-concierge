@@ -757,7 +757,7 @@ export class Salon extends DurableObject {
     this.begin(); const z = D.zustellung(ev), id = z && String(ev.data?.email_id || ''), t = Date.parse(ev.created_at) || Date.now();
     // Resend meldet alle E-Mails des Kontos, auch die anderer Programme. Unbekanntes wird bestätigt und vergessen, sonst schaltet Resend den Eintrag ab.
     // Die Meldung kann schneller sein als die Antwort auf das Verschicken, dann kurz auf die warten.
-    if (id && !this.gemeldet(id, z, t) && this.laeufe.size) { await Promise.all([...this.laeufe]); this.gemeldet(id, z, t); }
+    if (id && !this.gemeldet(id, z, t) && this.laeufe.size) { await Promise.all(this.laeufe); this.gemeldet(id, z, t); }
     await this.wake(); return json({ ok: true });
   }
   // Meldungen kommen doppelt oder in falscher Reihenfolge. Ein Endstand schlägt „verzögert“, von zwei Endständen gilt der jüngere.
@@ -1354,7 +1354,7 @@ export class Salon extends DurableObject {
   }
   // Prüft jede Einstellung einzeln und übernimmt nur Bekanntes. Neue Bilder kommen nach bilder, gespeichert werden sie erst, wenn alles stimmt.
   patch(c, set, bilder = {}) {
-    const n = structuredClone(c), kennung = (x, p, i) => /^[a-z][a-z0-9_-]{0,30}$/.test(x || '') ? x : p + K.code(6).toLowerCase(), symbol = x => /^[a-z][a-z0-9-]{1,40}$/.test(x || '') ? x : 'calendar-days', einmal = l => must(new Set(l.map(x => x.id)).size === l.length, 'Ungültig.'), geld = (x, t) => { const p = Number(x); must(Number.isFinite(p) && p >= 0 && p <= 20000, t); return Math.round(p * 100) / 100; }, pick = (v, list, t) => { must(list.includes(v), t); return v; };
+    const n = structuredClone(c), kennung = (x, p) => /^[a-z][a-z0-9_-]{0,30}$/.test(x || '') ? x : p + K.code(6).toLowerCase(), symbol = x => /^[a-z][a-z0-9-]{1,40}$/.test(x || '') ? x : 'calendar-days', einmal = l => must(new Set(l.map(x => x.id)).size === l.length, 'Ungültig.'), geld = (x, t) => { const p = Number(x); must(Number.isFinite(p) && p >= 0 && p <= 20000, t); return Math.round(p * 100) / 100; }, pick = (v, list, t) => { must(list.includes(v), t); return v; };
     for (const [k, v] of Object.entries(set)) {
       if (k === 'open') {
         n.open = {}; for (const [d, o] of Object.entries(v || {})) { must(/^[0-6]$/.test(d) && Array.isArray(o) && [2, 4].includes(o.length) && o.every(m => isMin(m, 15)) && o[0] < o[1] && (o.length === 2 || (o[0] < o[2] && o[2] < o[3] && o[3] < o[1])), 'Bitte prüf die Öffnungszeiten. Die Pause muss dazwischen liegen.'); n.open[d] = o.slice(); }

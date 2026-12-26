@@ -24,7 +24,7 @@ const mock = createServer((q, r) => { let b = ''; q.on('data', x => b += x); q.o
   }
   if (dienst === 'resend' && path.startsWith('/webhooks')) {
     if (haken.nurSenden) return out({ name: 'restricted_api_key', message: 'This API key is restricted to only send emails' }, 401);
-    const id = path.split('/')[2], h = haken.l.find(x => x.id === id), { signing_secret, ...ohne } = h || {}; if (h && q.method === 'DELETE') { haken.l = haken.l.filter(x => x !== h); return out({ id }); } if (h && q.method === 'PATCH') { Object.assign(h, JSON.parse(b)); return out({ id }); } if (h) return out(h);
+    const id = path.split('/')[2], h = haken.l.find(x => x.id === id); if (h && q.method === 'DELETE') { haken.l = haken.l.filter(x => x !== h); return out({ id }); } if (h && q.method === 'PATCH') { Object.assign(h, JSON.parse(b)); return out({ id }); } if (h) return out(h);
     if (q.method === 'POST') { if (haken.l.length) return out({ name: 'validation_error', message: 'Nur ein Eintrag' }, 403); haken.l.push({ id: 'wh_1', status: 'enabled', signing_secret: HAKEN, ...JSON.parse(b) }); return out({ id: 'wh_1', signing_secret: HAKEN }); }
     return out({ object: 'list', data: haken.l.map(({ signing_secret, ...x }) => x) });
   }

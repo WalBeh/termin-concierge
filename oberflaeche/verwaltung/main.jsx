@@ -1,6 +1,7 @@
 import { CalendarDays, CircleAlert, CircleQuestionMark, ExternalLink, ListTodo, LockKeyhole, Plus, Settings } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Auffangnetz } from '@/components/auffangnetz';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -93,4 +94,4 @@ function App() {
   );
 }
 const Zahl = ({ n, className }) => <span className={cn('grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-xs font-bold text-destructive-foreground', className)}>{n}</span>;
-createRoot(document.getElementById('app')).render(<App />);
+createRoot(document.getElementById('app')).render(<Auffangnetz fuer="verwaltung"><App /></Auffangnetz>);
