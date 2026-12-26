@@ -26,6 +26,7 @@ npm ci
 npm run bauen   # baut oberflaeche/ nach public/
 npm run doku    # baut docs-site/ nach public/docs/
 npm run seite   # baut webseite/ und die Dokumentation nach seite-fertig/, für GitHub Pages
+npm run seite:ansehen   # zeigt sie unter http://localhost:8760
 npm test        # Zeitlogik, Dokumentation und Server, mit nachgestellten Diensten
 ```
 
@@ -48,7 +49,7 @@ Danach http://localhost:8751 öffnen. Dort stehen die Links zu Kundenseite und V
 | `oberflaeche/` | Kundenseite, Verwaltung und Designs |
 | `sprachen/` | Sprachpakete |
 | `docs-site/` | Dokumentation, in der App unter `/docs/` |
-| `webseite/` | Öffentliche Produktseite |
+| `webseite/` | Öffentliche Produktseite, unter `demo/` die App zum Ausprobieren |
 | `test/` | Tests |
 
 ## Lizenz

@@ -12,6 +12,7 @@
     "bauen": "vite build --config oberflaeche/vite.config.js",
     "doku": "npm --prefix docs-site ci --no-audit --no-fund && npm --prefix docs-site run build && node docs-site/uebernehmen.mjs",
     "seite": "npm --prefix docs-site ci --no-audit --no-fund && node webseite/bauen.mjs",
+    "seite:ansehen": "node webseite/ansehen.mjs",
     "test": "node test/namen.test.mjs && node test/logic.test.js && node test/doku.test.mjs && node test/einrichten.test.mjs && node test/schluessel.test.mjs && node test/anfragen.test.mjs && node test/sicherung.test.mjs && node test/uebersetzen.test.mjs && node test/server.test.mjs",
     "einrichten": "node einrichten.mjs"
   },
@@ -21,6 +22,7 @@
     "circle-flags": "^2.8.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "esbuild": "^0.28.2",
     "lucide-react": "^1.96.0",
     "oxlint": "^1.99.0",
     "radix-ui": "^1.9.1",
@@ -28,6 +30,7 @@
     "react-day-picker": "^10.0.3",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
+    "sql.js": "^1.17.0",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",

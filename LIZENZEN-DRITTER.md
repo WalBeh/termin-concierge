@@ -7,6 +7,7 @@ Termin-Concierge selbst steht unter der [MIT-Lizenz](LICENSE). Diese Teile stamm
 | Schrift Figtree | SIL Open Font License 1.1 | `public/fonts/OFL.txt` |
 | Schriften Geist und Geist Mono (Dokumentation) | SIL Open Font License 1.1 | `public/docs/lizenzen.txt` |
 | Flaggen aus circle-flags | MIT | `public/flaggen/LICENSE.md` |
+| sql.js, nur in der Demo der öffentlichen Seite | MIT | `demo/sql.js-LICENSE.txt` in der gebauten Seite |
 | React, Radix UI, Lucide und weitere Pakete der Oberfläche | MIT, ISC, Apache 2.0 | `public/lizenzen.md` |
 | Astro, Starlight, Pagefind (Dokumentation) | MIT | `public/docs/lizenzen.txt` |
 | Tailwind CSS, tw-animate-css | MIT | in den Paketen unter `node_modules/` |

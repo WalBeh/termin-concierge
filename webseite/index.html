@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kostenlose Online-Terminbuchung für kleine Betriebe | Termin-Concierge</title>
-<meta name="claude:search" content="Öffentliche Produktseite für Termin-Concierge, eine kostenlose Open-Source-App zur Online-Terminbuchung für kleine Betriebe. Zeigt in Blau und Weiß, was die App kann, was sie kostet, was fehlt und wie man sie bekommt. Landingpage, Website, Startseite.">
+<meta name="claude:search" content="Öffentliche Produktseite für Termin-Concierge, eine kostenlose Open-Source-App zur Online-Terminbuchung für kleine Betriebe. Zeigt in Blau und Weiß zwei Eingänge, für Betriebe und für Leute, die es einrichten, dazu eine Demo, Kosten und Technik. Landingpage, Website, Startseite.">
 <meta name="description" content="Kunden buchen selbst, du behältst deinen Kalender. Kostenlose Open-Source-App für Friseur, Werkstatt, Praxis und Beratung. Ohne Provision, ohne Kundenkonto, in deinem eigenen Cloudflare-Konto.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:type" content="website">
@@ -56,16 +56,37 @@ ol li{counter-increment:s;border-top:3px solid #fff;padding-top:16px}
 details{border-top:1px solid var(--linie)}details:last-child{border-bottom:1px solid var(--linie)}
 summary{cursor:pointer;padding:16px 0;font-weight:700;font-size:18px}details p{padding-bottom:18px;color:var(--leise)}
 footer{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--leise)}
-@media(max-width:760px){.start,.wege,.zeigen,.zwei,ol,.preis{grid-template-columns:minmax(0,1fr)}.zeigen img{max-width:290px;margin:auto}.bild{padding-right:0;margin-inline:-6px}.bild .gross{width:170%;max-width:none;margin-left:-62%}.bild .handy{width:44%;right:4px;bottom:-60px}nav a:not(.marke){font-size:15px}nav .marke{width:100%}}
+.eingang{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:40px!important}
+.eingang a{display:block;padding:20px 24px;border:2px solid #ffffff73;border-radius:18px;text-decoration:none}
+.eingang a:hover{border-color:var(--gelb);background:#ffffff14}
+.eingang b{display:block;font-size:21px;line-height:1.25;margin-bottom:4px}
+.probe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 48px;align-items:center;background:var(--blau);color:#fff;border-radius:22px;padding:clamp(24px,4vw,44px)}
+.probe h2{margin-bottom:10px}.probe .knopf{margin:0;justify-self:start;white-space:nowrap}
+.weiter{background:var(--feld);border-radius:18px;padding:26px;margin-top:20px}
+.weiter blockquote{margin:14px 0 0;font-size:18px;max-width:64ch}
+button.knopf{border:0;font:inherit;font-weight:700;cursor:pointer}button.dunkel{background:var(--blau);color:#fff!important}button.dunkel:hover{background:#14161d;color:#fff!important}
+button:focus-visible{outline:3px solid var(--gelb);outline-offset:3px}
+.technik{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 64px;margin-top:44px!important}
+.technik div{border-top:1px solid #ffffff59;padding-top:14px}
+.auftrag{margin-top:36px!important;background:#14161d;border-radius:18px;padding:22px 24px}
+.auftrag .kopf{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}.auftrag .knopf{margin:0;min-height:44px}
+.auftrag details,.auftrag details:last-child{border:0}.auftrag summary{padding:12px 0 0;font-size:16px}
+.auftrag pre{margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#e7eafc}
+.warum{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1fr);gap:20px 64px}.warum p{font-size:20px}.warum p+p{margin-top:14px}
+@media(max-width:760px){.eingang,.probe,.technik,.warum,.start,.wege,.zeigen,.zwei,ol,.preis{grid-template-columns:minmax(0,1fr)}.zeigen img{max-width:290px;margin:auto}.bild{padding-right:0;margin-inline:-6px}.bild .gross{width:170%;max-width:none;margin-left:-62%}.eingang{gap:12px}.bild .handy{width:44%;right:4px;bottom:-60px}nav a:not(.marke){font-size:15px}nav .marke{width:100%}}
 </style>
 </head>
 <body>
 <header class="band blau">
-  <nav aria-label="Hauptmenü"><a class="marke" href="#oben"><img src="icon.svg" alt="" width="30" height="30">Termin-Concierge</a><a href="#kann">Was sie kann</a><a href="#kosten">Kosten</a><a href="#holen">So bekommst du sie</a><a href="docs/">Hilfe</a></nav>
+  <nav aria-label="Hauptmenü"><a class="marke" href="#oben"><img src="icon.svg" alt="" width="30" height="30">Termin-Concierge</a><a href="demo/">Demo</a><a href="#betrieb">Für Betriebe</a><a href="#einrichten">Zum Einrichten</a><a href="docs/">Hilfe</a></nav>
   <div class="start" id="oben">
-    <h1>Online-Terminbuchung, die deinem Betrieb gehört</h1>
-    <div><p>Kunden buchen selbst, auch wenn du gerade die Hände voll hast. Die App ist kostenlos und Open Source und läuft in deinem eigenen Konto. Niemand verdient an deinen Terminen mit.</p>
-    <a class="knopf" href="https://github.com/WalBeh/termin-concierge">Auf GitHub ansehen</a></div>
+    <h1>Terminbuchung, wie sie die Großen haben. Kostenlos, und sie gehört dir.</h1>
+    <div><p>Termin-Concierge ist eine Online-Terminbuchung für kleine Betriebe. Kunden buchen selbst, auch wenn du gerade die Hände voll hast. Niemand verdient an deinen Terminen mit.</p>
+    <a class="knopf" href="demo/">Demo ausprobieren</a></div>
+  </div>
+  <div class="eingang">
+    <a href="#betrieb"><b>Ich habe einen Betrieb</b>Schau, was die App dir abnimmt, und probier sie gleich aus.</a>
+    <a href="#einrichten"><b>Ich richte es für jemanden ein</b>Anleitung, fertiger Auftrag für einen KI-Agenten, Kosten und Technik.</a>
   </div>
   <div class="bild">
     <img class="gross" src="bilder/verwaltung-kalender.webp" width="1800" height="1153" alt="Verwaltung mit Monatskalender, den Terminen eines Tages und dem Formular zum Eintragen">
@@ -73,31 +94,27 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--leise
   </div>
 </header>
 <main>
-<section class="band" style="padding-top:clamp(84px,9vw,120px)">
-  <h2>Für kleine Betriebe, in denen dieselben Leute arbeiten und ans Telefon gehen</h2>
-  <div class="wege">
-    <div><h3>Der Kunde bucht selbst</h3><p>Rund um die Uhr im Browser. Er braucht kein Konto und keine App, Name und Handynummer genügen.</p></div>
-    <div><h3>Du trägst ein</h3><p>Am Telefon oder beim Bezahlen. Ein paar Buchstaben vom Namen reichen, dann schlägt die App passende Zeiten vor.</p></div>
-  </div>
-  <p style="margin-top:24px">Vorlagen gibt es für Friseur und Barbier, Arzt und Therapie, Autowerkstatt, Handwerk und Beratung. Für alles andere startest du leer.</p>
-</section>
-<section class="band" id="kann" style="padding-top:0">
+<section class="band" id="betrieb" style="padding-top:clamp(84px,9vw,120px)">
+  <h2>Für Betriebe, in denen dieselben Leute arbeiten und ans Telefon gehen</h2>
   <div class="zeigen">
     <img src="bilder/absage-per-whatsapp.webp" width="780" height="1560" loading="lazy" alt="Zu erledigen: eine Absage, die per WhatsApp oder SMS mitgeteilt wird">
-    <div><h2>Was sie dir abnimmt</h2>
     <ul class="kann">
-      <li><h3>WhatsApp und SMS mit fertigem Text</h3><p>Die App öffnet die Nachricht, du tippst auf Senden. Sie kommt von deiner eigenen Nummer, einzurichten ist nichts.</p></li>
-      <li><h3>Absagen mit neuem Vorschlag</h3><p>Du sagst ab und bietest gleich eine andere Zeit an. Der Kunde sagt über seinen Link zu.</p></li>
-      <li><h3>Der nächste Termin, bevor der Kunde geht</h3><p>„Fertig, wieder in 5 Wochen“: Die App kennt den Rhythmus und findet eine freie Zeit.</p></li>
-      <li><h3>Angebote mit Bild, Preis und Zeitraum</h3><p>Jedes Angebot hat einen eigenen Link und lässt sich für Tage oder Wochen ein- und ausschalten.</p></li>
-      <li><h3>Kundenseite in neun Sprachen</h3><p>Deutsch, Englisch, Türkisch, Italienisch, Spanisch, Französisch, Bosnisch/Kroatisch/Serbisch, Rumänisch und Ungarisch. Deine Angebote übersetzt auf Wunsch eine KI.</p></li>
-    </ul></div>
+      <li><h3>Jemand ruft an</h3><p>Ein paar Buchstaben vom Namen reichen. Die App zeigt den letzten Besuch und schlägt Zeiten vor, die zu diesem Kunden passen.</p></li>
+      <li><h3>Du musst absagen</h3><p>Du bietest gleich eine andere Zeit an und hältst sie frei. WhatsApp oder SMS öffnet sich mit fertigem Text, der Kunde sagt über seinen Link zu.</p></li>
+      <li><h3>Der Kunde geht</h3><p>„Fertig, wieder in 5 Wochen“: Der nächste Termin steht, bevor er zur Tür hinaus ist.</p></li>
+      <li><h3>Der Kunde bucht selbst</h3><p>Rund um die Uhr im Browser, mit Name und Handynummer. Er braucht kein Konto und keine App.</p></li>
+      <li><h3>Der Kunde spricht kaum Deutsch</h3><p>Die Kundenseite gibt es in neun Sprachen, darunter Türkisch, Bosnisch/Kroatisch/Serbisch, Rumänisch und Ungarisch.</p></li>
+    </ul>
   </div>
+  <p style="margin-top:28px">Vorlagen gibt es für Friseur und Barbier, Arzt und Therapie, Autowerkstatt, Handwerk und Beratung. Für alles andere startest du leer.</p>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="probe"><div><h2>Probier beide Seiten aus</h2><p>Buch als Kunde einen Termin und bestätige ihn als Betrieb. Die Demo ist die echte App mit erfundenen Daten. Sie läuft nur in deinem Browser, du kannst nichts kaputt machen.</p></div><a class="knopf" href="demo/">Demo öffnen</a></div>
 </section>
 <section class="band feld" id="kosten">
   <div class="preis"><strong>0 €</strong><div>
     <h2 style="margin-bottom:14px">Für die App, ohne Abo und ohne Provision</h2>
-    <p>Sie ist so gebaut, dass ein kleiner Betrieb mit dem kostenlosen Tarif von Cloudflare auskommt. Eine Garantie ist das nicht: Reicht er nicht, kostet Cloudflare ab 5 US-Dollar im Monat.</p>
+    <p>Sie läuft bei Cloudflare in deinem eigenen Konto und ist so gebaut, dass ein kleiner Betrieb mit dem kostenlosen Tarif auskommt. Eine Garantie ist das nicht: Reicht er nicht, kostet Cloudflare ab 5 US-Dollar im Monat.</p>
     <p>Eine eigene Domain kostet jährlich etwas, ist aber nicht nötig. Automatische E-Mails, automatisches WhatsApp und Anzahlungen laufen über andere Anbieter, die Geld verlangen können. Alles davon ist freiwillig.</p></div></div>
 </section>
 <section class="band">
@@ -106,18 +123,39 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--leise
     <ul><li>Jeder Betrieb hat seine eigene Installation. Es gibt keine zentrale Plattform und keinen Marktplatz.</li><li>Kundendaten liegen verschlüsselt in deinem Cloudflare-Konto, gespeichert in der EU.</li></ul>
     <ul><li>Termine mit Kundendaten löscht die App normalerweise 30 Tage nach dem Termin von selbst.</li><li>Länger merkt sie sich wenig, zum Beispiel die üblichen Zeiten, wenn der Kunde zustimmt.</li></ul>
   </div>
+  <div class="weiter" style="margin-top:44px">
+    <h3>Technik ist nicht deins?</h3>
+    <p>Zum Installieren gehört ein wenig davon. Frag jemanden, der sich auskennt. Danach bedienst du alles am Handy.</p>
+    <blockquote id="bitte">Kannst du mir das einrichten? Es ist eine kostenlose App, mit der meine Kunden online Termine buchen. Hier steht, wie es geht:</blockquote>
+    <button class="knopf dunkel" type="button" id="schick">Nachricht weiterschicken</button>
+  </div>
 </section>
-<section class="band blau" id="holen">
-  <h2>So bekommst du sie</h2>
+<section class="band blau" id="einrichten">
+  <h2>Du richtest es für jemanden ein</h2>
   <ol>
-    <li><h3>Herunterladen</h3><p>Du holst dir die App von GitHub und legst ein kostenloses Konto bei Cloudflare an.</p></li>
-    <li><h3>Installieren</h3><p>Ein KI-Agent wie Claude Code führt dich Schritt für Schritt. Den fertigen Auftrag dafür kopierst du aus der <a href="docs/betrieb/installation/">Anleitung</a>. Von Hand geht es auch.</p></li>
-    <li><h3>Einrichten</h3><p>Du wählst Branche, Angebote und Öffnungszeiten und schaltest die Online-Buchung ein, wenn alles passt.</p></li>
+    <li><h3>Vorbereiten</h3><p>Du brauchst einen Computer mit Node.js 22 und ein Cloudflare-Konto. Es soll dem Betrieb gehören, nicht dir. Eine eigene Domain ist schön, aber nicht nötig.</p></li>
+    <li><h3>Installieren</h3><p>Ein KI-Agent wie Claude Code führt dich Schritt für Schritt. Er zeigt zuerst einen Plan und legt erst nach deinem Ja etwas an. Von Hand geht es mit wenigen Befehlen.</p></li>
+    <li><h3>Übergeben</h3><p>Am Ende gibt es einen Einrichtungslink. Damit legt der Betrieb sein Passwort fest und wählt Branche, Angebote und Öffnungszeiten.</p></li>
   </ol>
-  <p style="margin-top:30px">Ein wenig Technik gehört dazu. Wenn dir das nicht liegt, frag jemanden, der dir beim Installieren hilft. Danach bedienst du alles am Handy.</p>
-  <a class="knopf" href="docs/betrieb/installation/">Zur Anleitung</a>
+  <div class="auftrag"><div class="kopf"><h3 style="margin:0">Auftrag für den KI-Agenten</h3><button class="knopf" type="button" id="kopier">Auftrag kopieren</button></div>
+    <p style="margin-top:8px">Öffne den Agenten in einem leeren Ordner auf deinem Computer und schick ihm diesen Text.</p>
+    <details><summary>Text ansehen</summary><pre id="text"><!--AUFTRAG--></pre></details></div>
+  <div class="technik">
+    <div><h3>Was dabei entsteht</h3><p>Ein Cloudflare Worker und ein Durable Object mit SQLite. Mehr Teile gibt es nicht, auch keinen Server, den jemand pflegen muss.</p></div>
+    <div><h3>Was unangetastet bleibt</h3><p>Das Skript prüft vorher, ob es unter der Adresse schon etwas gibt, und hält dann an.</p></div>
+    <div><h3>Was du gut aufheben musst</h3><p>Den Schlüssel für die Kundendaten. Geht er verloren, sind sie nicht mehr lesbar. Der Betrieb sichert ihn an zwei Orten.</p></div>
+    <div><h3>Was später kommt</h3><p>Neue Versionen spielst du mit zwei Befehlen ein, wann ihr wollt. Von selbst ändert sich nichts.</p></div>
+  </div>
+  <p style="margin-top:36px"><a class="knopf" style="margin:0 20px 12px 0" href="docs/betrieb/installation/">Zur ganzen Anleitung</a><a style="display:inline-flex;min-height:44px;align-items:center" href="https://github.com/WalBeh/termin-concierge">Quelltext auf GitHub</a></p>
 </section>
-<section class="band">
+<section class="band" id="warum">
+  <div class="warum"><h2>Warum es das gibt</h2><div>
+    <!-- Aus Walters Nachricht vom 26. Dezember 2026. Seine eigenen Sätze kommen noch. -->
+    <p>Ich will nichts verkaufen. Ich will, dass auch die Kleinen professionelles Werkzeug haben und nicht nur die Großen, die es sich leisten können.</p>
+    <p>Dass du die App selbst installierst, ist Absicht. Sie läuft in deinem Konto und nicht in meinem. Das ist günstig und technisch sauber.</p>
+    <p style="font-size:17px;color:var(--leise)">Walter Behmann</p></div></div>
+</section>
+<section class="band" style="padding-top:0">
   <h2>Was du vorher wissen solltest</h2>
   <div>
     <details open><summary>Können mehrere Mitarbeiter eigene Kalender haben?</summary><p>Nein. Es gibt einen Kalender mit bis zu sechs Terminen gleichzeitig, aber ohne Zuordnung zu Personen. Für ein größeres Team passt ein anderes Programm besser.</p></details>
@@ -128,6 +166,16 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--leise
   </div>
 </section>
 </main>
-<footer class="band" style="padding-block:24px;max-width:1160px;margin:auto"><span>Termin-Concierge, Open Source mit <a href="https://github.com/WalBeh/termin-concierge/blob/main/LICENSE">MIT-Lizenz</a></span><a href="docs/">Hilfe</a><a href="https://github.com/WalBeh/termin-concierge">GitHub</a><a href="impressum.html">Impressum</a><span>Alle Bilder zeigen erfundene Testdaten.</span></footer>
+<footer class="band" style="padding-block:24px;max-width:1160px;margin:auto"><span>Termin-Concierge, Open Source mit <a href="https://github.com/WalBeh/termin-concierge/blob/main/LICENSE">MIT-Lizenz</a></span><a href="docs/">Hilfe</a><a href="https://github.com/WalBeh/termin-concierge">GitHub</a><a href="impressum.html">Impressum</a><span>Bilder und Demo zeigen erfundene Daten.</span></footer>
+<script>
+const $ = id => document.getElementById(id), sage = (b, t) => { const alt = b.dataset.alt ??= b.textContent; b.textContent = t; setTimeout(() => { b.textContent = alt; }, 2500); };
+const kopiere = async (b, text) => { try { await navigator.clipboard.writeText(text); sage(b, 'Kopiert'); return true; } catch { sage(b, 'Kopieren geht hier nicht'); } };
+$('kopier').onclick = async e => { if (!await kopiere(e.currentTarget, $('text').textContent)) document.querySelector('.auftrag details').open = true; };
+$('schick').onclick = async e => {
+  const b = e.currentTarget, text = $('bitte').textContent + ' ' + location.href.split('#')[0] + '#einrichten';
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ text }).catch(() => {});
+  if (await kopiere(b, text)) sage(b, 'Kopiert, jetzt einfügen und senden');
+};
+</script>
 </body>
 </html>

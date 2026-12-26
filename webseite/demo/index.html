@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Demo zum Ausprobieren | Termin-Concierge</title>
+<meta name="description" content="Buch als Kunde einen Termin und sieh sofort, was der Betrieb davon sieht. Mit erfundenen Daten, ganz in deinem Browser.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../icon.svg">
+<style>
+@font-face{font-family:Figtree;src:url(../schrift/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#e9edff,#0f1117);--ink:light-dark(#14161d,#f1f3f9);--leise:light-dark(#4b5163,#adb4c6);--blau:light-dark(#2546c7,#2341b4);--link:light-dark(#2546c7,#a3b4ff);--karte:light-dark(#fff,#1b1f2c);--gelb:#ffd45c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif}
+header{background:var(--blau);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;padding:6px max(16px,2vw)}
+header a,header button{color:#fff;font:inherit;font-weight:600;min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+header a:hover,header button:hover{text-decoration:underline}
+header p{margin:0 auto 0 0}
+:focus-visible{outline:3px solid var(--gelb);outline-offset:2px;border-radius:6px}
+#wahl{display:none;gap:8px;padding:10px 12px 0}
+#wahl button{flex:1;min-height:46px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+#wahl [aria-pressed=true]{background:var(--karte)}
+#neu{display:inline-block;width:9px;height:9px;margin-left:7px;border-radius:50%;background:#d1382f}#neu[hidden]{display:none}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:20px;padding:14px max(16px,2vw) 18px}
+section{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;overflow:hidden}
+h1,h2{margin:0;font-size:17px;font-weight:700}h2 span{font-weight:400;color:var(--leise)}
+iframe{width:100%;height:100%;border:0;border-radius:18px;background:var(--karte)}
+#kunde iframe{border:6px solid #14161d;border-radius:28px}
+/* Etwas verkleinert, damit die Verwaltung wie am Computer aussieht */
+@media(min-width:1280px){#betrieb iframe{width:125%;height:125%;transform:scale(.8);transform-origin:0 0;border-radius:22px}}
+#lade{grid-column:1/-1;align-self:center;justify-self:center;text-align:center;padding:24px}
+dialog{border:0;border-radius:18px;padding:24px;width:min(460px,calc(100vw - 32px));background:var(--karte);color:var(--ink)}
+dialog::backdrop{background:#0b0e18a6}
+dialog h2{font-size:20px;margin-bottom:6px}dialog p{margin:0;color:var(--leise)}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:light-dark(#dff6df,#17402a);padding:14px 16px;border-radius:14px 14px 14px 4px;margin:16px 0 0;max-height:46dvh;overflow:auto}
+dialog button{margin-top:18px;min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--blau);color:#fff;font:inherit;font-weight:700;cursor:pointer}dialog #alskunde{background:none;color:var(--link);padding:0 12px}dialog #alskunde[hidden]{display:none}
+@media(max-width:900px){#wahl{display:flex}main{grid-template-columns:minmax(0,1fr);padding:10px 12px 12px}main h2{display:none}section{grid-template-rows:minmax(0,1fr)}section[data-aus]{display:none}#kunde iframe{border-width:0;border-radius:18px}header p{order:3;width:100%;font-size:14px;padding-bottom:6px}header a{margin-right:auto}}
+</style>
+</head>
+<body>
+<header><a href="../">Zurück zur Seite</a><p>Nichts wird gespeichert oder verschickt. Name und Nummer denkst du dir aus.</p><button type="button" id="vonvorn">Von vorn beginnen</button></header>
+<div id="wahl" role="group" aria-label="Ansicht"><button type="button" data-zu="kunde" aria-pressed="true">Kunde</button><button type="button" data-zu="betrieb" aria-pressed="false">Betrieb<i id="neu" hidden></i></button></div>
+<main id="buehne"><p id="lade" role="status">Die Demo startet, einen Moment.</p></main>
+<dialog id="post" aria-labelledby="titel"><h2 id="titel"></h2><p id="was"></p><pre id="text"></pre><form method="dialog"><button>Weiter</button> <button type="button" id="alskunde">Link als Kunde öffnen</button></form></dialog>
+<script src="sql-wasm.js"></script>
+<script type="module">
+import { starte } from './server.js';
+const $ = id => document.getElementById(id), schmal = matchMedia('(max-width:900px)');
+const zeige = k => { for (const b of $('wahl').children) b.setAttribute('aria-pressed', b.dataset.zu === k); for (const s of document.querySelectorAll('section')) s.toggleAttribute('data-aus', s.id !== k); if (k === 'betrieb') $('neu').hidden = true; };
+$('wahl').onclick = e => { const k = e.target.closest('button')?.dataset.zu; if (k) zeige(k); };
+$('vonvorn').onclick = () => location.reload();
+const sage = (titel, was, text) => { $('titel').textContent = titel; $('was').textContent = was; $('text').textContent = text || ''; $('text').hidden = !text; $('alskunde').hidden = !(ziel = text?.match(/#t=[\w-]+/)?.[0]); $('post').showModal(); };
+let ziel, mal = 0; const alsKunde = h => { $('fk').src = `app/index.html?${++mal}${h}`; zeige('kunde'); };
+$('alskunde').onclick = () => { $('post').close(); alsKunde(ziel); };
+
+// Links, die sonst WhatsApp, das Telefon oder eine andere Seite öffnen
+function link(rolle, h) {
+  const u = new URL(h, demo.HER + '/');
+  const text = u.searchParams.get('text') || u.searchParams.get('body') || u.searchParams.get('&body') || '', zurueck = rolle === 'betrieb' ? 'Der Betrieb tippt dort auf Senden und kommt zurück.' : 'In der Demo geht nichts wirklich hinaus.';
+  if (/^(wa\.me|api\.whatsapp\.com)$/.test(u.hostname)) return sage('Jetzt würde sich WhatsApp öffnen', 'Der Text steht schon da. ' + zurueck, text);
+  if (u.protocol === 'sms:') return sage('Jetzt würden sich die Nachrichten öffnen', 'Der Text steht schon da. ' + zurueck, decodeURIComponent(h.split('body=')[1] || text));
+  if (u.protocol === 'tel:') return sage('Jetzt würde das Telefon anrufen', 'Die Nummern in der Demo sind erfunden.');
+  if (u.protocol === 'mailto:') return sage('Jetzt würde sich das Mailprogramm öffnen', 'Der Text steht schon da. ' + zurueck, text);
+  if (u.origin === demo.HER && u.pathname.startsWith('/docs')) return open(new URL('..' + u.pathname + u.hash, location.href).href, '_blank', 'noopener');
+  if (u.origin === demo.HER && u.pathname === '/admin') return zeige('betrieb');
+  if (u.origin === demo.HER && u.pathname === '/') return alsKunde(u.hash);
+  if (/^\/(impressum|datenschutz)/.test(u.pathname)) return sage('Impressum und Datenschutz', 'Die App schreibt beide Seiten als Entwurf aus den Angaben des Betriebs. In der Demo fehlen sie, weil es den Betrieb nicht gibt.');
+  sage('Das führt aus der Demo hinaus', 'In der echten App öffnet sich hier ' + (u.origin === demo.HER ? 'eine Datei.' : u.hostname + '.'));
+}
+async function tagZeigen(d) {
+  const w = $('fb').contentDocument, klick = x => { const b = w.querySelector(x); b?.click(); return !!b; }, warte = () => new Promise(r => setTimeout(r, 80)), da = `[data-tag="${d}"]`;
+  if (w.querySelector('[role=dialog]')) return; // dort ist gerade jemand am Eintragen
+  if (klick(da) || !w.querySelector('[data-tag]') && !klick('[aria-label="Monat zeigen"]')) return;
+  for (let i = 0; i < 12; i++) { await warte(); if (klick(da) || !klick('[aria-label="Nächster Monat"]')) return; }
+}
+let demo;
+try {
+  demo = await starte(initSqlJs); 
+  // Bucht der Kunde, zeigt der Kalender daneben gleich den passenden Tag
+  window.Demo = { ...demo, link, anfrage: async (rolle, pfad, text) => { const r = await demo.anfrage(rolle, pfad, text); if (rolle === 'kunde' && pfad === '/api/book' && r.status === 200) setTimeout(tagZeigen, 300, JSON.parse(text).d); return r; } };
+  demo.leitung('kunde', () => { if (schmal.matches && $('betrieb').hasAttribute('data-aus')) $('neu').hidden = false; });
+  $('buehne').innerHTML = `<section id="kunde"><h2>Was dein Kunde sieht <span>am Handy</span></h2><iframe id="fk" title="Kundenseite" src="app/index.html"></iframe></section><section id="betrieb"><h2>Was du siehst <span>buch links etwas, es erscheint hier sofort</span></h2><iframe id="fb" title="Verwaltung" src="app/admin.html"></iframe></section>`;
+  zeige('kunde');
+  for (let i = 0; i < 60 && !$('fb').contentDocument?.querySelector('[aria-label="Tag danach"]'); i++) await new Promise(r => setTimeout(r, 50));
+  tagZeigen(demo.tag);
+} catch (e) { console.error(e); $('lade').textContent = 'Die Demo startet in diesem Browser nicht. Auf der Seite siehst du Bilder davon.'; }
+</script>
+</body>
+</html>
