@@ -4,9 +4,12 @@ import * as K from '../krypto.js';
 import { fremd } from '../pakete.js';
 import { N, T } from './gemeinsam.js';
 import { DAY, HOUR, isMail, kunde, must, str } from './hilfen.js';
+import { depOn, mailOn, waOn } from './kanaele.js';
 import { ansicht } from './mein-termin.js';
+import { melde } from './nachrichten.js';
 import { anfrageBis, ausAngebot, gesperrt, pruefeZeit } from './termin.js';
 import { HOLD, MAX_HOLDS, MAX_OPEN, MAX_REQ, MAX_VERIFY, VERIFY } from './vorgaben.js';
+import { kannErinnern } from './wiederkommen.js';
 
 export async function reserviere(salon, x, req) {
   const probe = await istProbe(salon, x, req),
@@ -67,7 +70,7 @@ export async function buche(salon, x, req) {
   kunde(name.length >= 2 && !/https?:|www\./i.test(name), 'fehler.name', 400, { field: 'name' });
   kunde(T.phoneOk(phone), 'fehler.telefon', 400, { field: 'phone' });
   kunde(!email || isMail(email), 'fehler.email', 400, { field: 'email' });
-  kunde(via === 'wa' || (email && salon.mailOn(c)), 'fehler.email', 400, { field: 'email' });
+  kunde(via === 'wa' || (email && mailOn(salon, c)), 'fehler.email', 400, { field: 'email' });
   const wmail = via === 'mail' ? email : str(x.wmail, 120).toLowerCase();
   kunde(x.wieder !== true || isMail(wmail), 'fehler.email', 400, { field: via === 'mail' ? 'email' : 'wmail' });
   kunde(!gesperrt(phone, c), 'fehler.gesperrt', 403);
@@ -101,12 +104,12 @@ export async function buche(salon, x, req) {
       (T.phoneKey(b.phone) === T.phoneKey(phone) || (email && b.email === email)),
   );
   kunde(open.length < MAX_OPEN, 'fehler.zuviele', 409, { field: 'phone', n: MAX_OPEN });
-  const dep = salon.depOn(c),
+  const dep = depOn(salon, c),
     voucher = dep && x.pay === 'voucher';
   if (dep) kunde(x.ok1 === true && x.ok2 === true, 'fehler.hinweise', 400, { field: 'ok1' });
-  const st = voucher ? 'ok' : dep ? 'pay' : via === 'mail' || salon.waOn(c) ? 'verify' : 'req';
+  const st = voucher ? 'ok' : dep ? 'pay' : via === 'mail' || waOn(salon, c) ? 'verify' : 'req';
   // Nur mit Häkchen des Kunden. Die Adresse steht getrennt von email, damit alle anderen Nachrichten bei WhatsApp bleiben.
-  const wieder = x.wieder === true && salon.erinnert(svc, c) ? { wieder: { email: wmail, seit: Date.now() } } : {};
+  const wieder = x.wieder === true && kannErinnern(salon, svc, c) ? { wieder: { email: wmail, seit: Date.now() } } : {};
   const neu = () => ({
     id: 'b' + K.random(9),
     token: K.random(),
@@ -166,8 +169,8 @@ export async function buche(salon, x, req) {
   if (held) salon.speicher.drop(held.id);
   const b = salon.speicher.save(neu());
   let url = null;
-  if (st === 'verify') salon.notify(b, 'bestaetigen');
-  if (st === 'ok') salon.notify(b, 'steht');
+  if (st === 'verify') melde(salon, b, 'bestaetigen');
+  if (st === 'ok') melde(salon, b, 'steht');
   if (st === 'pay') {
     try {
       const tx = salon.texte(lang, c),

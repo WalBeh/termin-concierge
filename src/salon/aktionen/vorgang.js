@@ -2,6 +2,7 @@
 import { sperreZeit } from '../folgetermin.js';
 import { T } from '../gemeinsam.js';
 import { isDay, isMin, must } from '../hilfen.js';
+import { kanalFuer } from '../nachrichten.js';
 
 export function vorgang(salon, x, session) {
   const c = salon.speicher.cfg(),
@@ -25,7 +26,7 @@ export function vorgang(salon, x, session) {
     must(T.isFree(rs, d, s, dur, now, 0, skip), 'Diese Zeit ist inzwischen belegt.', 409);
   };
   // Geht diese Nachricht von selbst raus? Dann lässt sich die Änderung nicht mehr rückgängig machen.
-  const auto = (b, kind) => salon.kanal(b, kind, c) || b.pay === 'card';
+  const auto = (b, kind) => kanalFuer(salon, b, kind, c) || b.pay === 'card';
   // Absagen: alte Zeit sperren oder eine frühere Sperre an die neue Zeit anpassen. Gibt zurück, was Rückgängig dafür braucht.
   const alteZeit = (neu, will) => {
     const vor = b.st === 'vor',

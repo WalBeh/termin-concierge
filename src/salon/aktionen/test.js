@@ -1,19 +1,21 @@
 // Nur in der lokalen Testumgebung erreichbar: Tage vorspulen und alte Stände herstellen.
 import * as K from '../../krypto.js';
 import { T } from '../gemeinsam.js';
+import { erinnereAnTermine, raeumeAuf } from '../pflege.js';
 import { ausAngebot } from '../termin.js';
+import { planeErinnerungen } from '../wiederkommen.js';
 
 export const aktionen = {
   async testTag(salon, x) {
     // tut so, als wäre es an diesem Tag 10 Uhr
     const n = { d: x.d, m: 600 };
     if (x.nurLoeschen) {
-      salon.clean(n);
+      raeumeAuf(salon, n);
       return;
     }
-    if (!x.nurFolge) salon.remind(n);
-    await salon.folge(n);
-    if (!x.nurFolge) salon.clean(n);
+    if (!x.nurFolge) erinnereAnTermine(salon, n);
+    await planeErinnerungen(salon, n);
+    if (!x.nurFolge) raeumeAuf(salon, n);
   },
   testBesuch(salon, x, { c }) {
     // ein Besuch, der schon war
