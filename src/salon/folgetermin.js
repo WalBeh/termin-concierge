@@ -2,6 +2,7 @@
 import { VEREINBART } from '../../gemeinsam/zustand.js';
 import * as K from '../krypto.js';
 import { S } from './gemeinsam.js';
+import { melde } from './nachrichten.js';
 import { knapp } from './termin.js';
 
 // how: money, voucher, late (keine Rückgabe), revoke (Widerruf). by: kunde, betrieb oder frist. Eine abgelaufene Anfrage merkt sich frist, dann liest der Kunde, dass niemand abgesagt hat.
@@ -51,9 +52,9 @@ export function sageAb(salon, b, how, by) {
     msg: {},
     extra: '',
   });
-  if (by === 'kunde') salon.notify(b, 'abgesagt', { nurAuto: true, extra });
+  if (by === 'kunde') melde(salon, b, 'abgesagt', { nurAuto: true, extra });
   else if (b.src !== 'priv' && (by === 'betrieb' || was === 'req' || !wusste || b.pay))
-    salon.notify(b, was === 'req' ? 'abgelehnt' : 'absage', { extra });
+    melde(salon, b, was === 'req' ? 'abgelehnt' : 'absage', { extra });
   return b;
 }
 
@@ -104,7 +105,7 @@ export function machFest(salon, b, d, s, news, still = true) {
     gut: b.end?.code ? { code: b.end.code, wert: b.amount } : b.gut,
     ...(zurueck ? { pay: null, amount: 0 } : {}),
   });
-  salon.notify(b, 'steht', { nurAuto: still });
+  melde(salon, b, 'steht', { nurAuto: still });
   return b;
 }
 

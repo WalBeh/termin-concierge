@@ -1,6 +1,7 @@
 // Anzahlung über Stripe: Bezahlt ist erst, was Stripe meldet.
 import * as D from '../dienste.js';
 import { json, MIN } from './hilfen.js';
+import { melde } from './nachrichten.js';
 
 export async function checkPay(salon, b) {
   await settle(
@@ -31,7 +32,7 @@ export async function settle(salon, s) {
     const neu = salon.speicher.zahlung(s.id, Math.round(s.amount_total / 100), 'anzahlung', b?.id || null);
     if (b?.st === 'pay') {
       const x = salon.speicher.save({ ...b, st: 'ok', until: null, pay: 'card', pi: s.payment_intent, url: '' });
-      salon.notify(x, 'steht');
+      melde(salon, x, 'steht');
       await salon.changed();
     } else if (neu) {
       salon.speicher.queue('refund', b?.id || null, {

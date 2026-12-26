@@ -2,6 +2,7 @@
 import * as K from '../krypto.js';
 import { F, T } from './gemeinsam.js';
 import { bildAus, isDay, isMail, isMin, must, str } from './hilfen.js';
+import { waOn } from './kanaele.js';
 import { START } from './vorgaben.js';
 
 const kennung = (x, p) => (/^[a-z][a-z0-9_-]{0,30}$/.test(x || '') ? x : p + K.code(6).toLowerCase()),
@@ -232,7 +233,7 @@ const PRUEFUNG = {
       wabaId = f(v.wabaId ?? n.wa.wabaId),
       gleich = phoneId === c.wa.phoneId && wabaId === c.wa.wabaId;
     must(
-      !v.on || (gleich && salon.speicher.has('wa') && salon.waOn({ ...c, wa: { ...c.wa, on: true } })),
+      !v.on || (gleich && salon.speicher.has('wa') && waOn(salon, { ...c, wa: { ...c.wa, on: true } })),
       'Erst müssen alle Vorlagen von Meta freigegeben sein.',
     );
     n.wa = { on: v.on === true, phoneId, wabaId };

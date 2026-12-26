@@ -3,6 +3,7 @@ import * as K from '../../krypto.js';
 import { machFest, sageAb } from '../folgetermin.js';
 import { T } from '../gemeinsam.js';
 import { HOUR, isMail, MIN, must, str } from '../hilfen.js';
+import { istGeklaert, kanalFuer, melde } from '../nachrichten.js';
 import { ausAngebot, knapp, verschiebe } from '../termin.js';
 import { GEKLAERT } from '../vorgaben.js';
 
@@ -40,7 +41,7 @@ export const aktionen = {
       pay: null,
       amount: 0,
     });
-    if (!phone || T.mobil(phone)) salon.notify(b, 'steht');
+    if (!phone || T.mobil(phone)) melde(salon, b, 'steht');
     else salon.speicher.save({ ...b, msg: { steht: 'weg' } }); // ans Festnetz geht keine Nachricht
     if (!auto(b, 'steht')) undo = salon.snap({ id: b.id, neu: true });
     return { undo, id: b.id };
@@ -57,7 +58,7 @@ export const aktionen = {
     if (frei) undo = salon.snap(...alt.z);
     if (vor) {
       b = machFest(salon, b, x.d, x.s, '', false);
-      if (x.tel && !auto(b, 'steht')) salon.geklaert(b);
+      if (x.tel && !auto(b, 'steht')) istGeklaert(salon, b);
       return { undo };
     }
     b = verschiebe(salon, b, x.d, x.s);
@@ -67,8 +68,8 @@ export const aktionen = {
       const { steht, ...msg } = b.msg;
       b = { ...b, msg };
     } // die neue Zeit genügt, zwei Nachrichten braucht niemand
-    salon.notify(b, 'verschoben');
-    if (x.tel && !auto(b, 'verschoben')) salon.geklaert(b);
+    melde(salon, b, 'verschoben');
+    if (x.tel && !auto(b, 'verschoben')) istGeklaert(salon, b);
     return { undo };
   },
   // Neue Dauer, der Beginn bleibt. Kürzer geht es nur zurück, höchstens bis zur gebuchten Dauer. Belegte Zeit ist immer tabu, Pause und Feierabend gehen mit trotzdem.
@@ -104,7 +105,7 @@ export const aktionen = {
       { laenger, ...msg } = b.msg || {};
     if (!kommt || !auto(b, 'laenger')) undo = salon.snap(b);
     b = salon.speicher.save({ ...b, dur, dur0, plan: v.plan, bisher, msg, seq: (b.seq || 0) + 1 });
-    if (kommt && dur !== bisher) salon.notify(b, 'laenger');
+    if (kommt && dur !== bisher) melde(salon, b, 'laenger');
     return { undo }; // läuft der Termin schon, ist der Kunde da
   },
   // Absagen und gleich eine neue Zeit freihalten, oder einen offenen Vorschlag ändern
@@ -114,7 +115,7 @@ export const aktionen = {
     need('ok', 'vor');
     must(b.src !== 'priv', 'Das ist deine eigene Zeit.');
     nochVor();
-    const selbst = !salon.kanal(b, 'vorschlag', c),
+    const selbst = !kanalFuer(salon, b, 'vorschlag', c),
       bis = T.frist(Date.now(), x.d, x.s);
     must(!selbst || b.phone, 'Ohne Handynummer geht das nur am Telefon.');
     must(x.d !== b.d || x.s !== b.s, 'Das ist die bisherige Zeit.');
@@ -140,7 +141,7 @@ export const aktionen = {
       extra: '',
       msg: {},
     });
-    salon.notify(b, 'vorschlag');
+    melde(salon, b, 'vorschlag');
     if (selbst) undo = salon.snap(...z);
     return { undo };
   },
@@ -156,7 +157,7 @@ export const aktionen = {
       news: '',
       ...(x.ohne === true ? { msg: { ...b.msg, steht: 'weg' } } : {}),
     });
-    if (x.ohne !== true) salon.notify(b, 'steht');
+    if (x.ohne !== true) melde(salon, b, 'steht');
     return { undo };
   },
   cancel(salon, x, { b, need, auto, alteZeit, nochVor }) {
@@ -203,7 +204,7 @@ export const aktionen = {
       if (max) b.until = Number.isInteger(x.bis) && x.bis > Date.now() ? Math.min(x.bis, max) : max;
     }
     if (x.how === 'weg' && GEKLAERT.includes(x.kind)) {
-      salon.geklaert({ ...b, msg: { ...b.msg, [x.kind]: 'weg' } });
+      istGeklaert(salon, { ...b, msg: { ...b.msg, [x.kind]: 'weg' } });
       return { undo };
     }
     salon.speicher.save({ ...b, msg: { ...b.msg, [x.kind]: x.how === 'weg' ? 'weg' : 'auf' }, err: '' });

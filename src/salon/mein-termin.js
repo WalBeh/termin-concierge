@@ -6,7 +6,10 @@ import { checkPay, expirePay } from './anzahlung.js';
 import { machFest, sageAb } from './folgetermin.js';
 import { T } from './gemeinsam.js';
 import { DAY, HOUR, isMail, json, kunde, must, str } from './hilfen.js';
+import { mailAn } from './kanaele.js';
+import { melde } from './nachrichten.js';
 import { gesperrt, pruefeZeit, regel, sicht, titelVon, verschiebe, zuSpaet } from './termin.js';
+import { kannErinnern } from './wiederkommen.js';
 
 export function ansicht(salon, b, c) {
   const { von, bis, pause } = regel(b);
@@ -15,7 +18,7 @@ export function ansicht(salon, b, c) {
     b.src === 'web' && ['ok', 'req'].includes(b.st) && T.toMs(b.d, b.s) > Date.now()
       ? {
           frueher: b.d > salon.speicher.now().d,
-          erinnern: !b.wieder && salon.erinnert(T.svc(b.svc), c),
+          erinnern: !b.wieder && kannErinnern(salon, T.svc(b.svc), c),
           mail: !!b.email,
         }
       : undefined;
@@ -39,7 +42,7 @@ export function ansicht(salon, b, c) {
     name: b.name.split(' ')[0],
     lang: b.lang,
     via: b.via,
-    mail: salon.mailAn(b, c),
+    mail: mailAn(salon, b, c),
     pay: b.pay,
     amount: b.pay || b.st === 'pay' ? b.amount : 0,
     halb: T.haelften(c, salon.speicher.active(), b.d, b.id),
@@ -126,7 +129,7 @@ export async function meinTermin(salon, token, what, x, post) {
   if (what === 'confirm') {
     if (b.st === 'verify') {
       b = salon.speicher.save({ ...b, st: 'ok', until: null });
-      salon.notify(b, 'steht');
+      melde(salon, b, 'steht');
       await salon.changed();
     }
     kunde(b.st === 'ok', 'fehler.geaendert', 409);
@@ -163,7 +166,7 @@ export async function meinTermin(salon, token, what, x, post) {
     b = verschiebe(salon, b, x.d, x.s);
     b.news = 'verschoben';
     salon.speicher.save(b);
-    salon.notify(b, 'verschoben', { nurAuto: true });
+    melde(salon, b, 'verschoben', { nurAuto: true });
     await salon.changed();
   }
   salon.vergiss(b.id);

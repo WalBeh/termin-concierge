@@ -2,13 +2,12 @@
 // Es arbeitet Änderungen nacheinander ab. Prüfen und Eintragen passieren ohne Pause dazwischen,
 // deshalb kann dieselbe Zeit nie zweimal vergeben werden.
 import { DurableObject } from 'cloudflare:workers';
-import { FEST, IM_KALENDER, KOMMEND, VEREINBART } from '../gemeinsam/zustand.js';
+import { IM_KALENDER, VEREINBART } from '../gemeinsam/zustand.js';
 import * as D from './dienste.js';
-import { aboDatei, terminDatei } from './kalender.js';
+import { aboDatei } from './kalender.js';
 import { kennung } from './kennung.js';
 import * as K from './krypto.js';
-import { DE, fremd, PAKETE, plan, verwandt, vorlage } from './pakete.js';
-import { brief, strecke, terminBox, zeitenBox } from './post.js';
+import { DE, PAKETE, plan, verwandt, vorlage } from './pakete.js';
 import { FORMAT, KENNZEICHEN } from './sicherung.js';
 import { gueltig, istZu, tresor } from './tresor.js';
 import { KI_PAKET } from './uebersetzer.js';
@@ -17,33 +16,32 @@ import { fuehreAus } from './salon/aktionen/index.js';
 import { expirePay, stripeHook } from './salon/anzahlung.js';
 import { buche, gibFrei, reserviere } from './salon/buchen.js';
 import { verfallen } from './salon/folgetermin.js';
-import { B, F, Kunden, N, S, Suche, T } from './salon/gemeinsam.js';
+import { B, S, Suche, T } from './salon/gemeinsam.js';
 import { bildAntwort, bildAus, DAY, HOUR, isMail, json, MIN, must, Nein, str } from './salon/hilfen.js';
+import { depOn, mailOn, waFrei, waOn } from './salon/kanaele.js';
 import { meine, merkeImBrowser, oeffentlich } from './salon/kundenseite.js';
 import { meinTermin } from './salon/mein-termin.js';
-import { Speicher, sqlListe } from './salon/speicher.js';
+import { gescheitert } from './salon/nachrichten.js';
+import { erinnereAnTermine, naechsterWecker, raeumeAuf } from './salon/pflege.js';
+import { Speicher } from './salon/speicher.js';
 import { PERSONEN, TABELLEN } from './salon/tabellen.js';
-import { anfrageBis, sicht, titelVon } from './salon/termin.js';
+import { anfrageBis } from './salon/termin.js';
+import { verschicke } from './salon/versand.js';
 import {
   BEISEITE_TAGE,
   CFG_ZU,
-  FELDER,
-  GEKLAERT,
   HALT,
-  HOOK,
   KEEP_DAYS,
-  KEEP_PAID_DAYS,
   KI_AM_TAG,
   KI_VERSUCHE,
   KI_ZUGLEICH,
-  MAX_REQ,
   MAX_SOCKETS,
-  NACHFRIST,
   SECRETS,
   SESSION,
-  WA_EXTRA,
   WA_KINDS,
 } from './salon/vorgaben.js';
+import { meldeAb, planeErinnerungen } from './salon/wiederkommen.js';
+import { resendHook } from './salon/zustellung.js';
 
 export class Salon extends DurableObject {
   constructor(ctx, env) {
@@ -391,7 +389,8 @@ export class Salon extends DurableObject {
       for (const r of x.ausgang) {
         const { kind } = JSON.parse(r.data);
         if (r.art !== 'refund' && r.art !== 'wieder' && kind !== 'bestaetigen')
-          this.failed(
+          gescheitert(
+            this,
             r.termin,
             kind,
             'War beim Sichern noch nicht verschickt. Bitte prüf, ob der Kunde Bescheid weiß.',
@@ -679,7 +678,7 @@ export class Salon extends DurableObject {
         post = req.method === 'POST';
       if (p === '/api/schluessel') return json({ kundendaten: this.halt || 'ok' }); // fragt nur src/worker.js für /api/version
       if (p === '/api/stripe' && post && !this.halt) return await stripeHook(this, req);
-      if (p === '/api/resend' && post && !this.halt) return await this.resendHook(req);
+      if (p === '/api/resend' && post && !this.halt) return await resendHook(this, req);
       if (p.startsWith('/kalender/') && !this.halt) return await this.abo(p);
       // Abmelden geht auch direkt aus dem Mailprogramm (List-Unsubscribe), deshalb ohne Prüfung der Herkunft. Der Schlüssel im Link reicht.
       const ab = p.match(/^\/api\/aus\/([0-9a-f]{32})$/);
@@ -687,7 +686,7 @@ export class Salon extends DurableObject {
         must(this.speicher.limit('aus:' + (await this.who(req)), 60, HOUR), DE['fehler.versuche'], 429, {
           key: 'fehler.versuche',
         });
-        await this.abmelden(ab[1]);
+        await meldeAb(this, ab[1]);
         return json({ ok: true });
       }
       if (post || req.headers.get('Upgrade'))
@@ -757,27 +756,6 @@ export class Salon extends DurableObject {
       return json({ error: DE['fehler.allgemein'], key: 'fehler.allgemein' }, 500);
     }
   }
-  // aus: vom Betrieb abgeschaltet, Schlüssel und Absender bleiben gespeichert
-  // Kann dieser Kunde gerade automatisch E-Mail bekommen? mailTot: Resend hat gemeldet, dass an der Adresse nichts ankommt.
-  mailAn(b, c) {
-    return !!(b.email && !b.mailTot && this.mailOn(c));
-  }
-  mailOn(c) {
-    return !!(c.mail.ok && !c.mail.aus && this.speicher.has('resend'));
-  }
-  // Nur an, solange Meta genau die heutigen Texte freigegeben hat
-  waOn(c) {
-    if (!c.wa.on || !this.speicher.has('wa')) return false;
-    const ok = this.speicher.get('waOk', []);
-    return Array.isArray(ok) && this.vorlagen(c).every(v => WA_EXTRA.includes(v.kind) || ok.includes(v.name));
-  }
-  waFrei(c) {
-    const ok = this.speicher.get('waOk', []);
-    return this.waOn(c) ? WA_KINDS.filter(k => this.vorlagen(c).every(v => v.kind !== k || ok.includes(v.name))) : [];
-  }
-  depOn(c) {
-    return !!(c.dep.on && this.speicher.has('stripe') && this.speicher.has('stripeHook'));
-  }
 
   async live(req) {
     must(req.headers.get('Upgrade') === 'websocket', 'Nur für Live-Verbindungen.', 426);
@@ -808,518 +786,19 @@ export class Salon extends DurableObject {
   async changed() {
     this.push();
     await this.wake();
-    this.ctx.waitUntil(this.flush());
+    this.ctx.waitUntil(verschicke(this));
     this.ctx.waitUntil(this.uebersetze());
   }
   vergiss(id) {
     if (this.back?.rows.some(r => r.id === id)) this.back = null;
   } // der Kunde war schneller, Rückgängig gilt nicht mehr
-
-  /* ---------- Nachrichten ---------- */
-  // Geht automatisch raus, wenn E-Mail oder WhatsApp eingerichtet ist. Sonst steht sie in der Liste des Betriebs zum Selberschicken.
-  notify(b, kind, { nurAuto, extra = '' } = {}) {
-    const how = this.kanal(b, kind);
-    if (how) this.speicher.queue(how, b.id, { kind, extra, ...(kind === 'laenger' ? { dur: b.dur } : {}) });
-    else if (nurAuto || !b.phone || kind === 'bestaetigen') return;
-    b.msg = { ...b.msg, [kind]: how ? 'auto' : 'offen' };
-    if (b.post) {
-      b.post = { ...b.post };
-      delete b.post[kind];
-    }
-    if (extra) b.extra = extra;
-    this.speicher.save(b);
-  }
-  // Womit diese Nachricht automatisch rausgeht: wa, mail oder null
-  kanal(b, kind, c = this.speicher.cfg()) {
-    const mail = this.mailAn(b, c);
-    const wa = b.via === 'wa' && b.phone && !(mail && kind === 'bestaetigen') && this.waFrei(c).includes(kind);
-    return wa ? 'wa' : mail ? 'mail' : null;
-  }
-  geklaert(b) {
-    const n = this.speicher.now(),
-      msg = { ...b.msg };
-    for (const k of GEKLAERT) if (msg[k] === 'offen') msg[k] = 'weg';
-    // Sonst stünde der Termin für morgen gleich wieder in der Liste, diesmal zum Erinnern
-    if (!msg.erinnerung && b.d <= this.naechster(n) && !this.kanal(b, 'erinnerung')) msg.erinnerung = 'weg';
-    return this.speicher.save({ ...b, msg, err: '' });
-  }
-  naechster(n) {
-    let d = T.add(n.d, 1);
-    for (let i = 0; i < 14 && !T.hours(d); i++) d = T.add(d, 1);
-    return d;
-  } // der nächste offene Tag
-  async flush() {
-    if (this.sending) return this.sending;
-    this.sending = (async () => {
-      for (let i = 0; i < 40; i++) {
-        const r = this.speicher.ausgangNaechste();
-        if (!r) break;
-        const x = JSON.parse(r.data);
-        try {
-          await this.deliver(r, x);
-          this.speicher.ausgangErledigt(r.id);
-        } catch (e) {
-          const n = r.versuche + 1,
-            fest = e.status >= 400 && e.status < 500 && ![408, 409, 429].includes(e.status);
-          if (r.art !== 'refund' && (n >= 5 || fest)) {
-            this.speicher.ausgangErledigt(r.id);
-            this.failed(r.termin, x.kind, e.message);
-          } else {
-            this.speicher.ausgangSpaeter(r.id, n, Date.now() + Math.min(12 * HOUR, MIN * 5 ** Math.min(n, 5)));
-            if (r.art === 'refund')
-              this.failed(
-                r.termin,
-                null,
-                'Rückzahlung hat noch nicht geklappt, die App versucht es weiter. ' + e.message,
-              );
-          }
-        }
-      }
-    })().finally(() => {
-      this.sending = null;
-    });
-    await this.sending;
-    await this.wake();
-  }
-  failed(id, kind, text) {
-    const b = this.speicher.byId(id);
-    if (!b) return;
-    if (kind && kind !== 'bestaetigen' && kind !== 'abgesagt' && b.phone) b.msg = { ...b.msg, [kind]: 'offen' };
-    this.speicher.save({ ...b, err: str(text, 240) });
-    this.push();
-  }
-  /* ---------- Zustellung der E-Mails ---------- */
-  // Verschickt eine E-Mail und merkt sich mit merke(id) die Nummer, unter der Resend später meldet, was daraus wurde. Ohne eingerichtete Meldungen wird nichts gemerkt.
-  sende(key, mail, id, merke) {
-    const lauf = D.mail(this.env, key, mail, id).then(r => {
-        if (r.id && this.speicher.has('resendHook')) merke(String(r.id));
-      }),
-      still = lauf.catch(() => {}).finally(() => this.laeufe.delete(still));
-    this.laeufe.add(still);
-    return lauf;
-  }
-  // Der Kunde rechnet inzwischen mit etwas anderem, oder die Nachricht hat sich erledigt
-  ueberholt(b, { kind, dur = b.dur }) {
-    return (
-      (kind === 'bestaetigen' && b.st !== 'verify') ||
-      (['steht', 'erinnerung', 'verschoben', 'laenger'].includes(kind) && b.st !== 'ok') ||
-      (kind === 'laenger' && dur !== b.dur) ||
-      (kind === 'vorschlag' && b.st !== 'vor') ||
-      (kind === 'absage' && b.st !== 'off')
-    );
-  }
-  async resendHook(req) {
-    const secret = await this.speicher.secret('resendHook'),
-      raw = await req.text(),
-      ev = secret && raw.length < 200000 && (await D.resendEvent(secret, req.headers, raw));
-    if (!ev) return json({ error: 'Ungültige Signatur.' }, 400);
-    this.begin();
-    const z = D.zustellung(ev),
-      id = z && String(ev.data?.email_id || ''),
-      t = Date.parse(ev.created_at) || Date.now();
-    // Resend meldet alle E-Mails des Kontos, auch die anderer Programme. Unbekanntes wird bestätigt und vergessen, sonst schaltet Resend den Eintrag ab.
-    // Die Meldung kann schneller sein als die Antwort auf das Verschicken, dann kurz auf die warten.
-    if (id && !this.gemeldet(id, z, t) && this.laeufe.size) {
-      await Promise.all(this.laeufe);
-      this.gemeldet(id, z, t);
-    }
-    await this.wake();
-    return json({ ok: true });
-  }
-  // Meldungen kommen doppelt oder in falscher Reihenfolge. Ein Endstand schlägt „verzögert“, von zwei Endständen gilt der jüngere.
-  gemeldet(id, { st, grund, tot }, t) {
-    const fest = p => ['da', 'nicht'].includes(p.st),
-      neu = p => (fest(p) ? fest({ st }) && t > p.t : fest({ st }) || p.st !== st),
-      stand = { id, st, t, ...(grund ? { grund } : {}) };
-    const probe = this.speicher.get('mailProbe');
-    if (probe?.id === id) {
-      if (neu(probe)) {
-        this.speicher.set('mailProbe', stand);
-        this.push();
-      }
-      return true;
-    }
-    let b = this.speicher.rows().find(b => b.post && Object.values(b.post).some(p => p.id === id));
-    if (!b) return false;
-    const kind = Object.keys(b.post).find(k => b.post[k].id === id);
-    if (!neu(b.post[kind])) return true;
-    const { mailTot, ...r } = b;
-    b = { ...r, post: { ...b.post, [kind]: stand }, ...(tot || (mailTot && st !== 'da') ? { mailTot: true } : {}) };
-    if (st === 'nicht' && !this.ueberholt(b, { kind })) {
-      const k = Object.keys(b.msg || {}),
-        spaeter = k.slice(k.indexOf(kind) + 1).some(x => GEKLAERT.includes(x)); // eine jüngere Nachricht nennt schon alles
-      // Ohne den Link kann der Kunde nicht bestätigen. Statt nach 30 Minuten zu verfallen, wird die Buchung eine Anfrage, und der Betrieb meldet sich.
-      if (kind === 'bestaetigen') {
-        if (this.speicher.rows("st = 'req'").length < MAX_REQ)
-          b = { ...b, st: 'req', until: anfrageBis(this, b), news: '' };
-      } else if (kind !== 'abgesagt' && b.msg?.[kind] === 'auto' && !spaeter)
-        b = {
-          ...b,
-          ...(b.phone ? { msg: { ...b.msg, [kind]: 'offen' } } : { err: 'Die E-Mail kam nicht an.' }),
-          ...(kind === 'vorschlag' ? { until: T.toMs(b.d, b.s) - 3 * HOUR } : {}),
-        };
-    }
-    this.speicher.save(b);
-    this.vergiss(b.id);
-    this.push();
-    return true; // „Rückgängig“ würde den Stand sonst wieder überschreiben
-  }
-  // Bei Resend eintragen. Geht das nicht, erfährt der Betrieb, woran es liegt: recht (der Schlüssel darf nur senden), voll (kein weiterer Eintrag möglich) oder sonst
-  async meldenAn(key, c) {
-    try {
-      const s = await D.meldenAn(this.env, key, c.base + '/api/resend');
-      if (!HOOK.test(s || ''))
-        return { grund: 'sonst', text: 'Resend hat keinen Schlüssel für die Meldungen geschickt.' };
-      this.speicher.set('geheim:resendHook', await K.seal(this.env.APP_SECRET, s));
-      return { grund: '' };
-    } catch (e) {
-      if (!(e instanceof D.DienstFehler)) throw e;
-      return { grund: e.code === 'restricted_api_key' ? 'recht' : e.voll ? 'voll' : 'sonst', text: e.message };
-    }
-  }
-  // Nur der eigene Eintrag verschwindet. Darf der Schlüssel das nicht, löscht ihn der Betrieb bei Resend.
-  async meldenAus(c) {
-    const key = await this.speicher.secret('resend'),
-      weg =
-        !!key &&
-        (await D.meldenAus(this.env, key, c.base + '/api/resend').then(
-          () => true,
-          () => false,
-        ));
-    this.speicher.del('geheim:resendHook');
-    this.speicher.del('mailProbe');
-    return weg;
-  }
-
-  brief(c, x, b, tx, aus) {
-    return brief({
-      ...x,
-      gruss: tx['nachricht.gruss'],
-      box: terminBox(b, { tx, salon: c.salon, farbe: F.toene(c.look.farbe).hell.farbe, aus }),
-      salon: c.salon,
-      look: c.look,
-      base: c.base,
-    });
-  }
-  /* ---------- Erinnerung an den nächsten Termin ---------- */
-  // Bietet der Betrieb für diese Leistung eine Erinnerung an, und kann sie gerade rausgehen?
-  erinnert(s, c) {
-    return !!(s?.rhythmus && s.erinnern && this.mailOn(c));
-  }
-  // bis: so lange nach dem passenden Tag wie der Rhythmus selbst, mindestens 30 und höchstens 180 Tage
-  gewoehne(b, wer, aus, r) {
-    const alt = this.speicher.gewohntVon(wer, b.svc),
-      ziel = T.wiederAm(b.d, r),
-      bis = T.add(ziel, Math.max(30, Math.min(180, T.diff(b.d, ziel))));
-    this.speicher.legeGewohnt({
-      id: alt?.id || 'g' + K.random(9),
-      bis,
-      wer,
-      aus,
-      svc: b.svc,
-      zeiten: [[T.wd(b.d), b.s], ...(alt?.zeiten || [])],
-    });
-  }
-  // Täglich vor dem Löschen: Aus Terminen, die gleich verschwinden, bleibt bei diesen Kunden die Zeit. Die Fristen stehen in behalten() in gemeinsam/kunden.js.
-  stammPflegen(n) {
-    if (!this.speicher.stammleute().length) return;
-    const alle = this.speicher.rows("st <> 'hold'").filter(b => b.src !== 'priv'),
-      ab = T.add(n.d, -KEEP_DAYS);
-    for (const b of alle)
-      if (b.d < ab && FEST.includes(b.st)) {
-        const k = this.speicher.stammVon(b);
-        if (k) this.speicher.legeStamm(Kunden.dazu(k, b));
-      }
-    const l = this.speicher.stammleute(),
-      hat = new Map(l.map(k => [k.id, []]));
-    for (const b of alle) if (b.d >= ab) hat.get(this.speicher.stammVon(b, l)?.id)?.push(b);
-    for (const k of l) {
-      const neu = Kunden.behalten(k, hat.get(k.id), n, svc => T.svc(svc)?.rhythmus);
-      if (!neu) this.speicher.stammWeg(k.id);
-      else if (JSON.stringify(neu) !== JSON.stringify(k)) this.speicher.legeStamm(neu);
-    }
-  }
-  // Abmelden gilt für die Adresse, also für alle Angebote. Ob es sie gab, erfährt niemand.
-  async abmelden(schluessel) {
-    for (const g of this.speicher.gewohnte()) if (g.aus === schluessel) this.speicher.ungewohnt(g.id);
-    const l = new Set([
-      ...this.speicher.vorgemerkt().map(w => w.email),
-      ...this.speicher
-        .rows()
-        .filter(b => b.wieder)
-        .map(b => b.wieder.email),
-    ]);
-    for (const email of l) if ((await this.speicher.abmeldung(email)) === schluessel) this.wiederWeg(email);
-  }
-  wiederWeg(email) {
-    this.speicher.wiederLoeschenVon(email);
-    for (const { wieder, ...b } of this.speicher.rows().filter(b => b.wieder?.email === email)) {
-      this.speicher.save(b);
-      this.vergiss(b.id);
-    } // „Rückgängig“ darf die Adresse nicht zurückholen
-  }
-  // Täglich: vergangene Termine mit Häkchen vormerken, Fälliges verschicken. Der Termin selbst wird nach 30 Tagen gelöscht, vorgemerkt bleibt nur das Nötigste.
-  async folge(n) {
-    const phones = new Set(
-        this.speicher
-          .rows(`st IN (${sqlListe([...KOMMEND, 'done'])})`)
-          .map(b => b.phone)
-          .concat(this.speicher.cfg().sperrliste.map(x => x.phone))
-          .filter(Boolean),
-      ),
-      hash = new Map();
-    for (const p of phones) hash.set(p, await this.speicher.wer(p));
-    const aus = new Map();
-    for (const e of new Set(
-      this.speicher
-        .rows()
-        .map(b => b.wieder?.email)
-        .filter(Boolean),
-    ))
-      aus.set(e, await this.speicher.abmeldung(e));
-    // Ab hier ohne Wartezeit. Was währenddessen dazukam und noch keine Kennung hat, ist morgen dran.
-    const c = this.speicher.cfg(),
-      da = this.speicher
-        .rows(`st IN (${sqlListe(FEST)})`)
-        .filter(b => b.d < n.d && b.src !== 'priv' && hash.has(b.phone) && (!b.wieder || aus.has(b.wieder.email)));
-    for (const b of da) {
-      const wer = hash.get(b.phone),
-        alt = this.speicher.vorgemerkt().filter(w => w.svc === b.svc && (w.wer === wer || w.email === b.wieder?.email));
-      if (b.wieder) {
-        const takt = T.svc(b.svc)?.rhythmus;
-        if (takt && wer) this.gewoehne(b, wer, aus.get(b.wieder.email), takt);
-        const { wieder, ...r } = b;
-        this.speicher.save(r);
-        this.vergiss(b.id);
-        for (const w of alt) this.speicher.wiederLoeschen(w.id);
-        const neuer = alt.find(w => w.d > b.d);
-        this.speicher.merke({
-          id: 'w' + K.random(9),
-          email: wieder.email,
-          seit: wieder.seit,
-          wer,
-          svc: b.svc,
-          lang: b.lang,
-          d: neuer?.d || b.d,
-          s: neuer?.s ?? b.s,
-          termin: neuer?.termin || b.id,
-        });
-      } else for (const w of alt) if (w.d < b.d) this.speicher.merke({ ...w, d: b.d, s: b.s, termin: b.id }); // war inzwischen wieder da, der Rhythmus beginnt neu
-    }
-    const kommt = this.speicher.rows(`d >= ? AND st IN (${sqlListe(KOMMEND)})`, n.d).filter(b => b.src !== 'priv'),
-      sperre = new Set(c.sperrliste.map(x => hash.get(x.phone)));
-    for (const w of this.speicher.vorgemerkt()) {
-      const s = T.svc(w.svc),
-        b = this.speicher.byId(w.termin),
-        ziel = s?.rhythmus && T.wiederAm(w.d, s.rhythmus);
-      // Angebot oder Rhythmus gibt es nicht mehr, der Kunde ist nicht gekommen oder gesperrt, oder es ist zu spät
-      if (!ziel || (b && !FEST.includes(b.st)) || sperre.has(w.wer) || n.d > T.add(ziel, NACHFRIST)) {
-        this.speicher.wiederLoeschen(w.id);
-        continue;
-      }
-      if (n.d < T.add(ziel, -T.vorlauf(w.d, s.rhythmus)) || !c.web || !this.erinnert(s, c)) continue;
-      if (kommt.some(b => hash.get(b.phone) === w.wer || b.email === w.email)) continue; // hat schon einen Termin
-      if (!this.freie(w, s, ziel, c).length || this.speicher.ausgangHat('wieder', w.id)) continue; // nichts frei: morgen wieder
-      this.speicher.queue('wieder', w.id, { kind: 'wieder' });
-    }
-    // Übliche Zeiten verschwinden, wenn der Kunde länger nicht bucht. Kommt noch ein Termin mit Häkchen, warten sie auf den.
-    for (const g of this.speicher.gewohnte())
-      if (
-        !T.svc(g.svc)?.rhythmus ||
-        sperre.has(g.wer) ||
-        (n.d > g.bis && !kommt.some(b => b.wieder && b.svc === g.svc && hash.get(b.phone) === g.wer))
-      )
-        this.speicher.ungewohnt(g.id);
-  }
-  // Bis zu drei freie Zeiten an verschiedenen Tagen rund um den passenden Tag, nur was der Kunde auch online buchen kann.
-  // Zuerst die üblichen Zeiten des Kunden, der Rest möglichst zur selben Uhrzeit.
-  freie(w, s, ziel, c) {
-    const now = this.speicher.now(),
-      rows = this.speicher.active(now);
-    if (!T.angeboten(s, now)) return [];
-    const um = ziel < now.d ? now.d : ziel,
-      zeiten = this.speicher.gewohntVon(w.wer, w.svc)?.zeiten || [],
-      passt = x => T.online(c, rows, x, s.plan);
-    const l = T.gewohnt(rows, s, s.plan, zeiten, um, now, passt, Math.min(7, T.vorlauf(w.d, s.rhythmus))),
-      ok = x => !l.some(y => y.d === x.d) && passt(x),
-      zeit = T.gewohnheit(zeiten)[0]?.s ?? w.s;
-    while (l.length < 3) {
-      const x = T.suggest(rows, s.plan, now, {}, { around: { d: um, s: zeit }, ok, s }).list[0];
-      if (!x) break;
-      l.push(x);
-    }
-    return l.sort((a, b) => (a.d < b.d ? -1 : 1));
-  }
-  async folgeMail(r) {
-    const key = await this.speicher.secret('resend'),
-      erst = this.speicher.vorgemerkt().find(w => w.id === r.termin),
-      aus = erst && (await this.speicher.abmeldung(erst.email));
-    // Nach dem Warten neu lesen: Der Kunde kann sich inzwischen abgemeldet haben
-    const c = this.speicher.cfg(),
-      w = this.speicher.vorgemerkt().find(w => w.id === r.termin),
-      s = w && T.svc(w.svc);
-    if (!w || !key || !this.erinnert(s, c)) return;
-    const lang = c.sprachen.an.includes(w.lang) ? w.lang : c.sprachen.std,
-      tx = this.texte(lang, c),
-      ziel = T.wiederAm(w.d, s.rhythmus),
-      farbe = F.toene(c.look.farbe).hell.farbe,
-      salon = c.adrSpaet ? { ...c.salon, street: '' } : c.salon;
-    const a = { betrieb: salon.name, leistung: tx['inhalt.leistung.' + s.id] || s.name, dauer: S.takt(tx, s.rhythmus) },
-      titel = S.fuelle(tx['nachricht.wieder.betreff'], a),
-      text = S.fuelle(tx['nachricht.wieder.text'], a),
-      knopf = tx['nachricht.wieder.knopf'];
-    const link = (art, x) => `${c.base}/#${art}=${s.id}.${x.d}.${x.s}`,
-      zeiten = this.freie(w, s, ziel, c).map(x => ({ d: x.d, s: x.s, oft: x.oft, url: link('buchen', x) })),
-      davor = tx[zeiten.some(x => x.oft) ? 'nachricht.wieder.gewohnt' : 'nachricht.wieder.zeiten'],
-      url = link('wieder', { d: ziel, s: w.s }),
-      weg = `${c.base}/#aus=${aus}`;
-    await D.mail(
-      this.env,
-      key,
-      {
-        from: c.mail.from,
-        to: w.email,
-        replyTo: salon.email || undefined,
-        subject: titel,
-        headers: {
-          'List-Unsubscribe': `<${c.base}/api/aus/${aus}>`,
-          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-        },
-        text: [
-          text,
-          ...(zeiten.length ? [[davor, ...zeiten.map(x => `${N.when(x, tx, lang)}: ${x.url}`)].join('\n')] : []),
-          `${knopf}:\n${url}`,
-          [salon.name, salon.street, salon.city, salon.phone].filter(Boolean).join('\n'),
-          `${tx['nachricht.wieder.grund']} ${tx['nachricht.wieder.aus']}: ${weg}`,
-        ].join('\n\n'),
-        html: brief({
-          lang,
-          titel,
-          text,
-          knopf,
-          url,
-          gruss: tx['nachricht.gruss'],
-          box:
-            strecke({ d: w.d, ziel, svc: s.id, sname: s.name, lang }, { tx, farbe }) +
-            (zeiten.length ? zeitenBox(zeiten, { titel: davor, tx, lang, farbe }) : ''),
-          fussnote: { text: tx['nachricht.wieder.grund'], link: tx['nachricht.wieder.aus'], url: weg },
-          salon,
-          look: c.look,
-          base: c.base,
-        }),
-      },
-      r.id,
-    );
-    this.speicher.wiederLoeschen(w.id); // genau eine E-Mail, danach ist die Adresse weg
-  }
-  async deliver(r, x) {
-    if (r.art === 'wieder') return this.folgeMail(r);
-    let c = this.speicher.cfg(),
-      b = this.speicher.byId(r.termin);
-    if (r.art === 'refund') {
-      const s = await D.stripe(
-        this.env,
-        await this.speicher.secret('stripe'),
-        'POST',
-        '/refunds',
-        { payment_intent: x.pi },
-        're-' + x.pi,
-      );
-      this.speicher.zahlung(s.id, -x.amount, 'zurück', r.termin);
-      b = this.speicher.byId(r.termin);
-      if (b?.err) {
-        this.speicher.save({ ...b, err: '' });
-        this.push();
-      }
-      return; // neu lesen, der Termin kann inzwischen gelöscht sein
-    }
-    if (!b || this.ueberholt(b, x)) return;
-    {
-      const x = sicht(b, c);
-      b = x.b;
-      c = { ...c, salon: x.salon };
-    } // ab hier wird nichts mehr gespeichert
-    const tx = this.texte(b.lang, c),
-      m = N.message(x.kind, b, { tx, betrieb: c.salon.name, base: c.base, extra: x.extra });
-    if (r.art === 'mail') {
-      if (c.mail.aus) throw new D.DienstFehler('E-Mail ist ausgeschaltet.', 400); // stand noch im Ausgang, landet in der Liste zum Selberschicken
-      if (b.mailTot) throw new D.DienstFehler('An diese E-Mail-Adresse kommt nichts an.', 400); // kam heraus, während die Nachricht noch wartete
-      const cal = ['steht', 'verschoben', 'laenger'].includes(x.kind),
-        key = await this.speicher.secret('resend');
-      if (!key) throw new D.DienstFehler('Der Resend-Schlüssel fehlt.', 400);
-      const links = cal ? T.calendarLinks(b, titelVon(this, b, c), m.url) : null,
-        s = c.salon,
-        sig = [s.name, s.street, s.city, s.phone].filter(Boolean),
-        kal = n => S.fuelle(tx['termin.kalender.ein'], { name: n });
-      await this.sende(
-        key,
-        {
-          from: c.mail.from,
-          to: b.email,
-          replyTo: s.email || undefined,
-          subject: m.subject,
-          text: `${m.text}\n\n${m.button}:\n${m.url}\n\n${sig.join('\n')}`,
-          ics: cal ? terminDatei(kennung(this.env), b, s, m.url, titelVon(this, b, c)) : null,
-          html: this.brief(
-            c,
-            {
-              lang: b.lang,
-              titel: m.subject,
-              text: m.kern,
-              extra: x.extra,
-              knopf: m.button,
-              url: m.url,
-              links: links
-                ? [
-                    [kal('Google'), links.google],
-                    [kal('Outlook'), links.outlook],
-                  ]
-                : [],
-            },
-            b,
-            tx,
-            ['absage', 'abgelehnt', 'abgesagt'].includes(x.kind),
-          ),
-        },
-        r.id,
-        id => {
-          const n = this.speicher.byId(r.termin);
-          if (n) this.speicher.save({ ...n, post: { ...n.post, [x.kind]: { id, st: 'raus', t: 0 } } });
-        },
-      );
-    } else {
-      const lang = c.sprachen.an.includes(b.lang) ? b.lang : c.sprachen.std,
-        v = this.vorlagen(c).find(v => v.kind === x.kind && v.code === lang),
-        t = this.texte(lang, c);
-      const werte = {
-        name: b.name.split(' ')[0],
-        wann: N.when(b, t, lang),
-        leistung: t['inhalt.leistung.' + b.svc] || b.sname,
-        ...(x.kind === 'laenger' ? N.laenge(b, t, lang) : {}),
-        ...(x.kind === 'vorschlag' ? { alt: N.when(b.alt, t, lang), bis: N.bis(b.until, t, lang) } : {}),
-      };
-      await D.waSend(this.env, await this.speicher.secret('wa'), c.wa.phoneId, {
-        to: T.phoneKey(b.phone).slice(1),
-        template: v.name,
-        lang: v.language,
-        vars: v.felder.map(k => werte[k]),
-        token: m.url.includes('#t=') ? b.token : null,
-      });
-    }
-  }
-
-  /* ---------- Wecker ---------- */
-  nextTen() {
-    const n = this.speicher.now();
-    return T.toMs(n.m < 600 ? n.d : T.add(n.d, 1), 600);
-  }
   async wake() {
     const a = this.speicher.naechsteFrist(),
       b = this.speicher.ausgangAb();
     const ki = this.kiOffen(this.speicher.cfg()).length
       ? (this.speicher.get('kiStand')?.ab ?? Date.now() + 2 * MIN)
       : Infinity; // falls die App mitten im Übersetzen neu startet
-    const t = Math.max(Date.now() + 500, Math.min(a ?? Infinity, b ?? Infinity, ki, this.nextTen()));
+    const t = Math.max(Date.now() + 500, Math.min(a ?? Infinity, b ?? Infinity, ki, naechsterWecker(this)));
     if ((await this.ctx.storage.getAlarm()) !== t) await this.ctx.storage.setAlarm(t);
   }
   async alarm() {
@@ -1333,39 +812,14 @@ export class Salon extends DurableObject {
     const n = this.speicher.now();
     if (n.m >= 600 && this.speicher.get('tag') !== n.d) {
       this.speicher.set('tag', n.d);
-      this.remind(n);
-      await this.folge(n).catch(e => console.error(e?.stack || e));
-      this.clean(n);
+      erinnereAnTermine(this, n);
+      await planeErinnerungen(this, n).catch(e => console.error(e?.stack || e));
+      raeumeAuf(this, n);
     }
     this.push();
-    await this.flush();
+    await verschicke(this);
     await this.wake();
     this.ctx.waitUntil(this.uebersetze());
-  }
-  // Täglich um 10 Uhr: automatisch für morgen, zum Selberschicken schon für den nächsten offenen Tag
-  remind(n) {
-    const next = this.naechster(n),
-      morgen = T.add(n.d, 1),
-      c = this.speicher.cfg();
-    for (const b of this.speicher.rows("st = 'ok' AND d > ? AND d <= ?", n.d, next)) {
-      if (b.src === 'priv' || b.msg?.erinnerung) continue;
-      const auto = this.mailAn(b, c) || (b.via === 'wa' && this.waOn(c));
-      if (auto && b.d !== morgen) continue;
-      if (b.msg?.steht === 'offen') continue; // die Bestätigung steht noch in der Liste, das reicht
-      this.notify(b, 'erinnerung');
-    }
-  }
-  // Kundendaten verschwinden von selbst: 30 Tage nach dem Termin, bei Nicht-Erscheinen mit Anzahlung nach 180 Tagen
-  clean(n) {
-    this.stammPflegen(n);
-    this.speicher.fristenLoeschung(T.add(n.d, -KEEP_DAYS), T.add(n.d, -KEEP_PAID_DAYS));
-    for (const x of this.speicher.get('beiseite', []))
-      if (x.am < T.toMs(n.d, n.m) - BEISEITE_TAGE * DAY) this.beiseiteWeg(x.satz);
-    const c = this.speicher.cfg(),
-      away = c.away.filter(a => a.to >= T.add(n.d, -KEEP_DAYS)),
-      tage = Object.fromEntries(Object.entries(c.tage).filter(([d]) => d >= n.d));
-    if (away.length !== c.away.length || Object.keys(tage).length !== Object.keys(c.tage).length)
-      this.speicher.setCfg({ ...c, away, tage });
   }
 
   /* ---------- Kundendaten auf Wunsch löschen ---------- */
@@ -1713,11 +1167,11 @@ export class Salon extends DurableObject {
       ki: { offen: Object.values(offen).flat().length, grund: ki?.grund || null },
       sv: this.speicher.get('sv', 0),
       on: {
-        mail: this.mailOn(c),
-        wa: this.waOn(c),
-        waFrei: this.waFrei(c),
-        waNeu: this.waOn(c) && this.waFrei(c).length < WA_KINDS.length,
-        dep: this.depOn(c),
+        mail: mailOn(this, c),
+        wa: waOn(this, c),
+        waFrei: waFrei(this, c),
+        waNeu: waOn(this, c) && waFrei(this, c).length < WA_KINDS.length,
+        dep: depOn(this, c),
       },
       probe: this.speicher.get('mailProbe')?.st && {
         st: this.speicher.get('mailProbe').st,
@@ -1761,58 +1215,6 @@ export class Salon extends DurableObject {
     this.back = { id: K.random(6), rows };
     return this.back.id;
   } // [vorher] zum Rückgängigmachen, { id, neu } für neue Einträge
-  // WhatsApp-Vorlagen für alle aktiven Sprachen. Der Name enthält eine Prüfsumme: Ändert sich ein Text, braucht es eine neue Freigabe.
-  vorlagen(c) {
-    const merk = [this.speicher.get('sv', 0), c.salon.name, c.base, c.sprachen.an.join()].join('|');
-    if (this.wv?.merk === merk) return this.wv.l;
-    const l = c.sprachen.an.flatMap(code => {
-      const t = this.texte(code, c);
-      return WA_KINDS.map(kind => {
-        const body = S.fuelle(t[`nachricht.${kind}.text`], { betrieb: c.salon.name }),
-          button = S.fuelle(t[`nachricht.${kind}.knopf`], { betrieb: c.salon.name }).slice(0, 25),
-          felder = [...new Set((body.match(FELDER) || []).map(x => x.slice(1, -1)))];
-        const bsp = {
-            ...N.laenge({ s: 900, dur: 60, bisher: 30 }, t, code),
-            name: 'Mehmet',
-            wann: N.when({ d: '2027-01-14', s: 900 }, t, code),
-            alt: N.when({ d: '2027-01-12', s: 900 }, t, code),
-            bis: N.when({ d: '2027-01-13', s: 1020 }, t, code),
-            leistung: t['inhalt.leistung.' + c.services[0].id] || c.services[0].name,
-          },
-          own = N.eigen(kind);
-        let h = 5381;
-        for (const x of body + button + c.base + (kind === 'absage' ? '#t' : ''))
-          h = ((h * 33) ^ x.charCodeAt(0)) >>> 0;
-        return {
-          kind,
-          code,
-          felder,
-          language: fremd(code),
-          name: `termin_${kind}_${code.replace(/-/g, '_')}_${h.toString(36)}`,
-          components: [
-            {
-              type: 'BODY',
-              text: body.replace(FELDER, (_, k) => `{{${felder.indexOf(k) + 1}}}`),
-              example: { body_text: [felder.map(k => bsp[k])] },
-            },
-            {
-              type: 'BUTTONS',
-              buttons: [
-                {
-                  type: 'URL',
-                  text: button,
-                  url: own ? c.base + '/#t={{1}}' : c.base + '/',
-                  ...(own ? { example: [c.base + '/#t=beispiel'] } : {}),
-                },
-              ],
-            },
-          ],
-        };
-      });
-    });
-    this.wv = { merk, l };
-    return l;
-  }
   // Ändert der Betrieb einen Namen, passen eigene Übersetzungen davon vielleicht nicht mehr. nurSehen: Welche Sprachen es träfe, ohne etwas zu löschen
   veraltet(alt, neu, nurSehen) {
     const a = B.inhalte(alt),

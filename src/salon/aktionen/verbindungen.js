@@ -3,8 +3,11 @@ import * as D from '../../dienste.js';
 import * as K from '../../krypto.js';
 import { T } from '../gemeinsam.js';
 import { HOUR, isMail, must, str } from '../hilfen.js';
+import { vorlagen } from '../kanaele.js';
+import { kundenbrief } from '../nachrichten.js';
 import { ausAngebot } from '../termin.js';
 import { HOOK } from '../vorgaben.js';
+import { meldenAn, meldenAus, sende } from '../zustellung.js';
 
 export const aktionen = {
   async secret(salon, x, { c }) {
@@ -16,7 +19,7 @@ export const aktionen = {
     if (x.name === 'resend') next.mail = { ...c.mail, ok: false };
     if (x.name === 'wa') next.wa = { ...c.wa, on: false };
     if (!v && ['resend', 'resendHook'].includes(x.name) && salon.speicher.has('resendHook')) {
-      out.weg = await salon.meldenAus(c);
+      out.weg = await meldenAus(salon, c);
       if (x.name === 'resendHook') return out;
     }
     if (!v) {
@@ -66,17 +69,18 @@ export const aktionen = {
     const titel = 'Testmail aus deiner Termin-App',
       text = `Wenn du das liest, funktionieren die E-Mails von ${c.salon.name} an deine Kunden. So sehen sie aus, der Termin unten ist nur ein Beispiel.`;
     must(salon.speicher.limit('mailtest', 10, HOUR), 'Zu viele Testmails. Bitte warte eine Stunde.', 429);
-    const { grund } = await salon.meldenAn(key, c);
+    const { grund } = await meldenAn(salon, key, c);
     const melden = !grund || salon.speicher.has('resendHook');
     salon.speicher.del('mailProbe'); // vor dem Verschicken, damit auch die Testmail gemeldet wird
-    await salon.sende(
+    await sende(
+      salon,
       key,
       {
         from: c.mail.from,
         to: c.salon.email,
         subject: titel,
         text,
-        html: salon.brief(
+        html: kundenbrief(
           c,
           { lang: 'de', titel, text, knopf: 'Zur Kundenseite', url: c.base + '/' },
           { d: T.add(salon.speicher.now().d, 1), s: 600, lang: 'de', ...ausAngebot(c.services[0]) },
@@ -95,7 +99,7 @@ export const aktionen = {
     const key = await salon.speicher.secret('resend');
     must(key, 'Trag zuerst den Resend-Schlüssel ein.');
     must(salon.speicher.limit('melden', 20, HOUR), 'Zu viele Versuche. Bitte warte eine Stunde.', 429);
-    return { melden: await salon.meldenAn(key, c) };
+    return { melden: await meldenAn(salon, key, c) };
   },
   // Mit waTemplates reicht die App dabei ein, was Meta noch nicht kennt
   waTemplates: waVorlagen,
@@ -108,7 +112,7 @@ async function waVorlagen(salon, x, { c }) {
   const have = new Map(
     (await D.waStatus(salon.env, key, c.wa.wabaId)).data?.map(t => [t.name + ' ' + t.language, t.status]) || [],
   );
-  const l = salon.vorlagen(c),
+  const l = vorlagen(salon, c),
     frei = [];
   for (const v of l) {
     const st = have.get(`${v.name} ${v.language}`);

@@ -2,6 +2,7 @@
 import { KOMMEND } from '../../gemeinsam/zustand.js';
 import { T } from './gemeinsam.js';
 import { isDay, isMin, json, must } from './hilfen.js';
+import { depOn, mailOn, waOn } from './kanaele.js';
 import { MEINE } from './vorgaben.js';
 
 export function oeffentlich(salon, c = salon.speicher.cfg()) {
@@ -54,10 +55,10 @@ export function oeffentlich(salon, c = salon.speicher.cfg()) {
       .map(({ code, name, flagge }) => ({ code, name, flagge })),
     sprache: c.sprachen.std,
     sv: salon.speicher.get('sv', 0),
-    dep: salon.depOn(c) ? c.dep.amount : 0,
-    mail: salon.mailOn(c),
-    melden: salon.mailOn(c) && salon.speicher.has('resendHook'),
-    wa: salon.waOn(c),
+    dep: depOn(salon, c) ? c.dep.amount : 0,
+    mail: mailOn(salon, c),
+    melden: mailOn(salon, c) && salon.speicher.has('resendHook'),
+    wa: waOn(salon, c),
     bot: salon.speicher.has('bot') ? c.bot.site : '',
     salon: { ...c.salon, ...(c.adrSpaet ? { street: '', owner: '' } : {}) },
   };
