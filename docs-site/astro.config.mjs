@@ -40,7 +40,8 @@ export default defineConfig({
     lizenzen,
     starlight({
       title: 'Termin-Concierge',
-      description: 'Macht die Terminverwaltung für kleine Betriebe einfach.',
+      description:
+        'Dokumentation zu Termin-Concierge: kostenlose Open-Source-Online-Terminbuchung für kleine Betriebe im eigenen Cloudflare-Konto.',
       defaultLocale: 'root',
       locales: { root: { label: 'Deutsch', lang: 'de' } },
       favicon: '/favicon.png',
