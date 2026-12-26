@@ -1,63 +1,88 @@
 # Termin-Concierge
 
-Online-Terminbuchung für kleine Betriebe: Kunden buchen selbst, der Betrieb verwaltet alles unter `/admin`. Passt für Friseur, Arzt, Werkstatt, Handwerk, Beratung und andere.
+**Kunden buchen selbst, du behältst deinen Kalender.**
+Kostenlose Open-Source-Terminbuchung für kleine Betriebe — ohne Provision, ohne Kundenkonto, im eigenen Cloudflare-Konto.
 
-Auch wechselnde Orte gehen: Ein Angebot kann eine eigene Adresse und einen Zeitraum haben, zum Beispiel Unterricht bei einem Musiker auf Tour ([Angebot nur in einem Zeitraum](docs-site/src/content/docs/einstellungen/angebot.md#nur-in-einem-zeitraum)).
+[**Webseite**](https://walbeh.github.io/termin-concierge/) · [**Live-Demo ausprobieren**](https://walbeh.github.io/termin-concierge/demo/) · [**Dokumentation**](https://walbeh.github.io/termin-concierge/docs/) · [**Installationsanleitung**](https://walbeh.github.io/termin-concierge/docs/betrieb/installation/)
+
+---
+
+Kunden buchen rund um die Uhr im Browser, der Betrieb verwaltet alles unter `/admin`. Vorlagen gibt es für Friseur und Barbier, Arzt und Therapie, Autowerkstatt, Handwerk und Beratung — oder leer zum Selbstaufbauen. Auch wechselnde Orte und Zeiträume gehen, etwa Unterricht auf Tour ([Angebot nur in einem Zeitraum](https://walbeh.github.io/termin-concierge/docs/einstellungen/angebot/#nur-in-einem-zeitraum)).
+
+| Kundenseite am Handy | Verwaltung unter `/admin` |
+| :---: | :---: |
+| <img src="webseite/bilder/kunde-termin-waehlen.webp" width="200" alt="Kundenseite am Handy: Terminvorschlag und Kalender mit freien Tagen"> | <img src="webseite/bilder/verwaltung-kalender.webp" width="624" alt="Verwaltung: Tageskalender, offene Aufgaben und Schnelleingabe"> |
+
+*(Alle Bilder und die [Live-Demo](https://walbeh.github.io/termin-concierge/demo/) zeigen erfundene Testdaten.)*
 
 ## Ausrichtung
 
 - **Weniger organisieren, nicht weniger Betreuung.** Kunden buchen online, oder der Betrieb trägt sie am Telefon und beim Bezahlen ein. Beides zählt gleich viel.
-- **Eigener Betrieb statt zentraler Plattform.** Jede Installation läuft im eigenen Cloudflare-Konto des Betriebs: ein Worker und ein Durable Object (SQLite). Kein SaaS, kein gemeinsamer Kundenbestand.
-- **Schlanke Daten.** Kein CRM. Für jede Datenart gibt es eine [eigene Löschfrist](docs-site/src/content/docs/betrieb/datenschutz.md).
-- **Nichts Zusätzliches ist Pflicht.** Kein Kundenkonto, kein Zahlungsdienst, kein Nachrichtendienst. WhatsApp und SMS öffnen sich mit fertigem Text, gesendet wird von Hand. Optionale Anbindungen für Anzahlungen (Stripe) und automatisches WhatsApp (Meta) sind als experimentell vorbereitet und sollten vor dem Einsatz im Testmodus geprüft werden.
+- **Eigener Betrieb statt zentraler Plattform.** Jede Installation läuft im eigenen Cloudflare-Konto des Betriebs: ein Worker und ein Durable Object mit SQLite (Speicherort EU, ausgelegt auf den kostenlosen Tarif). Kein SaaS, kein gemeinsamer Kundenbestand.
+- **Schlanke, verschlüsselte Daten.** Kein CRM. Kundendaten werden mit `AES-256-GCM` verschlüsselt gespeichert (`src/tresor.js`), und für jede Datenart gilt eine feste [Löschfrist](https://walbeh.github.io/termin-concierge/docs/betrieb/datenschutz/).
+- **Nichts Zusätzliches ist Pflicht.** Kein Kundenkonto, kein Pflicht-Zahlungsdienst, kein Pflicht-Nachrichtendienst. WhatsApp und SMS öffnen sich mit fertigem Text, gesendet wird von Hand.
 
-Mehr dazu: [Wofür die App da ist](docs-site/src/content/docs/erste-schritte/idee.md), [Architektur und Gründe](docs-site/src/content/docs/betrieb/architektur.md), [Kosten und Grenzen](docs-site/src/content/docs/betrieb/kosten.md).
+Mehr dazu: [Wofür die App da ist](https://walbeh.github.io/termin-concierge/docs/erste-schritte/idee/) · [Architektur und Gründe](https://walbeh.github.io/termin-concierge/docs/betrieb/architektur/) · [Kosten und Grenzen](https://walbeh.github.io/termin-concierge/docs/betrieb/kosten/)
 
-Oberfläche in React, Tailwind und shadcn/ui. Projektsprache ist Deutsch.
+## Was drin ist
+
+- **Telefon-Schnelleingabe:** Ein paar Buchstaben vom Namen oder ein Satz wie *„Anna morgen halb vier“* zeigen letzten Besuch, gewohnte Zeiten und passende Vorschläge.
+- **Absagen mit Folgetermin:** Schlägt drei freie Ausweichzeiten vor, hält die gewählte Zeit reserviert und öffnet WhatsApp oder SMS mit persönlichem Zusagelink.
+- **Wiederkomm-Rhythmus:** Pro Angebot (und auf Wunsch pro Stammkunde) mit optionaler einmaliger E-Mail-Erinnerung samt freien Zeiten.
+- **Buchungsprofile & Zeitplanung:** Vormittag und Nachmittag getrennt steuern (offen, zu oder Höchstzahl), Pufferzeiten, Sicherheitszuschlag (−50 bis +100 %) und mehrere gleichzeitige Plätze.
+- **Mehrsprachig & eigenes Aussehen:** Neun Sprachen (Deutsch als Du und Sie, Englisch, Türkisch, Italienisch, Spanisch, Französisch, Bosnisch/Kroatisch/Serbisch, Rumänisch, Ungarisch), automatische KI-Übersetzung eigener Angebote und vier eigenständige Designs.
+- **Optionale Verbindungen:** Automatischer E-Mail-Versand mit Zustellmeldung über [Resend](https://walbeh.github.io/termin-concierge/docs/verbindungen/email/) sowie schreibgeschütztes [Apple-Kalender-Abo](https://walbeh.github.io/termin-concierge/docs/verbindungen/apple-kalender/). Anzahlungen über Stripe und automatisches WhatsApp über Meta sind als **experimentell** vorbereitet und sollten vor dem Alltagseinsatz im Testmodus geprüft werden.
 
 ## Installieren
 
-Mit Claude Code geht es Schritt für Schritt, siehe [LIESMICH.md](LIESMICH.md). Der genaue Ablauf, die Regeln und Hilfe bei Fehlern stehen in [CLAUDE.md](CLAUDE.md).
+Voraussetzung sind **Node.js 22+** und ein eigenes **Cloudflare-Konto** (mit eigener Domain oder kostenloser `workers.dev`-Adresse).
+
+- **Mit einem lokalen KI-Agenten (empfohlen für Nicht-Entwickler):** Schritt für Schritt geführt — siehe den fertigen Auftrag unter [Installation mit einem KI-Agenten](https://walbeh.github.io/termin-concierge/docs/betrieb/installation/#mit-einem-ki-agenten) sowie [LIESMICH.md](LIESMICH.md) und die Sicherheitsregeln in [CLAUDE.md](CLAUDE.md).
+- **Von Hand im Terminal:** `npm ci --omit=dev`, `npx wrangler login` und anschließend über `node einrichten.mjs` prüfen und installieren — alle Befehle stehen unter [Installation von Hand](https://walbeh.github.io/termin-concierge/docs/betrieb/installation/#von-hand).
+
+> **Wichtig:** Nie `wrangler deploy` direkt ausführen. `einrichten.mjs` prüft bestehende DNS-Einträge und Einstellungen vorab und bricht im Zweifel sicher ab.
 
 ## Entwickeln
 
-Gebraucht wird Node.js 22 oder neuer.
+Oberfläche in React 19, Tailwind CSS 4 und shadcn/ui, Server als Cloudflare Worker mit Durable Object (SQLite). Projektsprache in Code, Kommentaren und Dokumentation ist Deutsch.
 
-```
+```sh
 npm ci
-npm run bauen   # baut oberflaeche/ nach public/
-npm run doku    # baut docs-site/ nach public/docs/
-npm run seite   # baut webseite/ und die Dokumentation nach seite-fertig/, für GitHub Pages
-npm run seite:ansehen   # zeigt sie unter http://localhost:8760
-npm run formatieren   # bringt den Code in die einheitliche Form
-npx playwright install chromium   # einmal, Browser für die Tests, sonst nimmt der Test Google Chrome
-npm test        # Format, Codeprüfung, Zeitlogik, Dokumentation, Server und Oberfläche, mit nachgestellten Diensten
+npm run bauen           # baut oberflaeche/ nach public/
+npm run doku            # baut docs-site/ nach public/docs/
+npm run seite           # baut webseite/ + Doku nach seite-fertig/ (für GitHub Pages)
+npm run seite:ansehen   # zeigt seite-fertig/ unter http://localhost:8760
+npm run formatieren     # formatiert den gesamten Code mit Prettier
+npx playwright install chromium   # einmalig, falls kein Google Chrome installiert ist
+npm test                # Format, oxlint, Zeitlogik, Altbestand, Doku, Server & Browser
 ```
 
-### Vorschau auf dem eigenen Rechner
+`public/` und `public/docs/` sind mit eingecheckt, damit Betriebe die App ohne eigenen Build-Schritt installieren und aktualisieren können.
 
-```
-npm run vorschau -- 13          # Pull Request 13, sonst Name eines Branches oder main
-npm run vorschau -- 13 --neu    # dasselbe mit frischen Testdaten
+### Lokale Vorschau eines Stands
+
+```sh
+npm run vorschau -- 47          # Pull Request 47, sonst Branch-Name oder main
+npm run vorschau -- 47 --neu    # dasselbe mit frischen Testdaten
 npm run vorschau -- stopp
 ```
 
-Danach http://localhost:8751 öffnen. Dort stehen die Links zu Kundenseite und Verwaltung, das Passwort und ein Postfach mit allen E-Mails der App. Gezeigt wird immer der auf GitHub hochgeladene Stand. Es läuft nur auf diesem Rechner, mit erfundenen Daten: Zu Cloudflare geht nichts, E-Mails und Zahlungen gehen nicht hinaus. WhatsApp und SMS öffnen sich wie in der echten App, die Nummern der Testkunden gehören niemandem. Alles liegt unter `.vorschau/`, je Stand getrennt.
+Öffnet unter `http://localhost:8751` Kundenseite, Verwaltung, Zugangsdaten und ein lokales Test-Postfach — komplett offline mit erfundenen Daten unter `.vorschau/`.
 
-`public/` ist mit eingecheckt, damit die App ohne Bauen installiert werden kann. Nach Änderungen an `oberflaeche/` oder `gemeinsam/` neu bauen und mit einchecken, nach Änderungen an `docs-site/` ebenso mit `npm run doku`.
+### Ordner im Repository
 
 | Ordner | Inhalt |
-|---|---|
-| `src/` | Server mit allen Regeln, E-Mail, WhatsApp und Anzahlung |
-| `gemeinsam/` | Zeitlogik, Branchenvorlagen und Texte für beide Seiten |
-| `oberflaeche/` | Kundenseite, Verwaltung und Designs |
-| `sprachen/` | Sprachpakete |
-| `docs-site/` | Dokumentation, in der App unter `/docs/` |
-| `webseite/` | Öffentliche Produktseite, unter `demo/` die App zum Ausprobieren |
-| `test/` | Tests |
+| --- | --- |
+| `src/` | Worker, Durable Object (`src/salon/`), Verschlüsselung (`tresor.js`), E-Mail, WhatsApp, Stripe |
+| `gemeinsam/` | Zeitlogik, Verfügbarkeit, Vorschläge, Spracheingabe, Kundensuche und Branchenvorlagen |
+| `oberflaeche/` | Kundenseite (`kunde/`), Verwaltung (`verwaltung/`) und Designs (`designs/`) |
+| `sprachen/` | Mitgelieferte Sprachpakete als Markdown |
+| `docs-site/` | Dokumentation (Astro / Starlight), in der App unter `/docs/` |
+| `webseite/` | Öffentliche Produktseite samt interaktiver Browser-Demo (`webseite/demo/`) |
+| `test/` | Automatisierte Tests mit nachgestellten Diensten auf freien lokalen Ports |
 
-## Lizenz
+## Mitwirken, Sicherheit & Lizenz
 
-[MIT](LICENSE). Du darfst die App frei nutzen, ändern und weitergeben. Für mitgelieferte Schriften, Flaggen und Pakete gelten deren eigene Lizenzen, siehe [LIZENZEN-DRITTER.md](LIZENZEN-DRITTER.md).
-
-Schlüssel, Passwörter und die Angaben zur Installation (`.installation.json`) gehören nicht ins Repo.
+- **Mitwirken:** Hinweise zu Architekturregeln, Datenschutz und Tests stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Sicherheit:** Sicherheitslücken bitte vertraulich melden — siehe [SECURITY.md](SECURITY.md). Schlüssel, Passwörter, Sicherungsdateien und `.installation.json` gehören nie ins Repository.
+- **Lizenz:** [MIT](LICENSE) — frei nutzbar, änderbar und weitergebbar. Für enthaltene Schriften, Flaggen und Drittpakete gelten deren jeweilige Lizenzen in [LIZENZEN-DRITTER.md](LIZENZEN-DRITTER.md).
