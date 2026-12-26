@@ -1,8 +1,21 @@
-# Stellt die Produktseite und die Dokumentation auf GitHub Pages online.
-# Nur von Hand: Actions > Öffentliche Seite > Run workflow. Vorher unter Settings > Pages als Quelle „GitHub Actions“ wählen.
-# Die Seite kann dann jeder lesen, auch wenn das Repo privat ist.
+# Stellt die Produktseite, die Live-Demo und die Dokumentation auf GitHub Pages online.
+# Läuft automatisch nach Änderungen auf main sowie jederzeit von Hand unter Actions > Öffentliche Seite > Run workflow.
+# Unter Settings > Pages muss als Quelle „GitHub Actions“ gewählt sein.
 name: Öffentliche Seite
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/seite.yml'
+      - 'docs-site/**'
+      - 'gemeinsam/**'
+      - 'oberflaeche/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'sprachen/**'
+      - 'src/**'
+      - 'webseite/**'
+  workflow_dispatch:
 permissions:
   contents: read
   pages: write
@@ -17,6 +30,12 @@ jobs:
       url: ${{ steps.online.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run seite
         env:
